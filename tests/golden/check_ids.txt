@@ -211,3 +211,4 @@ web.touch_target_too_small
 web.undefined_css_token
 web.viewport_height_unit
 web.vite_define_secret
+web.wasm_view_before_growing_call

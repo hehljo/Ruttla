@@ -1,0 +1,107 @@
+format = "ruttla-rule/0"
+id = "web.wasm_view_before_growing_call"
+title = "Ansicht auf `memory.buffer` vor einem Aufruf im selben Konstruktor — wächst der Speicher, ist der Puffer gelöst"
+platform = "web"
+severity = "error"
+guideline = "CODE_QUALITY_GUIDELINES_RUST.md § WASM-Bindung"
+tags = ["wasm", "correctness", "memory"]
+references = ["https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Memory/buffer", "https://tc39.es/ecma262/#sec-new-operator-runtime-semantics-evaluation"]
+rationale = """
+`new Float64Array(e.memory.buffer, e.puffer(n), n)` wertet die Argumente von
+links nach rechts aus: erst `memory.buffer`, dann den Aufruf. Legt der Aufruf
+im WASM-Modul Speicher an und wächst `memory` dabei, ist der vorher gelesene
+`ArrayBuffer` gelöst, und der Konstruktor wirft `TypeError` („detached
+ArrayBuffer“). Ob der Speicher wächst, hängt vom Füllstand ab: der Fehler
+tritt nur in langen Läufen auf, der Einzeltest bleibt grün.
+
+Belegt am 07.12.2026 (Falta, `src/kern/netz_kern_wasm.ts`, Lesson 60): in der
+vollen Unit-Suite mit Rust-Kern einmal rot, allein grün; nachgestellt mit
+einem Puffer, der beim Anlegen wächst.
+
+Die Prüfung meldet jeden Aufruf hinter `memory.buffer` im selben Konstruktor,
+auch reine Lese-Zeiger, die nichts anlegen: ob ein Export alloziert, sieht
+man am Aufruf nicht, und die sichere Form kostet nichts. Grenze: ein
+`memory.buffer`, der in einer Variablen zwischengespeichert und nach einem
+Aufruf benutzt wird, ist nicht erkennbar."""
+
+[scope]
+extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte"]
+unit_label = "Web-Quelldateien"
+no_files_reason = "Keine Web-Quelldatei gefunden."
+
+[match]
+# Typed-Array/DataView-Konstruktor mit `….memory.buffer` als erstem Argument und
+# einem Aufruf in den folgenden Argumenten (bis zur schließenden Klammer, auch
+# über Zeilen). Ganze Datei, damit umbrochene Argumentlisten mitzählen.
+per_line = false
+pattern = '''new\s+(\w+)\(\s*[\w.!?]*\.memory\.buffer\s*,[^();]*[\w!]\s*\('''
+message = "`new {1:30}(….memory.buffer, …)` ruft nach dem Lesen von `memory.buffer` noch eine Funktion auf; wächst dabei der WASM-Speicher, ist der Puffer gelöst."
+fix = "Erst den Zeiger holen (`const p = e.puffer(n);`), dann die Ansicht bauen — oder über eine Hilfsfunktion `ansicht(e.memory, Float64Array, e.puffer(n), n)`, die `buffer` erst im Rumpf liest."
+
+[[fixtures]]
+name = "Falta netz_kern_wasm.ts vor dem Fix (07.12.2026)"
+expect = "fail"
+expect_findings = 2
+expect_finding_contains = "Float64Array"
+[fixtures.files]
+"src/kern/netz_kern_wasm.ts" = """
+export function schreibe(e: Exp, werte: Float64Array) {
+  new Float64Array(e.memory.buffer, e.puffer(werte.length), werte.length).set(werte);
+}
+export const lies = (e: Exp, h: number, n: number) => new Float64Array(this.e.memory.buffer, e.netzh_aus!(h), n).slice();
+"""
+
+[[fixtures]]
+name = "Länge als Aufruf, DataView und Uint8Array"
+expect = "fail"
+expect_findings = 2
+[fixtures.files]
+"tools/kern.mjs" = """
+const text = (e) => new TextDecoder().decode(new Uint8Array(e.memory.buffer, p, e.fehler_laenge()));
+const dv = new DataView(inst.exports.memory.buffer, zeiger(), 8);
+"""
+
+[[fixtures]]
+name = "Zeiger vorher geholt, Methodenaufruf hinter der Ansicht"
+expect = "pass"
+[fixtures.files]
+"src/kern/netz_kern_wasm.ts" = """
+const p = e.puffer(werte.length);
+new Float64Array(e.memory.buffer, p, werte.length).set(werte);
+const kopie = new Float64Array(e.memory.buffer, p, n).slice();
+"""
+
+[[fixtures]]
+name = "Hilfsfunktion liest buffer erst im Rumpf"
+expect = "pass"
+[fixtures.files]
+"src/kern/wasm_ansicht.ts" = """
+export const ansicht = (speicher, Typ, zeiger, laenge) => new Typ(speicher.buffer, zeiger, laenge);
+const d = ansicht(e.memory, Float64Array, e.netzh_aus(h), n);
+"""
+
+[[fixtures]]
+name = "Gewöhnlicher ArrayBuffer ist kein WASM-Speicher"
+expect = "pass"
+[fixtures.files]
+"src/a.ts" = "const v = new Uint8Array(bild.buffer, versatz(), n);\n"
+
+[[fixtures]]
+name = "Zwei Treffer in einer Zeile ergeben zwei Befunde"
+expect = "fail"
+expect_findings = 2
+[fixtures.files]
+"src/a.ts" = "const a = new Uint8Array(e.memory.buffer, f(), 1), b = new Uint8Array(e.memory.buffer, g(), 1);\n"
+
+[[fixtures]]
+name = "Umbrochene Argumentliste"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"src/a.ts" = "const a = new Float64Array(\n  e.memory.buffer,\n  e.puffer(n),\n  n,\n);\n"
+
+[[fixtures]]
+name = "Aufruf erst in der nächsten Anweisung"
+expect = "pass"
+[fixtures.files]
+"src/a.ts" = "const a = new Uint8Array(e.memory.buffer, p, n);\nf();\nconst b = new Uint8Array(e.memory.buffer, q, n)\ng();\n"

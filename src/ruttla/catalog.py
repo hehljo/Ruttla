@@ -148,6 +148,8 @@ GUIDELINE_FAMILIES: list[tuple[str, str, str]] = [
      "Input fields use at least 16px text so iOS does not zoom on focus."),
     ("CODE_QUALITY_GUIDELINES_WEB_TO_NATIVE.md § 2", "push-permission-after-interaction",
      "Push permission is requested after a user interaction, not on mount."),
+    ("CODE_QUALITY_GUIDELINES_RUST.md § WASM-Bindung", "wasm-view-after-pointer",
+     "Typed-array views into WASM memory are built after every call that can grow the memory."),
 ]
 
 

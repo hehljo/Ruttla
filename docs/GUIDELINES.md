@@ -1270,3 +1270,13 @@ Requesting push permission in a lifecycle hook (mount, app start) asks before
 the user knows why, and iOS shows the system prompt only once. Request it from
 a user action after a moment of value, optionally behind a soft primer. Rule:
 `web.ios_push_prompt_on_mount` (error).
+
+<a id="wasm-view-after-pointer"></a>
+## Build WASM memory views after the call that returns the pointer
+
+`new Float64Array(e.memory.buffer, e.alloc(n), n)` reads `memory.buffer`
+before the call. If the call grows the WebAssembly memory, the buffer read
+first is detached and the constructor throws a `TypeError`. Whether memory
+grows depends on how full it is, so the failure shows up only in long runs.
+Fetch the pointer first, or pass it to a helper that reads `buffer` inside its
+body. Rule: `web.wasm_view_before_growing_call` (error).
