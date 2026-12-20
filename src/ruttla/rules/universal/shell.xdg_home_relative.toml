@@ -27,7 +27,7 @@ require_text = "XDG_"
 
 [match]
 per_line = true
-pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\s]'''
+pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\\\s]'''
 message = "XDG_*_HOME relativ gesetzt — wird ignoriert, geschrieben wird in den echten Benutzerordner."
 fix = "Absoluten Pfad verwenden: \"$PWD/build/…\" oder \"$(mktemp -d)\"."
 
@@ -58,6 +58,7 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless
 XDG_CACHE_HOME=~/cache
 # XDG_DATA_HOME=build/x wäre falsch
 echo "${XDG_DATA_HOME}"
+ssh host "cd x && XDG_DATA_HOME=\\$HOME/coop-test/user-data godot --headless"
 """
 
 [[fixtures]]
