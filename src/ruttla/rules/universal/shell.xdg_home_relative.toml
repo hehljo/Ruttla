@@ -1,0 +1,81 @@
+format = "ruttla-rule/0"
+id = "shell.xdg_home_relative"
+title = "Shell setzt XDG_*_HOME relativ — die Anwendung schreibt in den echten Benutzerordner"
+platform = "universal"
+severity = "error"
+guideline = "CODE_QUALITY_GUIDELINES_GAMEDEV.md § Ein Test, der in echte Nutzerdaten schreibt, muss sie zurücksetzen"
+rationale = """
+Die XDG-Spezifikation verlangt absolute Pfade; relative Werte sind zu
+ignorieren. Godot hält sich daran: bei `XDG_DATA_HOME=build/checks/x`
+gibt es nur eine Warnung und fällt auf `~/.local/share` zurück. Ein
+Testlauf, der einen frischen Spielstand isolieren sollte, schreibt dann in
+den echten Spielstand des Rechners.
+
+Belegt am 20.12.2026 (1MillionBeer): ein Xvfb-Probelauf mit relativem
+`XDG_DATA_HOME` schrieb Gast-Freischaltungen in den Entwickler-Spielstand
+des VPS. Absolut setzen (`"$PWD/build/…"`, `"$(mktemp -d)"`)."""
+references = ["https://specifications.freedesktop.org/basedir-spec/latest/"]
+tags = ["shell", "test", "spielstand"]
+safe_by_default = true
+introduced_in = "0.1.0"
+
+[scope]
+extensions = [".sh", ".bash"]
+unit_label = "Shell-Skripte mit XDG_*_HOME"
+no_files_reason = "Kein Shell-Skript setzt XDG_*_HOME."
+require_text = "XDG_"
+
+[match]
+per_line = true
+pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\s]'''
+message = "XDG_*_HOME relativ gesetzt — wird ignoriert, geschrieben wird in den echten Benutzerordner."
+fix = "Absoluten Pfad verwenden: \"$PWD/build/…\" oder \"$(mktemp -d)\"."
+
+[[match.exclude]]
+on = "line"
+pattern = '^\s*#'
+
+[[fixtures]]
+name = "relativ mit und ohne Anführungszeichen, export"
+expect = "fail"
+expect_findings = 3
+expect_finding_contains = "relativ"
+[fixtures.files]
+"tools/capture.sh" = """
+XDG_DATA_HOME=build/checks/live godot --path . &
+export XDG_CONFIG_HOME="build/cfg"
+env XDG_DATA_HOME='tmp/x' godot --headless
+"""
+
+[[fixtures]]
+name = "absolut, Variable, mktemp, Kommentar, Abfrage"
+expect = "pass"
+[fixtures.files]
+"tools/capture.sh" = """
+XDG_DATA_HOME="$PWD/build/checks/live" godot --path . &
+export XDG_DATA_HOME=/tmp/run
+XDG_DATA_HOME="$(mktemp -d)" godot --headless
+XDG_CACHE_HOME=~/cache
+# XDG_DATA_HOME=build/x wäre falsch
+echo "${XDG_DATA_HOME}"
+"""
+
+[[fixtures]]
+name = "Zeilengrenze CRLF"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.sh" = "#!/bin/sh\r\nXDG_DATA_HOME=build/x godot\r\n"
+
+[[fixtures]]
+name = "Zeilengrenze letzte Zeile ohne Umbruch"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.sh" = "XDG_DATA_HOME=build/x godot"
+
+[[fixtures]]
+name = "Zeilengrenze leere Zeilen"
+expect = "pass"
+[fixtures.files]
+"a.sh" = "\n\nXDG_DATA_HOME=/abs godot\n\n"

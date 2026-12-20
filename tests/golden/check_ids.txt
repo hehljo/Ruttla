@@ -128,6 +128,7 @@ media.mux_without_stream_probe
 media.powershell_text_argument_split
 media.tts_without_duration_guard
 powershell.ps7_api_without_guard
+powershell.readonly_automatic_variable
 protocol.ui_named_runtime_term
 protocol.version_bump_without_fallback
 python.apscheduler_misfire_default
@@ -156,6 +157,7 @@ rpi.no_restart_policy
 rpi.raw_measurement_overwritten
 secrets.credential_in_url
 secrets.hardcoded_credential
+shell.xdg_home_relative
 sql.migration_name_not_cli
 sql.migration_transaction_control
 sql.plpgsql_outside_block

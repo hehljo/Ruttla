@@ -1,0 +1,83 @@
+format = "ruttla-rule/0"
+id = "powershell.readonly_automatic_variable"
+title = "PowerShell: Parameter oder Variable überschreibt eine schreibgeschützte automatische Variable"
+platform = "universal"
+severity = "error"
+guideline = "CODE_QUALITY_GUIDELINES_GAMEDEV.md § Koop-Handtest über zwei Rechner"
+rationale = """
+`$Host`, `$PID`, `$PSHOME`, `$ShellId` und `$ExecutionContext` sind
+schreibgeschützte bzw. konstante automatische Variablen. Ein Parameter
+`[switch]$Host` oder eine Zuweisung `$Host = …` bricht das Skript beim
+Binden ab („Cannot overwrite variable Host because it is read-only or
+constant“) — bevor eine Zeile Projektlogik läuft. Groß-/Kleinschreibung
+spielt keine Rolle.
+
+Belegt am 20.12.2026 (1MillionBeer, `tools/coop_play_windows.ps1`): der
+Schalter für die Host-Rolle hieß zuerst `[switch]$Host`; umbenannt in
+`-AsHost`."""
+references = ["https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables"]
+tags = ["powershell", "windows"]
+safe_by_default = true
+introduced_in = "0.1.0"
+
+[scope]
+extensions = [".ps1", ".psm1"]
+unit_label = "PowerShell-Skripte"
+
+[match]
+per_line = true
+pattern = '(?i)(\[[a-z][\w.]*(\[\])?\]\s*\$(host|pid|pshome|shellid|executioncontext)\b|^\s*\$(host|pid|pshome|shellid|executioncontext)\s*=[^=])'
+message = "Schreibgeschützte automatische Variable als Parameter oder Zuweisung — das Skript bricht beim Binden ab."
+fix = "Anders benennen, etwa -AsHost, -HostName oder $ProcessId."
+
+[[match.exclude]]
+on = "line"
+pattern = '^\s*#'
+
+[[fixtures]]
+name = "Schalter $Host und Zuweisung $PID"
+expect = "fail"
+expect_findings = 2
+expect_finding_contains = "Schreibgeschützte"
+[fixtures.files]
+"tools/play.ps1" = """
+param(
+    [switch]$Host,
+    [string]$Join = ""
+)
+$pid = 4
+"""
+
+[[fixtures]]
+name = "Umbenannt, lesender Zugriff, Kommentar"
+expect = "pass"
+[fixtures.files]
+"tools/play.ps1" = """
+param(
+    [switch]$AsHost,
+    [string]$HostName = ""
+)
+# früher: [switch]$Host
+$Host.UI.RawUI.WindowTitle = "coop"
+if ($PID -eq 0) { exit 1 }
+"""
+
+[[fixtures]]
+name = "Zeilengrenze CRLF"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.ps1" = "param(\r\n  [switch]$Host\r\n)\r\n"
+
+[[fixtures]]
+name = "Zeilengrenze letzte Zeile ohne Umbruch"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.ps1" = "param([switch]$Host)"
+
+[[fixtures]]
+name = "Zeilengrenze leere Zeilen"
+expect = "pass"
+[fixtures.files]
+"a.ps1" = "\n\n$HostName = 1\n\n"
