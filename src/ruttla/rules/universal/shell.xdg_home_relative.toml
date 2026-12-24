@@ -26,7 +26,7 @@ require_text = "XDG_"
 
 [match]
 per_line = true
-pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\\\s]'''
+pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\\\s`;&|)]'''
 message = "XDG_*_HOME relativ gesetzt — wird ignoriert, geschrieben wird in den echten Benutzerordner."
 fix = "Absoluten Pfad verwenden: \"$PWD/build/…\" oder \"$(mktemp -d)\"."
 
@@ -55,6 +55,30 @@ XDG_CACHE_HOME=~/cache
 echo "${XDG_DATA_HOME}"
 ssh host "cd x && XDG_DATA_HOME=\\$HOME/coop-test/user-data godot --headless"
 """
+
+# Hilfetext ist keine Zuweisung; eine Pipe oder ein Folgebefehl bleibt messbar.
+[[match.exclude]]
+on = "line"
+pattern = '''^(echo|printf)\s[^|;&]*$'''
+
+[[fixtures]]
+name = "Hilfetext in echo"
+expect = "pass"
+[fixtures.files]
+"a.sh" = "echo \"Aufruf: XDG_DATA_HOME=ordner ./run.sh\"\nXDG_DATA_HOME=/abs ./run.sh\n"
+
+[[fixtures]]
+name = "Befehlsersetzung mit Backticks und geleerte Variable"
+expect = "pass"
+[fixtures.files]
+"a.sh" = "XDG_DATA_HOME=`mktemp -d` ./run.sh\nXDG_DATA_HOME=; ./run.sh\n"
+
+[[fixtures]]
+name = "echo mit Folgebefehl verdeckt nichts"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.sh" = "echo start; XDG_DATA_HOME=build/x ./run.sh\n"
 
 [[fixtures]]
 name = "Zeilengrenze CRLF"

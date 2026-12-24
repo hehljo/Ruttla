@@ -14,6 +14,8 @@ from ruttla.core import (Context, CheckResult, Finding, SelfTestCase, Severity,
                          Status, register, result_for, unmeasured)
 
 NS = "{http://schemas.microsoft.com/winfx/2006/xaml/presentation}"
+# Schätzwert, nicht gemessen: ab dieser Länge kann ein TextBlock umbrechen und wachsen.
+_MAX_SINGLE_LINE_CHARS = 80
 CID = "dotnet.wpf_dialog_unscrollable_auto_content"
 TITLE = "Höhenbegrenzter WPF-Dialog ohne Scrollweg"
 GUIDE = "CODE_QUALITY_GUIDELINES_WPF.md § Dialog-Scrollwege"
@@ -91,7 +93,7 @@ def _may_grow(element: ET.Element) -> bool:
         return True
     if kind == "TextBlock":
         text = element.get("Text", element.text or "")
-        if "{" in text or len(text) > 80 or "\n" in text:
+        if "{" in text or len(text) > _MAX_SINGLE_LINE_CHARS or "\n" in text:
             return True
     return any(_may_grow(child) for child in _children(element))
 

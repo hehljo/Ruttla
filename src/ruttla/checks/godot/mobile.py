@@ -435,6 +435,9 @@ def check_water_shader_shadows_disabled(ctx: Context) -> CheckResult:
                       "Wasser-Shader", PLATFORM)
 
 
+# Historischer Hinweiswert in Godot-Einheiten bei 1080 Breite, keine Messung und keine
+# Plattformvorgabe (siehe Docstring des Checks).
+_MIN_BUTTON_HEIGHT = 80.0
 TOUCH_PROJECT = "[display]\nwindow/size/viewport_width=1080\nwindow/size/viewport_height=1920\nwindow/handheld/orientation=1\n"
 TOUCH_BUTTON = '[node name="BackButton" type="Button"]\ncustom_minimum_size = Vector2(200, 164)\n'
 
@@ -500,7 +503,7 @@ def check_mobile_button_touch_target(ctx: Context) -> CheckResult:
                         current_btn = None
                         continue
                     measured += 1
-                    if 0 < h < 80.0:
+                    if 0 < h < _MIN_BUTTON_HEIGHT:
                         findings.append(Finding(
                             check_id="godot.mobile_button_touch_target_too_small",
                             severity=Severity.WARNING,

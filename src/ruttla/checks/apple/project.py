@@ -49,6 +49,7 @@ def _unsigned_test_project(text: str) -> bool:
     "apple.bundle_id_mismatch",
     "CFBundleIdentifier in Info.plist weicht vom Projekt ab",
     platform=PLATFORM,
+    severity_note=('`warning`, wenn die Plist nicht lesbar ist oder das Projekt nur eine Variable nennt: dann ist keine Abweichung bewiesen.'),
     severity=Severity.ERROR,
     guideline="IOS_DEBUGGING_GUIDELINES.md § Buildort & Toolchain",
     self_tests=[
@@ -133,6 +134,7 @@ def check_bundle_id(ctx: Context) -> CheckResult:
     "apple.project_settings",
     "Xcode-Projekteinstellungen unvollständig",
     platform=PLATFORM,
+    severity_note=('`error` für einen String Catalog mit falschem Dateityp, weil er dann nicht übersetzt wird; `info` für einen alten LastUpgradeCheck.'),
     severity=Severity.WARNING,
     guideline="IOS_DEBUGGING_GUIDELINES.md",
     self_tests=[

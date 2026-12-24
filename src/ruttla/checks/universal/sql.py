@@ -180,14 +180,16 @@ def check_plpgsql_outside_block(ctx: Context) -> CheckResult:
 # Python statt TOML-Regel: die Transaktionspruefung braucht die SQL-Lexik
 # (verschachtelte Kommentare, E-Strings, Dollar-Quotes) und Anweisungsgrenzen,
 # die Namenspruefung Zustand ueber mehrere Dateien (doppelte Versionen).
-_MIG_DIR = "supabase/migrations/"
+_MIG_DIR = "supabase/migrations"
 _MIG_NAME = re.compile(r"^([0-9]+)_.+\.sql$")
 _TX_ONE = {"BEGIN", "COMMIT", "END", "ROLLBACK", "ABORT", "SAVEPOINT", "RELEASE"}
 _TX_TWO = {("START", "TRANSACTION"), ("PREPARE", "TRANSACTION")}
 
 
 def _migration_files(ctx: Context):
-    return [sf for sf in ctx.files(".sql") if _MIG_DIR in "/" + sf.rel.replace("\\", "/")]
+    # Nur direkte Kinder: die CLI steigt nicht in Unterordner (Archiv) ab.
+    return [sf for sf in ctx.files(".sql")
+            if ("/" + sf.rel.replace("\\", "/")).rpartition("/")[0].endswith("/" + _MIG_DIR)]
 
 
 @register(
@@ -288,6 +290,13 @@ def check_migration_transaction_control(ctx: Context) -> CheckResult:
             files={"supabase/migrations/008_a.sql": "select 1;\n",
                    "supabase/migrations/008_b.sql": "select 1;\n"},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="gesund: archivierte Dateien im Unterordner",
+            files={"supabase/migrations/001_a.sql": "select 1;\n",
+                   "supabase/migrations/archiv/alt.sql": "select 1;\n",
+                   "supabase/migrations/archiv/001_b.sql": "select 1;\n"},
+            expect=Status.PASS,
         ),
         SelfTestCase(
             name="gesund: eindeutige numerische Versionen",

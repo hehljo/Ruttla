@@ -579,6 +579,7 @@ _BROKEN_IDENTITY_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 </dict></plist>
 """
 _IDENTITY_PROJECT = _project_fixture(
+    SDKROOT="macosx",
     INFOPLIST_FILE="App/Info.plist",
     PRODUCT_BUNDLE_IDENTIFIER="com.example.App",
 )

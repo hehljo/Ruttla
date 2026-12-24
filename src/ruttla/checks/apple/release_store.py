@@ -52,8 +52,8 @@ from ._release_common import (
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="Apple: LSApplicationCategoryType (Information Property List)",
-    # Weich ohne Profil: der Schlüssel ist nur für Mac-App-Store-Apps Pflicht.
-    # Eine iOS-App oder eine per Developer ID verteilte Mac-App braucht ihn nicht.
+    # Weich ohne Profil: der Schlüssel ist nur im Mac App Store Pflicht. Eine per
+    # Developer ID verteilte Mac-App braucht ihn nicht; iOS-Targets zählen nicht.
     self_tests=[
         SelfTestCase(
             name="gesund: Kategorie in der Info.plist",
@@ -64,9 +64,16 @@ from ._release_common import (
         SelfTestCase(
             name="gesund: Kategorie als INFOPLIST_KEY im Target",
             files={"P.xcodeproj/project.pbxproj": _project_fixture(
+                SDKROOT="macosx",
                 INFOPLIST_KEY_LSApplicationCategoryType="public.app-category.utilities",
                 PRODUCT_BUNDLE_IDENTIFIER="com.example.App")},
             expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="nicht gemessen: iOS-App braucht den Schlüssel nicht",
+            files={"P.xcodeproj/project.pbxproj": _IDENTITY_PROJECT.replace("macosx", "iphoneos"),
+                   "App/Info.plist": _BROKEN_IDENTITY_PLIST},
+            expect=Status.UNMEASURED,
         ),
         SelfTestCase(
             name="negativ: weder Plist-Key noch Build-Setting",
@@ -81,6 +88,7 @@ from ._release_common import (
             # PASS wäre hier eine falsch grüne Zusage.
             name="nicht gemessen: Info.plist wird generiert",
             files={"P.xcodeproj/project.pbxproj": _project_fixture(
+                SDKROOT="macosx",
                 GENERATE_INFOPLIST_FILE="YES",
                 INFOPLIST_FILE="App/Info.plist",
                 PRODUCT_BUNDLE_IDENTIFIER="com.example.App")},
@@ -116,6 +124,8 @@ def check_app_category(ctx: Context) -> CheckResult:
         for config in configs:
             if not config["resolved"]:
                 unresolved += 1
+                continue
+            if not config.get("macos"):
                 continue
             examined += 1
             setting = _setting(config["block"],
@@ -153,7 +163,7 @@ def check_app_category(ctx: Context) -> CheckResult:
     if examined == 0:
         return unmeasured(
             check_id, title,
-            f"Keine auflösbare App-Target-Konfiguration gefunden "
+            f"Keine auflösbare macOS-App-Konfiguration gefunden "
             f"({unresolved} nicht auflösbar).", PLATFORM)
     return result_for(check_id, title, findings, examined,
                       "App-Target-Konfigurationen", PLATFORM)

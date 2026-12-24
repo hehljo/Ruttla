@@ -92,8 +92,9 @@ _HIDDEN = re.compile(
 )
 _TAG = re.compile(r"<[^>]*>", re.DOTALL)
 # Ein Platzhalter enthält Buchstaben oder die Auslassung — "[1]" ist eine
-# Fußnote. Markdown-Links "[Text](url)" sind keine Platzhalter.
-_PLACEHOLDER = re.compile(r"\[(?=[^\]\n]*[A-Za-zÄÖÜäöüß…])[^\]\n]{1,60}\](?!\()")
+# Fußnote. Markdown-Links "[Text](url)" sind keine Platzhalter, ebenso wenig
+# die Schreibweise "info [at] example [dot] org" gegen Adresssammler.
+_PLACEHOLDER = re.compile(r"\[(?! ?(?:at|ät|dot|punkt) ?\])(?=[^\]\n]*[A-Za-zÄÖÜäöüß…])[^\]\n]{1,60}\](?!\()", re.IGNORECASE)
 _LOREM = re.compile(r"\blorem ipsum\b", re.IGNORECASE)
 # Ein Entwurfsvermerk an die Leserin: das Wort, direkt gefolgt von einem
 # Satzzeichen ("Entwurf." / "Noch auszufüllen:"). Im Fließtext steht so
@@ -140,6 +141,16 @@ def _blank(text: str, pattern: re.Pattern) -> str:
                    "<h1>Nutzungsbedingungen</h1>\n<p><strong>Entwurf.</strong> "
                    "Vor dem Start prüfen lassen.</p>\n"},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="gesund: Mailadresse mit [at] und [dot]",
+            files={"impressum.html": "<h1>Impressum</h1><p>info [at] example [dot] org, post[ AT ]example.org</p>\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="defekt: Mailadresse mit [at] verdeckt keinen Platzhalter",
+            files={"impressum.html": "<h1>Impressum</h1><p>[Name eintragen], info [at] example.org</p>\n"},
+            expect=Status.FAIL, expect_findings=1,
         ),
         SelfTestCase(
             name="gesund: Entwürfe als Funktion der App",

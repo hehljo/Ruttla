@@ -151,7 +151,8 @@ Proven equivalent to the pre-0.1 exit logic (tests/test_contracts.py).
 Every finding carries its own severity. A rule's default severity is the value
 a rule gives its findings, not an override: a rule may grade single findings
 lower (e.g. test files) or higher than its default, and that grade reaches the
-report and the blocking model unchanged.
+report and the blocking model unchanged. Such a rule says so in its `severity_note`
+(`--explain`, `docs/RULES.md`).
 
 Only an explicit `[severity]` entry in the profile (exact ID or `prefix*`)
 replaces it, for all findings of the rule. One exception: an `info` finding is a

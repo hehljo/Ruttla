@@ -152,12 +152,6 @@
       "error",
       "apple.release.app_category_missing/App/Info.plist",
       0
-     ],
-     [
-      "apple.release.app_category_missing",
-      "error",
-      "apple.release.display_name_missing/App/Info.plist",
-      0
      ]
     ],
     "status": "fail"

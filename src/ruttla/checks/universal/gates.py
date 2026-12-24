@@ -30,9 +30,13 @@ from ruttla.core import (
 # Gate-Hygiene: die Pipe-Falle
 # ===========================================================================
 
+# Rekursionsschutz, kein Messwert: so tief schachtelt kein lesbares Skript.
+_MAX_NESTING = 32
+
+
 def _substitution_end(text: str, start: int, nesting: int = 0) -> int | None:
     """Find the closing parenthesis without executing shell input."""
-    if nesting >= 32:
+    if nesting >= _MAX_NESTING:
         return None  # Keep deeply nested/unparsed input conservative.
     depth = 1
     quote = ""
@@ -100,6 +104,11 @@ def _mask_argument_pipes(text: str) -> str:
     return "".join(chars)
 
 
+_PIPEFAIL_SWITCH = re.compile(
+    r"(?:^|[;&])[ \t]*set[ \t]+(?:[-+]?[A-Za-z]+[ \t]+)*?([-+])[A-Za-z]*o[ \t]+pipefail\b")
+_WORKFLOW_STEP = re.compile(r"[ \t]*(?:-[ \t]|run[ \t]*:)")
+
+
 @register(
     "gate.pipe_swallows_exit_status",
     "Exit-Status wird durch eine Pipe verfälscht",
@@ -116,6 +125,16 @@ def _mask_argument_pipes(text: str) -> str:
             files={"run.sh": '#!/bin/bash\nout=$(python3 gate.py 2>&1)\nstatus=$?\necho "$out" | head -3\n'},
             expect=Status.PASS,
         ),
+        SelfTestCase(name="gesund: pipefail weiter oben gesetzt", files={
+            "run.sh": '#!/bin/bash\nset -euo pipefail\ngate | tee log\nstatus=$?\n'}, expect=Status.PASS),
+        SelfTestCase(name="defekt: pipefail wieder ausgeschaltet", files={
+            "run.sh": '#!/bin/bash\nset -o pipefail\nset +o pipefail\ngate | tee log\nstatus=$?\n'}, expect=Status.FAIL),
+        SelfTestCase(name="defekt: pipefail nur im Kommentar", files={
+            "run.sh": '#!/bin/bash\n# set -o pipefail\ngate | tee log # pipefail fehlt\nstatus=$?\n'}, expect=Status.FAIL),
+        SelfTestCase(name="defekt: pipefail gilt nur im eigenen Workflow-Schritt", files={
+            ".github/workflows/ci.yml": 'steps:\n  - run: |\n      set -o pipefail\n      gate | tee log\n      echo $?\n'
+                                        '  - run: |\n      gate | tee log\n      echo $?\n'},
+            expect=Status.FAIL, expect_findings=1),
         SelfTestCase(name="gesund: verschachtelte Dateiauswahl", files={
             "run.sh": 'out=$(gate \\\n  $(ls tests/*.ts | grep -v excluded) 2>&1)\nstatus=$?\n'}, expect=Status.PASS),
         SelfTestCase(name="gesund: Argument ohne Ausgabezuweisung", files={
@@ -153,9 +172,20 @@ def check_pipe_exit(ctx: Context) -> CheckResult:
                 continue
         units += 1
         lines = _mask_argument_pipes(sf.text).splitlines()
+        is_make = base.endswith(("Makefile", "makefile"))
+        is_yaml = sf.ext in (".yml", ".yaml")
+        pipefail = False
         for idx, raw in enumerate(lines, start=1):
             code = raw.split("#", 1)[0]
-            if "pipefail" in raw:
+            if is_yaml and _WORKFLOW_STEP.match(code):
+                pipefail = False  # Jeder Schritt startet eine neue Shell.
+            if is_make:
+                # Jede Rezeptzeile hat ihre eigene Shell; nur .SHELLFLAGS gilt für alle.
+                pipefail = pipefail or (code.startswith(".SHELLFLAGS") and "pipefail" in code)
+            else:
+                for switch in _PIPEFAIL_SWITCH.finditer(code):
+                    pipefail = switch.group(1) == "-"
+            if pipefail or ("pipefail" in code and "+o pipefail" not in code):
                 continue
             # Fall 1: | und $? in derselben Zeile
             if swallowing.search(code) and "$?" in code:

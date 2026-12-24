@@ -10,6 +10,7 @@ nach dem Push stehen sie in der Historie, auch wenn sie später gelöscht werden
 from __future__ import annotations
 
 import fnmatch
+from http import HTTPStatus
 import json
 import os
 import re
@@ -89,7 +90,7 @@ def github_visibility(owner: str, name: str) -> str | None:
         with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.load(resp)
     except urllib.error.HTTPError as exc:
-        return "private" if exc.code == 404 else None
+        return "private" if exc.code == HTTPStatus.NOT_FOUND else None
     except (OSError, ValueError):
         return None
     if data.get("private") is False:

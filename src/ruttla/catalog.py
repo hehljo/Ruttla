@@ -214,6 +214,8 @@ def explain(check_id: str) -> str:
         f"lifecycle:         {record['lifecycle']} (introduced in {record['introduced_in']})",
         f"tags:              {', '.join(record['tags'])}",
     ]
+    if record["severity_note"]:
+        lines.append(f"other severities:  {record['severity_note']}")
     if check.guideline:
         lines.append(f"guideline:         {check.guideline}")
     if record["guideline_public"]:
@@ -260,6 +262,8 @@ def rules_markdown() -> str:
             out.append(f"- Default severity: `{rule['default_severity']}`"
                        + (" — blocking without a profile (`safe_by_default`)"
                           if rule["safe_by_default"] else ""))
+            if rule["severity_note"]:
+                out.append(f"- Other severities: {rule['severity_note']}")
             out.append(f"- Lifecycle: {rule['lifecycle']}, introduced in {rule['introduced_in']}")
             if rule["guideline"]:
                 out.append(f"- Guideline: {rule['guideline']}")

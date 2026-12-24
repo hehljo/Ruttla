@@ -17,6 +17,8 @@ from ._common import PLATFORM, _gd
 _ID = "godot.collider_write_in_physics_signal"
 _TITLE = "Collider direkt in einem verbundenen Physiksignal geändert"
 _GUIDE = "CODE_QUALITY_GUIDELINES_GAMEDEV.md § Physik"
+# Abbruchgrenze der Aufrufkette, kein Messwert.
+_MAX_CALL_CHAIN = 64
 _BASE = ("extends Area2D\n"
          "@onready var collider: CollisionShape2D = $CollisionShape2D\n"
          "func _ready():\n\tbody_entered.connect(on_contact)\n"
@@ -109,7 +111,7 @@ def check_physics_callback_colliders(ctx: Context) -> CheckResult:
             measured += 1
             pending, seen = [callback], set()
             unknown = False
-            while pending and len(seen) < 64:
+            while pending and len(seen) < _MAX_CALL_CHAIN:
                 fn = pending.pop()
                 if fn in seen or fn not in functions:
                     continue

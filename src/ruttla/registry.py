@@ -40,6 +40,8 @@ class Check:
     lifecycle: str = "stable"
     deprecated_in: str | None = None
     replaced_by: str | None = None
+    # Which findings are graded differently from default_severity, and why.
+    severity_note: str = ""
     # True = declarative rule (ruttla-rule/1), executed by ruttla-engine.
     engine: bool = False
 
@@ -79,6 +81,7 @@ class Check:
             "title": self.title,
             "pack": self.pack,
             "default_severity": self.default_severity.value,
+            "severity_note": self.severity_note,
             "safe_by_default": self.safe_by_default,
             "lifecycle": self.lifecycle,
             "introduced_in": self.introduced_in,
@@ -114,6 +117,7 @@ def register(
     lifecycle: str = "stable",
     deprecated_in: str | None = None,
     replaced_by: str | None = None,
+    severity_note: str = "",
 ):
     if lifecycle not in LIFECYCLES:
         raise ValueError(f"Unbekannter Lifecycle für {check_id}: {lifecycle}")
@@ -128,6 +132,7 @@ def register(
             tags=tuple(tags), references=tuple(references), rationale=rationale,
             introduced_in=introduced_in, lifecycle=lifecycle,
             deprecated_in=deprecated_in, replaced_by=replaced_by,
+            severity_note=severity_note,
         )
         return fn
     return deco

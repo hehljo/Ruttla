@@ -239,6 +239,7 @@ SWIFT_OBJC_BRIDGING_HEADER = "App/Bridge.h";
 **CFBundleIdentifier in Info.plist weicht vom Projekt ab**
 
 - Default severity: `error`
+- Other severities: `warning`, wenn die Plist nicht lesbar ist oder das Projekt nur eine Variable nennt: dann ist keine Abweichung bewiesen.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: IOS_DEBUGGING_GUIDELINES.md § Buildort & Toolchain
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -465,6 +466,7 @@ einen nicht-leeren Begründungstext enthält. Leere Strings brechen den Build so
 **Force-Unwrap oder try! im Produktivcode**
 
 - Default severity: `warning`
+- Other severities: `info` für Force-Unwraps, weil sie oft bewusst stehen; `try!` bleibt `warning`.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: IOS_DEBUGGING_GUIDELINES.md § Swift-Compiler-Fallen
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -1167,6 +1169,7 @@ scheme = 'LastUpgradeVersion = "2700"'
 **Xcode-Projekteinstellungen unvollständig**
 
 - Default severity: `warning`
+- Other severities: `error` für einen String Catalog mit falschem Dateityp, weil er dann nicht übersetzt wird; `info` für einen alten LastUpgradeCheck.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: IOS_DEBUGGING_GUIDELINES.md
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -1245,6 +1248,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -1290,6 +1294,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -1727,6 +1732,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -1772,6 +1778,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -1841,6 +1848,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -1887,6 +1895,7 @@ objects = {
         CCC111 /* Release */ = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
+					SDKROOT = macosx;
 					INFOPLIST_FILE = App/Info.plist;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
@@ -6152,6 +6161,7 @@ render_mode blend_mix, depth_draw_opaque, shadows_disabled;
 **Store-Version ohne „Was ist neu“-Einträge (Fenster nach Update und Store-Text fehlen)**
 
 - Default severity: `error`
+- Other severities: `warning`, wenn der Katalog ganz fehlt: das Projekt nutzt das Fenster vielleicht noch nicht.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Was ist neu nach Update
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -8880,6 +8890,7 @@ const u = base + '?password=';
 **Geheimnis oder Schlüssel steht im Quelltext**
 
 - Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Other severities: `warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden; Anbieterformate bleiben überall `error`.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Supabase / WEB § 5b
 - Public rationale: [GUIDELINES.md › secrets-never-in-source](GUIDELINES.md#secrets-never-in-source)
@@ -9000,7 +9011,7 @@ select 1;
 
 </details>
 
-<details><summary>Healthy probe (must PASS): gesund: eindeutige numerische Versionen</summary>
+<details><summary>Healthy probe (must PASS): gesund: archivierte Dateien im Unterordner</summary>
 
 `supabase/migrations/001_a.sql`
 
@@ -9008,7 +9019,13 @@ select 1;
 select 1;
 ```
 
-`supabase/migrations/20261019000000_b.sql`
+`supabase/migrations/archiv/alt.sql`
+
+```text
+select 1;
+```
+
+`supabase/migrations/archiv/001_b.sql`
 
 ```text
 select 1;
@@ -9533,6 +9550,7 @@ void ADemoMode::Start()
 **Gameplay-Methode ohne Aufrufer außerhalb der Tests**
 
 - Default severity: `error`
+- Other severities: `warning`, wenn die Methode nur innerhalb ihrer eigenen Datei gerufen wird.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_UNREAL.md § 2
 - Public rationale: [GUIDELINES.md › unreal-engine-guidelines](GUIDELINES.md#unreal-engine-guidelines)
@@ -10842,13 +10860,12 @@ export const A = () => <main><a href="/impressum">Impressum</a><a href="/datensc
 
 </details>
 
-<details><summary>Healthy probe (must PASS): gesund: Entwürfe als Funktion der App</summary>
+<details><summary>Healthy probe (must PASS): gesund: Mailadresse mit [at] und [dot]</summary>
 
-`public/datenschutz/index.html`
+`impressum.html`
 
 ```text
-<h1>Datenschutz</h1>
-<p>Entwürfe werden nur auf deinem Gerät gespeichert; ein Entwurf verlässt es nie.</p>
+<h1>Impressum</h1><p>info [at] example [dot] org, post[ AT ]example.org</p>
 ```
 
 </details>

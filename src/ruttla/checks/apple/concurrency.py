@@ -42,6 +42,12 @@ from ._common import PLATFORM
             expect=Status.FAIL,
         ),
         SelfTestCase(
+            name="nicht gemessen: Projekt isoliert standardmäßig auf dem MainActor",
+            files={"App.xcodeproj/project.pbxproj": "SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;",
+                   "App/VM.swift": "import SwiftUI\nfinal class VM: ObservableObject {\n  @Published var x = 0\n}\n"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
             name="ViewModel mit MainActor",
             files={"App/VM.swift": "import SwiftUI\n@MainActor\nfinal class VM: ObservableObject {\n  @Published var x = 0\n}\n"},
             expect=Status.PASS,
@@ -56,6 +62,9 @@ def check_mainactor(ctx: Context) -> CheckResult:
     if not swift:
         return unmeasured("apple.mainactor_missing_on_observable", title,
                           "Keine Swift-Dateien gefunden.", PLATFORM)
+    if _main_actor_by_default(ctx):
+        return unmeasured("apple.mainactor_missing_on_observable", title,
+                          "Projektweite Main-Actor-Vorgabe erkannt.", PLATFORM)
     decl = re.compile(
         r"^[ \t]*(?:public\s+|internal\s+|final\s+|open\s+)*class\s+(\w+)\s*:\s*[^{]*\bObservableObject\b",
         re.MULTILINE,
@@ -177,6 +186,12 @@ def _named_declarations(pattern: re.Pattern[str], body: str):
             yield match, body[match.end():closing]
 
 
+def _main_actor_by_default(ctx: Context) -> bool:
+    """Isoliert das Projekt jede Deklaration ohne Attribut auf dem Main Actor?"""
+    config = ctx.files_named("project.pbxproj", "Package.swift") + ctx.files(".xcconfig")
+    return any(_MAIN_ACTOR_DEFAULT.search(sf.text) for sf in config)
+
+
 _ACTOR_TITLES = """@MainActor
 enum Titles {
     static var solo: String { "Solo" }
@@ -259,8 +274,7 @@ _ENUM_ACTOR_TITLE = "Swift-Enum liest einen Main-Actor-Getter synchron"
     ],
 )
 def check_mainactor_static_getter_from_enum(ctx: Context) -> CheckResult:
-    config = ctx.files_named("project.pbxproj", "Package.swift") + ctx.files(".xcconfig")
-    if any(_MAIN_ACTOR_DEFAULT.search(sf.text) for sf in config):
+    if _main_actor_by_default(ctx):
         return unmeasured(_ENUM_ACTOR_CHECK, _ENUM_ACTOR_TITLE, "Projektweite Main-Actor-Vorgabe erkannt.", PLATFORM)
 
     declarations = {}
@@ -329,6 +343,12 @@ def check_mainactor_static_getter_from_enum(ctx: Context) -> CheckResult:
             expect_finding_contains="items",
         ),
         SelfTestCase(
+            name="nicht gemessen: Projekt isoliert standardmäßig auf dem MainActor",
+            files={"App.xcodeproj/project.pbxproj": "SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;",
+                   "App/VM.swift": "import Observation\n@Observable\nclass VM {\n var value = 0\n func run() async {\n await work()\n value = 1\n }\n}\n"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
             name="gesund: Klasse ist @MainActor",
             files={"App/Store.swift": "import Observation\n@MainActor\n@Observable\npublic final class Store {\n"
                    "  public var items: [Int] = []\n"
@@ -367,6 +387,9 @@ def check_observable_mutated_off_main(ctx: Context) -> CheckResult:
     if not swift:
         return unmeasured("apple.observable_state_mutated_off_main", title,
                           "Keine Swift-Dateien gefunden.", PLATFORM)
+    if _main_actor_by_default(ctx):
+        return unmeasured("apple.observable_state_mutated_off_main", title,
+                          "Projektweite Main-Actor-Vorgabe erkannt.", PLATFORM)
     findings: list[Finding] = []
     measured = 0
     for sf in swift:

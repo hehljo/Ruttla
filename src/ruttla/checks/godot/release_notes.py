@@ -42,6 +42,7 @@ def _catalog(version: str, items: list[str]) -> str:
     "Store-Version ohne „Was ist neu“-Einträge (Fenster nach Update und Store-Text fehlen)",
     platform=PLATFORM,
     severity=Severity.ERROR,
+    severity_note="`warning`, wenn der Katalog ganz fehlt: das Projekt nutzt das Fenster vielleicht noch nicht.",
     guideline=_GUIDELINE,
     self_tests=[
         SelfTestCase(

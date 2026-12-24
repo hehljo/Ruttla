@@ -98,6 +98,7 @@ def _parser_delimiter_pair(raw: str, following: str, marker: str) -> bool:
 @register(
     "secrets.hardcoded_credential",
     "Geheimnis oder Schlüssel steht im Quelltext",
+    severity_note=('`warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden; Anbieterformate bleiben überall `error`.'),
     severity=Severity.ERROR,
     guideline="CLAUDE.md § Supabase / WEB § 5b",
     safe_by_default=True,

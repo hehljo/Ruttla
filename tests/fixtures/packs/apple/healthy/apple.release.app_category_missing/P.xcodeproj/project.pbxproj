@@ -17,6 +17,7 @@ objects = {
                 isa = XCBuildConfiguration;
                 buildSettings = {
 					INFOPLIST_FILE = App/Info.plist;
+					SDKROOT = macosx;
 					PRODUCT_BUNDLE_IDENTIFIER = com.example.App;
                 };
                 name = Release;

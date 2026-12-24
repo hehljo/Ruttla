@@ -8,24 +8,24 @@ quality.contract_expressions	hart	Das Projekt erklärt Sollwerte selbst; ohne Ve
 quality.contract_runtime_evidence	hart	Das Projekt erklärt die Nachweise selbst; ohne Vertragsdatei nicht gemessen.
 sql.plpgsql_outside_block	hart	Syntaxfehler in PostgreSQL. Oracle-Skripte im selben Repository zählen nicht.
 secrets.hardcoded_credential	ausnahme	Falsch-positive Fälle gibt es (erfundene Token in Tests, PEM-Vorlagen ohne Schlüssel). Bleibt hart, weil ein übersehenes echtes Geheimnis mehr kostet als eine Unterdrückung.
-apple.observable_state_mutated_off_main	weich	SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor isoliert die Klasse ohne Attribut.
-apple.release.app_category_missing	weich	iOS-Apps und per Developer ID verteilte Mac-Apps brauchen den Schlüssel nicht.
+apple.observable_state_mutated_off_main	weich	Eine Oberklasse mit @MainActor isoliert die Klasse ohne eigenes Attribut.
+apple.release.app_category_missing	weich	Per Developer ID verteilte Mac-Apps brauchen den Schlüssel nicht.
 apple.release.app_sandbox_missing	weich	Per Developer ID notarisierte Mac-Apps dürfen ohne Sandbox ausgeliefert werden.
 apple.release.scheme_target_reference	weich	Ein erzeugtes, von Git ignoriertes Projekt (Pods.xcodeproj) fehlt im frischen Checkout.
 apple.smb_mount_without_nobrowse	weich	Ein im Finder sichtbares Volume kann gewollt sein.
 apple.splitview_inner_width_conflict	weich	Heuristik über Textnähe; trifft auch eine ScrollView in einem Popover.
 apple.string_localized_in_swiftui	weich	Schnittstellen mit String-Parameter (Zwischenablage, Mitteilungen) brauchen String(localized:).
 apple.tracking_manifest_contradicts_att	weich	Der ATT-Text kann aus einer .xcconfig kommen, die der Check nicht liest.
-gate.pipe_swallows_exit_status	weich	set -o pipefail weiter oben im Skript macht $? nach der Pipe richtig.
+gate.pipe_swallows_exit_status	weich	Nach „… | grep -q x“ kann der Status des Filters gewollt sein.
 godot.ios_tracking_usage_in_preset	weich	Ein EditorExportPlugin darf eigene Exportoptionen mit diesem Namen anlegen.
-powershell.readonly_automatic_variable	weich	[string]$PID ist als Umwandlung im Ausdruck gültig.
+powershell.readonly_automatic_variable	weich	Beispielcode in einem Here-String sieht aus wie eine Zuweisung.
 repo.git_hook_not_executable	weich	Husky 9 startet die Datei über sh, der Ausführungsmodus ist dort nicht nötig.
-shell.xdg_home_relative	weich	Trifft auch Hilfetext in echo und die Befehlsersetzung mit Backticks.
-sql.migration_name_not_cli	weich	Archivierte Dateien in Unterordnern von supabase/migrations sind Absicht.
+shell.xdg_home_relative	weich	Trifft auch Hilfetext in einem Here-Dokument.
+sql.migration_name_not_cli	weich	Ein bewusst übersprungenes Diagnoseskript im Migrationsordner schadet nicht.
 sql.migration_transaction_control	weich	begin … commit um die ganze Datei läuft durch.
 store.apple_trademark_in_metadata	weich	Verweisender Gebrauch („Fernbedienung für iPhone“) wird auch freigegeben; Ermessen der Prüfer.
 web.capacitor_app_start_path_spa_route	weich	Eine gebündelte Startdatei ohne Endung ist zulässig.
-web.legal_placeholder	weich	„info [at] example.org“ sieht aus wie ein Platzhalter.
+web.legal_placeholder	weich	Eckige Klammern stehen auch in Zitaten und Quellenangaben.
 web.local_asset_missing	weich	Symbole können erst im Build entstehen und von Git ignoriert sein.
 web.secret_reaches_browser	weich	Der Name allein beweist nichts: öffentliche Karten-Token heißen auch TOKEN.
 apple.bundle_module_outside_spm_resources	weich	Eine eigene Erweiterung Bundle.module übersetzt.

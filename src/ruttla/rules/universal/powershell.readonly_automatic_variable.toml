@@ -25,7 +25,11 @@ unit_label = "PowerShell-Skripte"
 
 [match]
 per_line = true
-pattern = '(?i)(\[[a-z][\w.]*(\[\])?\]\s*\$(host|pid|pshome|shellid|executioncontext)\b|^\s*\$(host|pid|pshome|shellid|executioncontext)\s*=[^=])'
+# Drei Formen: Parameter in der param(-/function-Zeile, Parameter oder typisierte
+# Zuweisung am Zeilenanfang, einfache Zuweisung. Eine Typumwandlung im Ausdruck
+# ([string]$PID) ist gültig; eine Zeile "[int]$PID," im mehrzeiligen param-Block
+# sieht genauso aus und zählt deshalb nicht.
+pattern = '(?i)(\b(param|function\s+[\w:-]+)\s*\(([^#]*[\s,(\]])?\[[a-z][\w.]*(\[\])?\]\s*\$(host|pid|pshome|shellid|executioncontext)\b|^\s*(\[[^\]]*\]\s*)+(\$host\s*([,)#]|$)|\$(host|pid|pshome|shellid|executioncontext)\s*=([^=]|$))|^\s*\$(host|pid|pshome|shellid|executioncontext)\s*=([^=]|$))'
 message = "Schreibgeschützte automatische Variable als Parameter oder Zuweisung — das Skript bricht beim Binden ab."
 fix = "Anders benennen, etwa -AsHost, -HostName oder $ProcessId."
 
@@ -55,6 +59,35 @@ param(
 # früher: [switch]$Host
 $Host.UI.RawUI.WindowTitle = "coop"
 if ($PID -eq 0) { exit 1 }
+"""
+
+[[fixtures]]
+name = "Typumwandlung im Ausdruck"
+expect = "pass"
+[fixtures.files]
+"a.ps1" = """
+$label = 'p-' + [string]$PID
+Write-Output ([int]$PID)
+$list = @(
+    [string]$PID,
+    [string]$PSHOME
+)
+[version]$Host.Version
+"""
+
+[[fixtures]]
+name = "Parameter in allen Schreibweisen"
+expect = "fail"
+expect_findings = 5
+[fixtures.files]
+"a.ps1" = """
+param([Parameter(Mandatory)][string]$Host, [int]$Port)
+function Start-It([int]$Port, [int]$PID) { }
+param(
+    [Parameter(Mandatory)] [string]$Host,
+    [int]$PID = 4
+)
+[string]$Host = 'x'
 """
 
 [[fixtures]]

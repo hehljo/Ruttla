@@ -180,6 +180,12 @@ def check_css_tokens(ctx: Context) -> CheckResult:
                       "Token-Nutzungen", PLATFORM)
 
 
+# Mindestfläche laut WCAG 2.5.5 (44 × 44 CSS-Pixel).
+_MIN_TOUCH_PX = 44
+# Darunter ist es eine Linie oder ein Punkt, keine Klickfläche. Schätzwert, nicht gemessen.
+_DECORATION_PX = 8
+
+
 @register(
     "web.touch_target_too_small",
     "Trefferfläche unter 44px",
@@ -253,7 +259,7 @@ def check_touch_targets(ctx: Context) -> CheckResult:
             measured += 1
             for sm in size.finditer(decls):
                 val = float(sm.group(1))
-                if val >= 44 or val < 8:
+                if val >= _MIN_TOUCH_PX or val < _DECORATION_PX:
                     continue
                 line_no = body.count("\n", 0, m.start(2) + sm.start()) + 1
                 findings.append(Finding(

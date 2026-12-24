@@ -15,11 +15,15 @@ _ID = "assets.glb_animated_unskinned_parts"
 _TITLE = "GLB: animiertes Modell aus vielen Einzelnetzen ohne Skin"
 _GUIDE = "GUIDELINES.md § Animated GLB models"
 _LIMIT = 64
+# glTF 2.0, Abschnitt „Binary glTF Layout“: Kennung "glTF" und Chunktyp "JSON".
+_GLB_MAGIC = 0x46546C67
+_JSON_CHUNK = 0x4E4F534A
+_ASCII_MAX = 127
 
 
 def _pad(data: str) -> str:
     """Pad with spaces until every byte of both length fields is ASCII (self-tests are text files)."""
-    while len(data) % 4 or max(struct.pack("<II", len(data), len(data) + 20)) > 127:
+    while len(data) % 4 or max(struct.pack("<II", len(data), len(data) + 20)) > _ASCII_MAX:
         data += " "
     return data
 
@@ -33,7 +37,7 @@ def _gltf(parts: int, *, skin: bool = False, animated: bool = True) -> dict[str,
 
 def _glb(parts: int, **options: bool) -> dict[str, str]:
     body = _pad(_gltf(parts, **options)["assets/figure.gltf"])
-    head = struct.pack("<IIIII", 0x46546C67, 2, len(body) + 20, len(body), 0x4E4F534A)
+    head = struct.pack("<IIIII", _GLB_MAGIC, 2, len(body) + 20, len(body), _JSON_CHUNK)
     return {"assets/figure.glb": head.decode("ascii") + body}
 
 
@@ -76,7 +80,7 @@ def check_glb_animated_unskinned_parts(ctx: Context) -> CheckResult:
                     doc = json.load(handle)
                 else:
                     magic, _, _, length, kind = struct.unpack("<IIIII", handle.read(20))
-                    if magic != 0x46546C67 or kind != 0x4E4F534A:
+                    if magic != _GLB_MAGIC or kind != _JSON_CHUNK:
                         raise ValueError("kein glTF-Container")
                     doc = json.loads(handle.read(length))
             nodes = doc.get("nodes", [])

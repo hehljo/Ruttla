@@ -1,5 +1,21 @@
 # Changelog
 
+## False positives fixed, severities and thresholds explained (2026-12-24)
+
+- `gate.pipe_swallows_exit_status` honours an earlier `set -o pipefail` (until `set +o pipefail` or the
+  next workflow step) and `.SHELLFLAGS` in Makefiles. A comment mentioning `pipefail` no longer hides a finding.
+- `web.legal_placeholder` accepts `info [at] example [dot] org`.
+- `powershell.readonly_automatic_variable` no longer reports casts such as `[string]$PID`. A bare
+  `[int]$PID,` line inside a multi-line `param` block looks the same and is no longer reported either.
+- `apple.release.app_category_missing` examines macOS targets only.
+- `apple.observable_state_mutated_off_main` and `apple.mainactor_missing_on_observable` are not measured
+  when the project isolates to the main actor by default.
+- The Supabase migration rules ignore subfolders, which the CLI does not read.
+- `shell.xdg_home_relative` ignores help text in `echo`/`printf`, backtick substitution and emptied variables.
+- `apple.api_availability_unguarded`: `tabViewBottomAccessory` needs iOS 26; the entry never matched before.
+- Rules that grade single findings differently explain it in `severity_note`, shown by `--explain` and in
+  `docs/RULES.md`. Thresholds in checks are named constants. `tests/test_rule_metadata_honesty.py` checks both.
+
 ## Fewer rules block without a profile (2026-12-24)
 
 - **Behaviour change:** 20 rules no longer block a project without a profile, because a legitimate

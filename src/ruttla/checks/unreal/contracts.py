@@ -38,6 +38,7 @@ from ._common import (
     "unreal.definition_without_caller",
     "Gameplay-Methode ohne Aufrufer außerhalb der Tests",
     platform=PLATFORM,
+    severity_note=('`warning`, wenn die Methode nur innerhalb ihrer eigenen Datei gerufen wird.'),
     severity=Severity.ERROR,
     guideline="CODE_QUALITY_GUIDELINES_UNREAL.md § 2",
     self_tests=[

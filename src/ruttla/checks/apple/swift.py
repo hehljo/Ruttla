@@ -29,6 +29,7 @@ from ._common import _pbx_text, PLATFORM
     "apple.force_unwrap_or_try",
     "Force-Unwrap oder try! im Produktivcode",
     platform=PLATFORM,
+    severity_note=('`info` für Force-Unwraps, weil sie oft bewusst stehen; `try!` bleibt `warning`.'),
     severity=Severity.WARNING,
     guideline="IOS_DEBUGGING_GUIDELINES.md § Swift-Compiler-Fallen",
     self_tests=[
@@ -84,6 +85,19 @@ def check_force_unwrap(ctx: Context) -> CheckResult:
                       "Swift-Dateien", PLATFORM)
 
 
+# API -> erste iOS-Version laut „Availability“ in Apples Dokumentation.
+_API_SINCE = {
+    r"\.scrollTargetBehavior\b": 17.0,
+    r"\bContentUnavailableView\b": 17.0,
+    r"\.symbolEffect\(": 17.0,
+    r"\bObservable\b(?=\s*\(|\s*macro)": 17.0,
+    r"\.onScrollGeometryChange\b": 18.0,
+    r"\.tabViewBottomAccessory\b": 26.0,
+    r"\.glassEffect\b": 26.0,
+    r"\bGlassEffectContainer\b": 26.0,
+}
+
+
 @register(
     "apple.api_availability_unguarded",
     "Neue API ohne #available-Schutz gegen das Deployment-Target",
@@ -95,6 +109,12 @@ def check_force_unwrap(ctx: Context) -> CheckResult:
             name="neue API ungeschuetzt",
             files={"P.xcodeproj/project.pbxproj": "IPHONEOS_DEPLOYMENT_TARGET = 16.0;\n",
                    "App/V.swift": "import SwiftUI\nstruct V: View { var body: some View { ContentUnavailableView(\"leer\", systemImage: \"x\") } }\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="tabViewBottomAccessory erst ab iOS 26",
+            files={"P.xcodeproj/project.pbxproj": "IPHONEOS_DEPLOYMENT_TARGET = 18.0;\n",
+                   "App/V.swift": "import SwiftUI\nstruct V: View { var body: some View {\n  TabView { }.tabViewBottomAccessory { Text(\"x\") }\n} }\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
@@ -121,23 +141,12 @@ def check_availability(ctx: Context) -> CheckResult:
         return unmeasured("apple.api_availability_unguarded", title,
                           "IPHONEOS_DEPLOYMENT_TARGET nicht gefunden.", PLATFORM)
     min_target = min(targets)
-    # API -> ab welcher iOS-Version verfügbar
-    api_since = {
-        r"\.scrollTargetBehavior\b": 17.0,
-        r"\bContentUnavailableView\b": 17.0,
-        r"\.symbolEffect\(": 17.0,
-        r"\bObservable\b(?=\s*\(|\s*macro)": 17.0,
-        r"\.onScrollGeometryChange\b": 18.0,
-        r"\bTabViewBottomAccessory\b": 18.0,
-        r"\.glassEffect\b": 26.0,
-        r"\bGlassEffectContainer\b": 26.0,
-    }
     swift = ctx.files(".swift")
     findings: list[Finding] = []
     for sf in swift:
         body = strip_comments(sf.text, sf.ext)
         lines = body.splitlines()
-        for pat, since in api_since.items():
+        for pat, since in _API_SINCE.items():
             if since <= min_target:
                 continue
             for m in re.finditer(pat, body):
