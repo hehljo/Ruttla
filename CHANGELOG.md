@@ -1,5 +1,13 @@
 # Changelog
 
+## Verified installer bootstrap (2026-12-24)
+
+- Both standalone installers verify the release manifest against `SHA256SUMS`
+  before installing the package from its 40-digit commit archive.
+- Installers and `ruttla update` announce the switch from stable to nightly in
+  auto mode only when both stable metadata files return HTTP 404. Incomplete
+  releases, including missing engine checksums on supported targets, stop installation.
+
 ## Rule format frozen as `ruttla-rule/1` (2026-12-24)
 
 - Declarative rules use `format = "ruttla-rule/1"` (ADR-0012), described by `schemas/rule-1.schema.json`.

@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import importlib.metadata
 import json
 import os
 import platform
+import re
 import stat
 import subprocess
 import sys
@@ -85,7 +87,7 @@ def _fetch(url: str) -> bytes | None:
         if exc.code == 404:
             return None
         raise UpdateError(f"GitHub-Release nicht lesbar: {exc}") from exc
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise UpdateError(f"GitHub-Release nicht lesbar: {exc}") from exc
 
 
@@ -99,7 +101,10 @@ def parse_checksums(text: str) -> dict[str, str]:
     for line in text.splitlines():
         parts = line.split()
         if len(parts) == 2:
-            sums[parts[1].lstrip("*")] = parts[0].lower()
+            name = parts[1].removeprefix("*")
+            if name in sums:
+                raise UpdateError(f"{name} steht mehrfach in {CHECKSUMS} — Update abgebrochen.")
+            sums[name] = parts[0].lower()
     return sums
 
 
@@ -189,6 +194,10 @@ def _update(channel: str) -> None:
         raw_sums = _fetch(base + CHECKSUMS)
         if raw_sums is not None:
             break
+        if channel == "auto" and name == "stable":
+            if _fetch(base + MANIFEST) is not None:
+                raise UpdateError(f"Release {name} ohne {CHECKSUMS} — Update abgebrochen.")
+            print("Kein stable-Release (HTTP 404), verwende nightly.", file=sys.stderr)
     else:
         raise UpdateError(f"Kein Release im Kanal {channel!r} gefunden.")
     try:
@@ -204,18 +213,24 @@ def _update(channel: str) -> None:
         raise UpdateError(f"{MANIFEST} ist kein gültiges JSON — Update abgebrochen.") from exc
     if not isinstance(manifest, dict):
         raise UpdateError(f"{MANIFEST} ist kein JSON-Objekt — Update abgebrochen.")
-    commit = str(manifest.get("commit", ""))
-    if len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
+    if manifest.get("channel", name) != name:
+        raise UpdateError(f"{MANIFEST}: falscher Kanal für {name} — Update abgebrochen.")
+    commit = manifest.get("commit")
+    if not isinstance(commit, str) or not re.fullmatch("[0-9a-fA-F]{40}", commit):
         raise UpdateError(f"{MANIFEST}: kein gültiger Commit ({commit!r}) — Update abgebrochen.")
 
     target = engine_target()
     exe = ".exe" if os.name == "nt" else ""
     asset = f"ruttla-engine-{target}{exe}" if target else None
-    # Was das Release enthält, sagt SHA256SUMS — ohne Eintrag keine Anfrage.
-    data = _fetch(base + asset) if asset is not None and asset in sums else None
     # Engine vor pip prüfen: eine abgelehnte Engine darf kein halbes Update hinterlassen.
-    if data is not None:
-        data = _verified(asset, data, sums)
+    data = None
+    if asset is not None:
+        if asset not in sums:
+            raise UpdateError(f"{asset} fehlt in {CHECKSUMS} — Update abgebrochen.")
+        data = _fetch(base + asset)
+        if data is None:
+            raise UpdateError(f"Release {name} ohne {asset} — Update abgebrochen.")
+        _verified(asset, data, sums)
 
     print(f"Aktualisiere Ruttla auf {name} ({manifest.get('version')}, {commit[:7]}) …")
     _pip_install(package_requirement(commit))

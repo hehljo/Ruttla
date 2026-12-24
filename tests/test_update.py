@@ -67,7 +67,8 @@ class UpdateCommandTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def _run(self, urls: dict[str, bytes], *, pip_rc: int = 0, argv: list[str] | None = None):
+    def _run(self, urls: dict[str, bytes], *, pip_rc: int = 0, argv: list[str] | None = None,
+             target: str | None = TARGET):
         def fake_run(cmd, **_kw):
             self.calls.append(list(cmd))
             if cmd[1:3] == ["-m", "pip"]:
@@ -78,7 +79,7 @@ class UpdateCommandTests(unittest.TestCase):
             mock.patch("ruttla.update._get", side_effect=_served(urls, self.requested)),
             mock.patch("ruttla.update.subprocess.run", side_effect=fake_run),
             mock.patch("ruttla.update.sys.executable", "/python/active"),
-            mock.patch("ruttla.update.engine_target", return_value=TARGET),
+            mock.patch("ruttla.update.engine_target", return_value=target),
             # platform.system() ruft unter Windows/Python 3.11 selbst `cmd /c ver`
             # über subprocess auf — ohne Patch landet das im gezählten Mock.
             mock.patch("ruttla.update.platform.system", return_value="Linux"),
@@ -139,16 +140,43 @@ class UpdateCommandTests(unittest.TestCase):
             self.assertEqual(self.calls, [])
 
     def test_invalid_commit_stops_before_pip(self) -> None:
-        code, _, err = self._run(_release(manifest={"commit": "main; rm -rf /"}))
-        self.assertEqual(code, EXIT_CRASH)
-        self.assertIn("kein gültiger Commit", err)
-        self.assertEqual(self.calls, [])
+        for commit in ("main; rm -rf /", int("1" * 40), "g" * 40, "a" * 39):
+            with self.subTest(commit=commit):
+                code, _, err = self._run(_release(manifest={"commit": commit}))
+                self.assertEqual(code, EXIT_CRASH)
+                self.assertIn("kein gültiger Commit", err)
+                self.assertEqual(self.calls, [])
 
-    def test_missing_engine_for_platform_keeps_package_and_says_so(self) -> None:
-        code, _, err = self._run(_release(with_engine=False))
+    def test_unsupported_platform_keeps_package_and_says_so(self) -> None:
+        code, _, err = self._run(_release(with_engine=False), target=None)
         self.assertEqual(code, EXIT_OK)
         self.assertEqual(len(self.calls), 1)
         self.assertIn("nicht gemessen", err)
+
+    def test_incomplete_stable_never_switches_to_nightly(self) -> None:
+        base = CHANNEL_BASES["stable"]
+        for missing in ("SHA256SUMS", "ruttla-release.json", f"ruttla-engine-{TARGET}", "engine sum"):
+            with self.subTest(missing=missing):
+                urls = _release() | _release(channel="nightly")
+                if missing == "engine sum":
+                    urls[base + "SHA256SUMS"] = _release(with_engine=False)[base + "SHA256SUMS"]
+                else:
+                    del urls[base + missing]
+                code, _, err = self._run(urls)
+                self.assertEqual(code, EXIT_CRASH)
+                self.assertIn("SHA256SUMS" if missing == "engine sum" else missing, err)
+                self.assertTrue(all(url.startswith(base) for url in self.requested))
+                self.assertEqual(self.calls, [])
+
+    def test_wrong_channel_and_duplicate_hash_stop_before_pip(self) -> None:
+        wrong_channel = _release(manifest={"commit": COMMIT, "channel": "nightly"})
+        duplicate = _release()
+        duplicate[CHANNEL_BASES["stable"] + "SHA256SUMS"] *= 2
+        for urls in (wrong_channel, duplicate):
+            code, _, err = self._run(urls)
+            self.assertEqual(code, EXIT_CRASH)
+            self.assertIn("abgebrochen", err)
+            self.assertEqual(self.calls, [])
 
     def test_pip_failure_is_exit_three(self) -> None:
         code, _, err = self._run(_release(), pip_rc=1)
@@ -160,6 +188,7 @@ class UpdateCommandTests(unittest.TestCase):
         urls = _release()
         with (
             mock.patch("ruttla.update._get", side_effect=_served(urls)),
+            mock.patch("ruttla.update.engine_target", return_value=TARGET),
             mock.patch("ruttla.update.subprocess.run", side_effect=OSError("missing Python")),
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()) as stderr,
@@ -177,10 +206,23 @@ class UpdateCommandTests(unittest.TestCase):
             self.assertTrue(url.startswith(f"https://github.com/{GH_REPO}/releases/"), url)
 
     def test_auto_falls_back_to_nightly_without_stable(self) -> None:
-        code, out, _ = self._run(_release(channel="nightly"))
+        code, out, err = self._run(_release(channel="nightly"))
         self.assertEqual(code, EXIT_OK)
         self.assertIn("nightly", out)
+        self.assertIn("HTTP 404", err)
+        self.assertIn("nightly", err)
         self.assertEqual(self.requested[0], CHANNEL_BASES["stable"] + "SHA256SUMS")
+
+    def test_http_500_stops_before_nightly(self) -> None:
+        url = CHANNEL_BASES["stable"] + "SHA256SUMS"
+        with (
+            mock.patch("ruttla.update._get", side_effect=urllib.error.HTTPError(
+                url, 500, "Server Error", None, None)) as get,
+            contextlib.redirect_stderr(io.StringIO()) as err,
+        ):
+            self.assertEqual(run_update([]), EXIT_CRASH)
+        self.assertIn("500", err.getvalue())
+        get.assert_called_once_with(url)
 
     def test_stable_channel_without_stable_release_stops(self) -> None:
         code, _, err = self._run(_release(channel="nightly"), argv=["--channel", "stable"])

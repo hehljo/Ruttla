@@ -36,7 +36,7 @@ never executed. Network access happens only when explicitly running `ruttla upda
 
 > Status: 0.1.0.dev0, public preview. German version: [README.de.md](README.de.md).
 <!-- ruttla:counts:begin -->
-> Zählwerte (generiert): 222 Regeln in 8 Packs · 1125/1125 Sabotage-Proben · 586 Tests gesammelt
+> Zählwerte (generiert): 222 Regeln in 8 Packs · 1125/1125 Sabotage-Proben · 618 Tests gesammelt
 <!-- ruttla:counts:end -->
 
 ## Built for Coding Agents & LLMs
@@ -65,9 +65,10 @@ ruttla --self-test                     # shake the gates themselves
 From a checkout without installing: `python3 master_gate.py …` (identical).
 
 Windows (PowerShell): `irm https://raw.githubusercontent.com/hehljo/Ruttla/main/install.ps1 | iex`.
-The installer creates its own Python environment (Python ≥ 3.11 required) and
-installs the package **and** the matching Rust engine from the latest GitHub
-release, checked against `SHA256SUMS`.
+The installer creates its own Python environment (Python ≥ 3.11 required).
+It verifies the release manifest against `SHA256SUMS` before installing the
+package from the commit named there. It then runs `ruttla update` on the same
+channel to install the matching Rust engine after verifying its checksum.
 
 ## One command, detection included
 

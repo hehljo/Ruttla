@@ -68,9 +68,10 @@ curl -fsSL https://raw.githubusercontent.com/hehljo/Ruttla/main/install.sh | sh 
 ```
 
 Windows (PowerShell): `irm https://raw.githubusercontent.com/hehljo/Ruttla/main/install.ps1 | iex`.
-Das Skript legt eine eigene Python-Umgebung an (Python ≥ 3.11 nötig) und
-installiert Paket **und** passende Rust-Engine aus dem letzten GitHub-Release,
-geprüft gegen `SHA256SUMS`.
+Das Skript legt eine eigene Python-Umgebung an (Python ≥ 3.11 nötig).
+Es prüft das Release-Manifest gegen `SHA256SUMS` und installiert das Paket
+vom dort genannten Commit. Danach prüft `ruttla update` im selben Kanal
+die Prüfsumme der passenden Rust-Engine und installiert sie.
 
 Lokal im geklonten Repository:
 ```bash
