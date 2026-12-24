@@ -1,5 +1,6 @@
-"""Quadratische Regex-Laufzeit durch ``^\\s*`` im MULTILINE-Modus.
+"""Regex-Backtracking an Leerraum: zwei Bauformen, ein Fehlerbild.
 
+**1. Zeilenanfang + ``\\s*`` (quadratisch).**
 Mit ``re.M`` ist jeder Zeilenanfang ein Startpunkt. ``\\s`` frisst auch
 Zeilenumbrüche: an jedem Zeilenanfang einer Leerzeilenstrecke läuft ``\\s*``
 bis an deren Ende, scheitert und versucht es am nächsten Zeilenanfang erneut.
@@ -8,11 +9,20 @@ Das ist quadratisch in der Länge der Strecke.
 Belegt am 2026-10-04 an Ruttla selbst: 40 KB Leerzeilen → 2,0 s je Muster,
 80 KB → 8,1 s; mit ``[ \\t]*`` 0,00 s. Ein Gate, das fremde Repos liest, hängt
 damit an einer Datei voller Leerzeilen.
+
+**2. Leerraum an beiden Rändern einer wiederholten Gruppe (exponentiell).**
+In ``(?:\\s*a\\s*)+;`` darf der Leerraum zwischen zwei Durchläufen zum Ende des
+einen oder zum Anfang des nächsten gehören. Scheitert der Rest des Musters,
+probiert ``re`` jede Aufteilung: k Möglichkeiten je Lücke, k hoch n insgesamt.
+Belegt am 2026-12-24 an Ruttla selbst: ein switch-Muster mit dieser Form hing an
+einer Swift-Datei mit wenigen Dutzend Zweigen.
 """
 from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 
 from ruttla.core import (
     CheckResult, Context, Finding, SelfTestCase, Severity, Status,
@@ -20,13 +30,14 @@ from ruttla.core import (
 )
 
 _CHECK_ID = "python.regex_quadratic_line_start"
-_TITLE = "Zeilenanfang + \\s* am Musteranfang läuft quadratisch über Leerzeilen"
+_TITLE = "\\s* am Zeilenanfang oder an beiden Rändern einer wiederholten Gruppe (ReDoS)"
 _GUIDELINE = "GUIDELINES.md § Python regex"
 
 # Position des flags-Arguments je re-Funktion (0-basiert).
 _FLAG_POS = {"compile": 1, "search": 2, "match": 2, "fullmatch": 2, "findall": 2,
              "finditer": 2, "split": 3, "sub": 4, "subn": 4}
 _INLINE_M = re.compile(r"^\(\?[aiLsux]*m[aiLsux]*\)")
+_INLINE_X = re.compile(r"^\(\?[aiLmsu]*x[aiLmsux]*\)")
 _UNKNOWN = "\x00"
 
 
@@ -39,18 +50,17 @@ def _literal(node: ast.AST) -> str | None:
         if left is None and right is None:
             return None
         return (left if left is not None else _UNKNOWN) + (right if right is not None else _UNKNOWN)
+    if isinstance(node, ast.JoinedStr):
+        return "".join(part.value if isinstance(part, ast.Constant) else _UNKNOWN
+                       for part in node.values)
     return None
 
 
-def _has_multiline_flag(node: ast.AST | None) -> bool:
-    if node is None:
-        return False
-    for sub in ast.walk(node):
-        if isinstance(sub, ast.Attribute) and sub.attr in ("M", "MULTILINE"):
-            return True
-        if isinstance(sub, ast.Name) and sub.id in ("M", "MULTILINE"):
-            return True
-    return False
+def _has_flag(node: ast.AST | None, names: tuple[str, str]) -> bool:
+    return node is not None and any(
+        (isinstance(sub, ast.Attribute) and sub.attr in names)
+        or (isinstance(sub, ast.Name) and sub.id in names)
+        for sub in ast.walk(node))
 
 
 _GROUP_OPEN = re.compile(r"\((?:\?(?::|P<\w+>|<\w+>|[aiLmsux]+:))?")
@@ -132,6 +142,177 @@ def quadratic_line_start(pattern: str, multiline: bool) -> bool:
     return False
 
 
+# --- Leerraum an beiden Rändern einer wiederholten Gruppe --------------------
+
+_SPACE = frozenset(" \t\n\r\f\v")
+_ESCAPED_SPACE = {"s": _SPACE, "t": frozenset("\t"), "n": frozenset("\n"),
+                  "r": frozenset("\r"), "f": frozenset("\f"), "v": frozenset("\v")}
+_QUANTIFIER = re.compile(r"(?:([*+?])|\{(\d*)(,?)(\d*)\})([?+]?)")
+_GROUP_HEAD = re.compile(r"\?(?::|P<\w+>|[aiLmsux]*(?:-[imsx]+)?:)")
+_COMMENT_OR_FLAGS = re.compile(r"\(\?(?:#[^)]*|[aiLmsux]+)\)")
+
+
+@dataclass
+class _Item:
+    """Ein Musterteil. ``space`` = Leerraum, den er annimmt; ``branches`` = Gruppe.
+
+    ``opaque``: Rand unbekannt oder ohne Rücksprung (Lookaround, Anker, atomare
+    Gruppe) — dort wird nie weitergesucht, im Zweifel also nicht gemeldet.
+    """
+
+    space: frozenset[str] = frozenset()
+    branches: list[list["_Item"]] | None = None
+    opaque: bool = False
+    low: int = 1
+    many: bool = False        # Obergrenze > 1 und größer als die Untergrenze
+    unbounded: bool = False
+    possessive: bool = False
+
+
+@dataclass
+class _Parser:
+    pattern: str
+    verbose: bool
+    pos: int = 0
+
+    def branches(self) -> list[list[_Item]]:
+        out: list[list[_Item]] = [[]]
+        text = self.pattern
+        while self.pos < len(text) and text[self.pos] != ")":
+            ch = text[self.pos]
+            skip = _COMMENT_OR_FLAGS.match(text, self.pos)
+            if skip:
+                self.pos = skip.end()
+            elif self.verbose and ch in _SPACE:
+                self.pos += 1
+            elif self.verbose and ch == "#":
+                end = text.find("\n", self.pos)
+                self.pos = len(text) if end < 0 else end + 1
+            elif ch == "|":
+                out.append([])
+                self.pos += 1
+            else:
+                out[-1].append(self._quantified(self._atom()))
+        return out
+
+    def _atom(self) -> _Item:
+        text = self.pattern
+        ch = text[self.pos]
+        self.pos += 1
+        if ch == "(":
+            head = _GROUP_HEAD.match(text, self.pos)
+            opaque = head is None and text[self.pos:self.pos + 1] == "?"
+            if head:
+                self.pos = head.end()
+            elif opaque:                       # (?=  (?!  (?<=  (?<!  (?>  (?(1)  (?P=x)
+                self.pos += 1
+            inner = self.branches()
+            self.pos += 1                      # schließende Klammer
+            return _Item(branches=inner, opaque=opaque)
+        if ch == "[":
+            return _Item(space=self._char_class())
+        if ch == "\\":
+            esc = text[self.pos:self.pos + 1]
+            self.pos += 1
+            if esc == " ":
+                return _Item(space=frozenset(" "))
+            return _Item(space=_ESCAPED_SPACE.get(esc, frozenset()), opaque=esc in "AbBZz")
+        return _Item(space=frozenset(ch) & _SPACE, opaque=ch in "^$" or ch == _UNKNOWN)
+
+    def _char_class(self) -> frozenset[str]:
+        """Leerraum einer Zeichenklasse; eine verneinte Klasse gilt als keiner."""
+        text = self.pattern
+        negated = text[self.pos:self.pos + 1] == "^"
+        self.pos += negated
+        found: frozenset[str] = frozenset()
+        first = True
+        while self.pos < len(text) and (first or text[self.pos] != "]"):
+            first = False
+            if text[self.pos] == "\\":
+                found |= _ESCAPED_SPACE.get(text[self.pos + 1:self.pos + 2], frozenset())
+                self.pos += 2
+                continue
+            found |= frozenset(text[self.pos]) & _SPACE
+            self.pos += 1
+        self.pos += 1
+        return frozenset() if negated else found
+
+    def _quantified(self, item: _Item) -> _Item:
+        m = _QUANTIFIER.match(self.pattern, self.pos)
+        if not m or not (m.group(1) or m.group(2) or m.group(4)):
+            return item                        # auch "{" als normales Zeichen
+        self.pos = m.end()
+        if m.group(1):
+            item.low = 1 if m.group(1) == "+" else 0
+            high = 1 if m.group(1) == "?" else None
+        else:
+            item.low = int(m.group(2) or 0)
+            high = int(m.group(4)) if m.group(4) else None if m.group(3) else item.low
+        item.unbounded = high is None
+        item.many = high is None or (high > 1 and high > item.low)
+        item.possessive = m.group(5) == "+"
+        return item
+
+
+def _nullable(item: _Item) -> bool:
+    if item.low == 0:
+        return True
+    if item.branches is None or item.opaque:
+        return False
+    return any(all(_nullable(i) for i in branch) for branch in item.branches)
+
+
+def _edge(branches: list[list[_Item]], *, trailing: bool) -> frozenset[str]:
+    """Leerraum, den ein Rand der Gruppe in veränderlicher Menge aufnimmt."""
+    found: frozenset[str] = frozenset()
+    for branch in branches:
+        passed = _SPACE        # was ein festes Leerzeichen davor noch durchlässt
+        for item in reversed(branch) if trailing else branch:
+            if item.opaque or (item.possessive and trailing):
+                break
+            if item.branches is not None:
+                found |= passed & _edge(item.branches, trailing=trailing)
+            elif item.many:
+                found |= passed & item.space
+            if _nullable(item):
+                continue
+            if not item.space:
+                break
+            passed &= item.space
+    return found
+
+
+def _ambiguous(branches: list[list[_Item]], must_follow: bool) -> bool:
+    for branch in branches:
+        follows = must_follow
+        for item in reversed(branch):
+            if item.branches is not None:
+                loops = item.unbounded and not item.possessive and not item.opaque
+                if (loops and follows and _edge(item.branches, trailing=True)
+                        & _edge(item.branches, trailing=False)):
+                    return True
+                backtracks = not item.opaque and not item.possessive
+                if _ambiguous(item.branches, follows and backtracks):
+                    return True
+            follows = follows or not _nullable(item)
+    return False
+
+
+def ambiguous_repeat(pattern: str, *, verbose: bool = False, full: bool = False) -> bool:
+    """Nimmt eine unbegrenzt wiederholte Gruppe an beiden Rändern denselben
+    Leerraum in veränderlicher Menge auf, und kann danach noch etwas scheitern?
+
+    Endet das Muster mit der Gruppe, gibt es nach ihr keinen Rücksprung; das
+    zählt nur bei ``full`` (``re.fullmatch``).
+    """
+    parser = _Parser(pattern, verbose or bool(_INLINE_X.match(pattern)))
+    try:
+        branches = parser.branches()
+        return parser.pos >= len(pattern) and _ambiguous(branches, full)
+    except RecursionError:
+        return False
+
+
 def _re_names(tree: ast.AST) -> tuple[set[str], dict[str, str]]:
     modules: set[str] = set()
     functions: dict[str, str] = {}
@@ -157,13 +338,11 @@ def _re_function(call: ast.Call, modules: set[str], functions: dict[str, str]) -
     return None
 
 
-def multiline_line_start_calls(text: str) -> list[tuple[ast.Call, bool]]:
-    """Alle re-Aufrufe mit auflösbarem Literalmuster und ob sie die
-    quadratische Form tragen. Öffentlich, damit der Fix-Weg dieselbe
-    Erkennung benutzt statt einer zweiten."""
+def judged_calls(text: str) -> Iterator[tuple[ast.Call, bool, bool]]:
+    """Alle re-Aufrufe mit auflösbarem Literalmuster: (Aufruf, quadratischer
+    Zeilenanfang, mehrdeutige Wiederholung)."""
     tree = ast.parse(text)
     modules, functions = _re_names(tree)
-    out: list[tuple[ast.Call, bool]] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -178,9 +357,26 @@ def multiline_line_start_calls(text: str) -> list[tuple[ast.Call, bool]]:
         pos = _FLAG_POS[name]
         flags = node.args[pos] if len(node.args) > pos else next(
             (k.value for k in node.keywords if k.arg == "flags"), None)
-        multiline = _has_multiline_flag(flags) or bool(_INLINE_M.match(pattern))
-        out.append((node, quadratic_line_start(pattern, multiline)))
-    return out
+        multiline = _has_flag(flags, ("M", "MULTILINE")) or bool(_INLINE_M.match(pattern))
+        yield (node, quadratic_line_start(pattern, multiline),
+               ambiguous_repeat(pattern, verbose=_has_flag(flags, ("X", "VERBOSE")),
+                                full=name == "fullmatch"))
+
+
+_LINE_START = (
+    "Zeilenanfang (^ unter MULTILINE oder \\n) + \\s* am Musteranfang: \\s frisst Zeilenumbrüche, jeder "
+    "Zeilenanfang einer Leerzeilenstrecke scannt bis zu deren Ende "
+    "— quadratische Laufzeit (ReDoS) auf fremden Dateien.",
+    "Nach ^ bzw. \\n nur horizontale Leerzeichen erlauben: [ \\t]* statt \\s* "
+    "(bzw. [ \\t]+ statt \\s+).",
+)
+_REPEATED_GROUP = (
+    "Wiederholte Gruppe nimmt Leerraum an beiden Rändern auf, etwa (?:\\s*a\\s*)+: jede Lücke "
+    "zwischen zwei Durchläufen lässt sich beliebig aufteilen — exponentielle Laufzeit "
+    "(ReDoS), sobald der Rest des Musters nicht passt.",
+    "Leerraum nur an einem Rand der Gruppe lassen und den anderen vor die Gruppe "
+    "ziehen: \\s*(?:a\\s*)+ statt (?:\\s*a\\s*)+.",
+)
 
 
 @register(
@@ -192,7 +388,11 @@ def multiline_line_start_calls(text: str) -> list[tuple[ast.Call, bool]]:
                "newlines, so ^\\s* at each line of a blank-line run scans to the run's "
                "end before failing: quadratic time. Measured on this repo: 40 KB of "
                "blank lines took 2.0 s per pattern, 80 KB 8.1 s; [ \\t]* took 0.00 s. "
-               "Only literal patterns with a visible multiline flag are judged."),
+               "A repeated group that accepts whitespace at both edges, (?:\\s*a\\s*)+, can "
+               "split every gap between two iterations in many ways: exponential time once "
+               "the rest of the pattern fails. Only literal patterns are judged; a group at "
+               "the very end of the pattern cannot fail afterwards and is reported for "
+               "re.fullmatch only."),
     self_tests=[
         SelfTestCase(
             name="compile mit re.M",
@@ -253,35 +453,70 @@ def multiline_line_start_calls(text: str) -> list[tuple[ast.Call, bool]]:
             files={"a.py": "import re\nP = re.compile(r'^foo\\s*=\\s*1', re.M)\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name='Gruppe mit \\s* an beiden Rändern (Anlassfall, f-String)',
+            files={"a.py": 'import re\nV = r"\\w+\\.\\w+"\nP = re.compile(\n    rf"\\s*switch\\s+self\\s*\\{{"\n    rf"(?:\\s*(?:case\\s+\\.\\w+|default)\\s*:\\s*(?:return\\s+)?{V}\\s*)+"\n    r"\\}\\s*")\n'},
+            expect=Status.FAIL,
+            expect_finding_contains="beiden Rändern",
+        ),
+        SelfTestCase(
+            name='Randleerraum in verschiedenen Zweigen, Klasse statt \\s',
+            files={"a.py": "import re\nP = re.compile(r'(?:[ \\t]*a|b\\s+)*;')\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name='wiederholte Gruppe am Musterende unter fullmatch',
+            files={"a.py": "import re\ndef f(t):\n    return re.fullmatch(r'(\\s*\\w,\\s*)+', t)\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name='Leerraum nur an einem Rand ist der Fix',
+            files={"a.py": "import re\nP = re.compile(r'\\s*(?:a\\s*)+;')\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name='Zeilenumbruch trennt die beiden Ränder',
+            files={"a.py": "import re\nP = re.compile(r'(?:[ \\t]*a[ \\t]*\\n)+;')\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name='begrenzte, atomare und possessive Wiederholung',
+            files={"a.py": "import re\nA = re.compile(r'(?:\\s*a\\s*)?;')\nB = re.compile(r'(?>(?:\\s*a\\s*)+);')\nC = re.compile(r'(?:\\s*a\\s*)++;')\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name='Gruppe am Musterende scheitert nicht mehr',
+            files={"a.py": "import re\nP = re.compile(r'x(?:\\s*,\\s*a\\s*)*')\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name='Leerraum im VERBOSE-Muster ist kein Muster',
+            files={"a.py": "import re\nP = re.compile(r'(?: [ ]* a  # \\s*)+\\n )+ ;', re.X)\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_regex_quadratic_line_start(ctx: Context) -> CheckResult:
-    """Literal re patterns with a multiline flag and ^ followed by \\s* or \\s+."""
+    """Literal re patterns: whitespace after a line start or at both edges of a repeated group."""
     findings: list[Finding] = []
     units = 0
     # Auch Regel-/Testdefinitionsdateien: deren Regex läuft wirklich. Muster in
     # Selbsttest-Strings sind keine Aufrufe und zählen deshalb nicht.
     for source in ctx.files_including_rules(".py"):
         try:
-            calls = multiline_line_start_calls(source.text)
+            calls = list(judged_calls(source.text))
         except SyntaxError:
             continue
-        for node, bad in calls:
+        for node, line_start, repeated in calls:
             units += 1
-            if not bad:
-                continue
-            findings.append(Finding(
-                check_id=_CHECK_ID, severity=Severity.WARNING,
-                message=("Zeilenanfang (^ unter MULTILINE oder \\n) + \\s* am Musteranfang: \\s frisst Zeilenumbrüche, jeder "
-                         "Zeilenanfang einer Leerzeilenstrecke scannt bis zu deren Ende "
-                         "— quadratische Laufzeit (ReDoS) auf fremden Dateien."),
-                file=source.rel, line=node.lineno,
-                evidence=ast.get_source_segment(source.text, node.args[0])[:120]
-                if node.args else "re-Aufruf",
-                fix="Nach ^ bzw. \\n nur horizontale Leerzeichen erlauben: [ \\t]* statt \\s* "
-                    "(bzw. [ \\t]+ statt \\s+).",
-                guideline=_GUIDELINE,
-            ))
+            evidence = (ast.get_source_segment(source.text, node.args[0]) or "")[:120] \
+                if node.args else "re-Aufruf"
+            for bad, (message, fix) in ((line_start, _LINE_START), (repeated, _REPEATED_GROUP)):
+                if bad:
+                    findings.append(Finding(
+                        check_id=_CHECK_ID, severity=Severity.WARNING, message=message,
+                        file=source.rel, line=node.lineno, evidence=evidence, fix=fix,
+                        guideline=_GUIDELINE))
     if not units:
         return unmeasured(_CHECK_ID, _TITLE,
                           "Kein re-Aufruf mit Literalmuster gefunden.",

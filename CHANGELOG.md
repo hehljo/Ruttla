@@ -1,5 +1,13 @@
 # Changelog
 
+## Exponential backtracking in Python regex (2026-12-24)
+
+- `python.regex_quadratic_line_start` also reports a repeated group that accepts whitespace at
+  both edges, such as `(?:\s*a\s*)+;` (exponential time). Anchors, lookarounds, atomic groups and
+  possessive quantifiers are respected; a group at the end of the pattern counts only under
+  `re.fullmatch`. The check ID is unchanged.
+- f-string patterns are now judged by this rule; interpolated parts are treated as unknown text.
+
 ## Fewer false positives in eight noisy rules (2026-12-24)
 
 Measured by sampling findings across about 110 local repositories.

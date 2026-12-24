@@ -704,6 +704,17 @@ this repository: 40 KB of blank lines cost 2.0 s per pattern, 80 KB 8.1 s;
 `^[ \t]*` cost 0.00 s. After `^`, allow horizontal whitespace only. The check
 judges literal patterns with a visible multiline flag (`re.M`, `re.MULTILINE`
 or a leading `(?m)`); patterns built at runtime are not measured.
+
+A repeated group that accepts whitespace at **both** edges is worse: in
+`(?:\s*a\s*)+;` the whitespace between two iterations may belong to the end of
+one or the start of the next. Once the rest of the pattern fails, `re` tries
+every split — exponential time. Observed in this repository: a `switch` pattern
+of this shape hung on a Swift file with a few dozen branches. Keep whitespace at
+one edge and move the other in front of the group: `\s*(?:a\s*)+;`. Replacing
+`\s*` by `[ \t]*` does not help here. The check reports unbounded repetitions
+whose two edges accept the same whitespace in variable amount; atomic groups and
+possessive quantifiers (Python 3.11+) are safe. A group at the very end of the
+pattern cannot fail afterwards and is reported for `re.fullmatch` only.
 Reference: <https://docs.python.org/3/library/re.html#re.MULTILINE>.
 
 <a id="long-running-python-services"></a>

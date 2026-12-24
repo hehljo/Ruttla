@@ -6343,7 +6343,7 @@ def _request(self, method, path, retries=3, **kw):
 
 ### `python.regex_quadratic_line_start`
 
-**Zeilenanfang + \s* am Musteranfang läuft quadratisch über Leerzeilen**
+**\s* am Zeilenanfang oder an beiden Rändern einer wiederholten Gruppe (ReDoS)**
 
 - Default severity: `warning`
 - Lifecycle: stable, introduced in 0.1.0
@@ -6354,7 +6354,7 @@ def _request(self, method, path, retries=3, **kw):
 <details><summary>Why it exists</summary>
 
 ```text
-With re.MULTILINE every line start is a match start. \s also matches newlines, so ^\s* at each line of a blank-line run scans to the run's end before failing: quadratic time. Measured on this repo: 40 KB of blank lines took 2.0 s per pattern, 80 KB 8.1 s; [ \t]* took 0.00 s. Only literal patterns with a visible multiline flag are judged.
+With re.MULTILINE every line start is a match start. \s also matches newlines, so ^\s* at each line of a blank-line run scans to the run's end before failing: quadratic time. Measured on this repo: 40 KB of blank lines took 2.0 s per pattern, 80 KB 8.1 s; [ \t]* took 0.00 s. A repeated group that accepts whitespace at both edges, (?:\s*a\s*)+, can split every gap between two iterations in many ways: exponential time once the rest of the pattern fails. Only literal patterns are judged; a group at the very end of the pattern cannot fail afterwards and is reported for re.fullmatch only.
 ```
 
 </details>

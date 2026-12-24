@@ -4,7 +4,7 @@
 
 <!-- ruttla:counts:begin -->
 - 551 Runner-Unittests (gesammelt)
-- 1117/1117 Self-Test-Proben
+- 1125/1125 Self-Test-Proben
 - 222/222 Checks mit beiden Richtungen
 <!-- ruttla:counts:end -->
 
