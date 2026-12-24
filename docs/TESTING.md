@@ -3,9 +3,9 @@
 ## Baseline to Preserve
 
 <!-- ruttla:counts:begin -->
-- 631 Runner-Unittests (gesammelt)
-- 1125/1125 Self-Test-Proben
-- 222/222 Checks mit beiden Richtungen
+- 634 Runner-Unittests (gesammelt)
+- 1135/1135 Self-Test-Proben
+- 223/223 Checks mit beiden Richtungen
 <!-- ruttla:counts:end -->
 
 Kein Tooling-Umbau darf diese Baseline einfach ersetzen.

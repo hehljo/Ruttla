@@ -403,8 +403,8 @@ def check_system_font_relative_to(ctx: Context) -> CheckResult:
                         "Compiler: \"Extra argument 'relativeTo' in call\".",
                 file=sf.rel, line=line_no, evidence=snippet(raw.strip()),
                 fix="relativeTo entfernen und einen Text-Style nehmen "
-                    "(.largeTitle, .title2), oder fuer eine eigene Schrift auf "
-                    "'.custom(_:size:relativeTo:)' wechseln. Fuer skalierende "
+                    "(.largeTitle, .title2), oder für eine eigene Schrift auf "
+                    "'.custom(_:size:relativeTo:)' wechseln. Für skalierende "
                     "SF-Symbols: '.font(.largeTitle)' plus '.imageScale(.large)'.",
             ))
     return result_for("apple.system_font_relative_to", title, findings,
@@ -453,7 +453,7 @@ def check_font_sizes(ctx: Context) -> CheckResult:
                 check_id="apple.hardcoded_font_size", severity=Severity.WARNING,
                 message=f"Feste Schriftgröße {m.group(1)}pt ohne relativeTo.",
                 file=sf.rel, line=line_no, evidence=snippet(raw),
-                fix="Text-Style verwenden (.body, .headline), oder fuer eine "
+                fix="Text-Style verwenden (.body, .headline), oder für eine "
                     "eigene Schrift '.custom(_:size:relativeTo:)'. Es gibt "
                     "KEIN '.system(size:relativeTo:)' — siehe "
                     "apple.system_font_relative_to.",

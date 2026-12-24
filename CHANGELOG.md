@@ -1,5 +1,22 @@
 # Changelog
 
+## Fix hints checked against vendor documentation (2026-12-24)
+
+- `docs/audits/fix-sources.tsv` lists every rule whose fix hint names an API, command or option, with
+  a source per entry. `scripts/check_fix_sources.py` validates the list; with `--allow-network` it
+  loads each source and looks for the named terms.
+- `web.pwa_workbox_api_bypass`: the hint recommended `urlPattern: /^\/api\//`, which never matches
+  because Workbox tests a RegExp against the full URL. It now recommends a match function, and the
+  check reports the anchored pattern as ineffective.
+- `web.sms_gsm7_unicode_overflow`: `€` is part of the GSM-7 extension table and counts twice; the hint
+  no longer asks to replace it.
+- `web.stripe_deposit_immediate_capture`: no fixed fee amount any more.
+
+## New rule for animated GLB models (2026-12-24)
+
+- `assets.glb_animated_unskinned_parts` reports animated models built from many separate meshes
+  without a skin.
+
 ## Documentation is checked against the code (2026-12-24)
 
 - `tests/test_docs_gate.py` compares both READMEs, `docs/CONTRACTS.md` and `docs/AGENT_SETUP.md` with the

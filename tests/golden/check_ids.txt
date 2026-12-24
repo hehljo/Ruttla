@@ -53,6 +53,7 @@ apple.tracking_manifest_contradicts_att
 apple.ui_update_off_main
 apple.uikit_app_without_scene_lifecycle
 apple.unguarded_module_import
+assets.glb_animated_unskinned_parts
 brand.derived_asset_named_after_brand
 brand.hardcoded_in_display
 brand.manual_derivation_comment

@@ -504,8 +504,8 @@ P05 abgeschlossen (P00–P05 umgesetzt). P06 aktiv; Repository ist seit 2026-09-
 
 ## Validation State
 <!-- ruttla:counts:begin -->
-- Tests gesammelt: 631 (Collect, nicht ausgeführt)
-- self-test: 1125/1125 Proben, 222/222 Checks in beiden Richtungen
+- Tests gesammelt: 634 (Collect, nicht ausgeführt)
+- self-test: 1135/1135 Proben, 223/223 Checks in beiden Richtungen
 <!-- ruttla:counts:end -->
 - self-scan strict: Exit 0
 - coverage: 87 % gesamt (Kern 86 %), CI-Floor 86 %

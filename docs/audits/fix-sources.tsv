@@ -1,0 +1,177 @@
+# check_id	im fix-Text genannt	Belegbegriffe auf der Seite (mit " ; " getrennt)	Quelle
+apple.ad_sdk_without_att	IDFA-Erklärung in AdMob (UMP)	IDFA ; NSUserTrackingUsageDescription	https://developers.google.com/admob/ios/privacy/idfa
+apple.api_availability_unguarded	#available(iOS …)	#available(iOS	https://docs.swift.org/swift-book/documentation/the-swift-programming-language/controlflow/
+apple.automatic_signing_distribution_conflict	Apple Development	Apple Development	https://help.apple.com/xcode/mac/current/en.lproj/dev80c6204ec.html
+apple.automatic_signing_distribution_conflict	CODE_SIGN_IDENTITY	CODE_SIGN_IDENTITY	https://developer.apple.com/documentation/xcode/build-settings-reference
+apple.bundle_id_mismatch	$(PRODUCT_BUNDLE_IDENTIFIER)	PRODUCT_BUNDLE_IDENTIFIER	https://developer.apple.com/documentation/xcode/build-settings-reference
+apple.bundle_module_outside_spm_resources	Bundle(for:)	init(for:)	https://developer.apple.com/documentation/foundation/bundle
+apple.bundle_module_outside_spm_resources	resources: [.process()], Bundle.module	Bundle.module ; process(	https://developer.apple.com/documentation/xcode/bundling-resources-with-a-swift-package
+apple.credential_in_url_query	httpMethod, httpBody	httpMethod ; httpBody	https://developer.apple.com/documentation/foundation/urlrequest
+apple.gitignore_xcode_user_data	Negation in .gitignore	negates the pattern	https://git-scm.com/docs/gitignore
+apple.hardcoded_font_size	.custom(_:size:relativeTo:)	relativeTo	https://developer.apple.com/documentation/swiftui/font/custom(_:size:relativeto:)
+apple.mainactor_missing_on_observable	@MainActor	MainActor	https://developer.apple.com/documentation/swift/mainactor
+apple.mainactor_static_getter_from_enum	@MainActor	MainActor	https://developer.apple.com/documentation/swift/mainactor
+apple.navigationdestination_not_at_root	navigationDestination am Stack-Root	navigationDestination ; lazy	https://developer.apple.com/documentation/swiftui/view/navigationdestination(for:destination:)
+apple.observable_state_mutated_off_main	@MainActor	MainActor	https://developer.apple.com/documentation/swift/mainactor
+apple.package_resolved_not_committed	File → Packages → Resolve Package Versions	Packages	https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app
+apple.package_resolved_not_committed	Package.resolved committen	Package.resolved ; commit	https://developer.apple.com/documentation/xcode/building-swift-packages-or-apps-that-use-them-in-continuous-integration-workflows
+apple.print_in_production	os.Logger	Logger	https://developer.apple.com/documentation/os/logger
+apple.privacy_manifest_tracking_domains	NSPrivacyTracking, Tracking-Domains	NSPrivacyTracking ; NSPrivacyTrackingDomains	https://developer.apple.com/documentation/bundleresources/privacy-manifest-files
+apple.privacy_manifest_tracking_domains	privacy/tracking_enabled	privacy/tracking_enabled	https://docs.godotengine.org/en/stable/classes/class_editorexportplatformios.html
+apple.privacy_usage_description_missing	INFOPLIST_KEY_<Key>	INFOPLIST_KEY_NS	https://developer.apple.com/documentation/xcode/build-settings-reference
+apple.project_generator_outdated	Update to recommended settings	recommended settings	https://forum.juce.com/t/xcode-15-2-update-to-recommended-settings-warning/59968
+apple.project_settings	Update to recommended settings	recommended settings	https://forum.juce.com/t/xcode-15-2-update-to-recommended-settings-warning/59968
+apple.release.app_category_missing	LSApplicationCategoryType	public.app-category.utilities	https://developer.apple.com/documentation/bundleresources/information-property-list/lsapplicationcategorytype
+apple.release.app_sandbox_missing	com.apple.security.app-sandbox	com.apple.security.app-sandbox	https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.app-sandbox
+apple.release.archive_action	Archive-Aktion im Scheme	archive ; scheme	https://developer.apple.com/documentation/xcode/customizing-the-build-schemes-for-a-project
+apple.release.capacitor_display_name_setting_missing	INFOPLIST_KEY_CFBundleDisplayName	INFOPLIST_KEY_CFBundleDisplayName	https://developer.apple.com/documentation/xcode/build-settings-reference
+apple.release.display_name_missing	CFBundleDisplayName, Rückfall CFBundleName	CFBundleDisplayName	https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledisplayname
+apple.release.export_compliance_missing	ITSAppUsesNonExemptEncryption	ITSAppUsesNonExemptEncryption	https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations
+apple.release.shared_scheme_present	Scheme als Shared markieren	Select the Shared checkbox	https://help.apple.com/xcode/mac/current/en.lproj/dev0bee46f46.html
+apple.release.signing_team_missing	Team unter Signing & Capabilities	DEVELOPMENT_TEAM	https://developer.apple.com/documentation/xcode/build-settings-reference
+apple.release.xcstrings_incomplete	String-Katalog, offene Sprachen	string catalog ; translation	https://developer.apple.com/documentation/xcode/localizing-and-varying-text-with-a-string-catalog
+apple.required_reason_api_undeclared	NSPrivacyAccessedAPITypes, CA92.1	CA92.1 ; NSPrivacyAccessedAPITypes	https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons
+apple.smb_mount_without_nobrowse	mount_smbfs -o nobrowse	-o ; mount(8)	https://keith.github.io/xcode-man-pages/mount_smbfs.8.html
+apple.smb_mount_without_nobrowse	nobrowse	nobrowse	https://keith.github.io/xcode-man-pages/mount.8.html
+apple.splitview_detail_without_navigation_title	.navigationTitle	navigationTitle	https://developer.apple.com/documentation/swiftui/view/navigationtitle(_:)
+apple.splitview_inner_width_conflict	.inspectorColumnWidth	inspectorColumnWidth	https://developer.apple.com/documentation/swiftui/view/inspectorcolumnwidth(min:ideal:max:)
+apple.store_export_cloud_signing	asc builds upload	asc builds upload	https://raw.githubusercontent.com/rorkai/App-Store-Connect-CLI/main/README.md
+apple.store_export_cloud_signing	asc profiles create, asc builds upload	asc profiles create	https://raw.githubusercontent.com/rorkai/App-Store-Connect-CLI/main/internal/cli/profiles/profiles.go
+apple.string_localized_in_swiftui	LocalizedStringKey	LocalizedStringKey	https://developer.apple.com/documentation/swiftui/localizedstringkey
+apple.swift_package_local_dependency_missing	cap sync	npx cap sync	https://capacitorjs.com/docs/cli/commands/sync
+apple.swiftdata_predicate_capture	#Predicate mit lokaler Konstante	Predicate ; let	https://developer.apple.com/documentation/swiftdata/filtering-and-sorting-persistent-data
+apple.swiftui_empty_localized_label	Text(verbatim:)	verbatim	https://developer.apple.com/documentation/swiftui/text/init(verbatim:)
+apple.system_font_relative_to	.custom(_:size:relativeTo:)	relativeTo	https://developer.apple.com/documentation/swiftui/font/custom(_:size:relativeto:)
+apple.system_font_relative_to	.imageScale(.large)	imageScale	https://developer.apple.com/documentation/swiftui/view/imagescale(_:)
+apple.tracking_manifest_contradicts_att	NSPrivacyTracking	NSPrivacyTracking	https://developer.apple.com/documentation/bundleresources/privacy-manifest-files
+apple.ui_update_off_main	MainActor.run	run(	https://developer.apple.com/documentation/swift/mainactor
+apple.uikit_app_without_scene_lifecycle	Capacitor ≥ 8.5	SceneDelegate ; UIWindowSceneDelegate	https://raw.githubusercontent.com/ionic-team/capacitor/8.5.0/ios-spm-template/App/App/SceneDelegate.swift
+apple.uikit_app_without_scene_lifecycle	UIApplicationSceneManifest, TN3187	UIApplicationSceneManifest	https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle
+apple.unguarded_module_import	#if canImport()	canImport	https://docs.swift.org/swift-book/documentation/the-swift-programming-language/statements/
+assets.glb_animated_unskinned_parts	Skin mit Gelenken	joints ; skin	https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
+ci.action_node20_runtime	cache v5	node24	https://raw.githubusercontent.com/actions/cache/v5/action.yml
+ci.action_node20_runtime	checkout v5 mit node24	node24	https://raw.githubusercontent.com/actions/checkout/v5/action.yml
+ci.action_node20_runtime	configure-pages v6	node24	https://raw.githubusercontent.com/actions/configure-pages/v6/action.yml
+ci.action_node20_runtime	deploy-pages v5	node24	https://raw.githubusercontent.com/actions/deploy-pages/v5/action.yml
+ci.action_node20_runtime	download-artifact v7	node24	https://raw.githubusercontent.com/actions/download-artifact/v7/action.yml
+ci.action_node20_runtime	github-script v8	node24	https://raw.githubusercontent.com/actions/github-script/v8/action.yml
+ci.action_node20_runtime	setup-dotnet v5	node24	https://raw.githubusercontent.com/actions/setup-dotnet/v5/action.yml
+ci.action_node20_runtime	setup-go v6	node24	https://raw.githubusercontent.com/actions/setup-go/v6/action.yml
+ci.action_node20_runtime	setup-java v5	node24	https://raw.githubusercontent.com/actions/setup-java/v5/action.yml
+ci.action_node20_runtime	setup-node v5	node24	https://raw.githubusercontent.com/actions/setup-node/v5/action.yml
+ci.action_node20_runtime	setup-python v6	node24	https://raw.githubusercontent.com/actions/setup-python/v6/action.yml
+ci.action_node20_runtime	upload-artifact v6	node24	https://raw.githubusercontent.com/actions/upload-artifact/v6/action.yml
+dotnet.async_void_outside_event_handler	[RelayCommand] mit Task → AsyncRelayCommand	AsyncRelayCommand ; Task	https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand
+dotnet.temp_file_name_with_suffix	Path.GetTempFileName legt Datei an	zero-byte	https://learn.microsoft.com/en-us/dotnet/api/system.io.path.gettempfilename
+dotnet.wpf_combobox_template_without_editable_part	PART_EditableTextBox	PART_EditableTextBox ; IsEditable	https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/combobox-styles-and-templates
+dotnet.wpf_commandparameter_literal_to_value_type	sys:-Namensraum in XAML	clr-namespace:System;assembly= ; sys:Int32	https://learn.microsoft.com/en-us/dotnet/desktop/xaml-services/types-for-primitives
+dotnet.wpf_datagrid_header_wraps_by_global_textblock_style	ContentTemplate, TextTrimming	CharacterEllipsis	https://learn.microsoft.com/en-us/dotnet/api/system.windows.texttrimming
+dotnet.wpf_datagrid_header_wraps_by_global_textblock_style	ElementStyle	ElementStyle	https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.datagridboundcolumn.elementstyle
+dotnet.wpf_dialog_unscrollable_auto_content	ScrollViewer	ScrollViewer	https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/scrollviewer-overview
+dotnet.wpf_layouttransform_ui_scaling	DynamicResource	DynamicResource	https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/dynamicresource-markup-extension
+dotnet.wpf_run_text_binding_without_mode	Mode=OneWay	OneWay	https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.bindingmode
+dotnet.wpf_style_set_twice	BasedOn	BasedOn	https://learn.microsoft.com/en-us/dotnet/api/system.windows.style.basedon
+dotnet.wpf_thickness_two_args	Thickness(links, oben, rechts, unten)	Thickness(Double, Double, Double, Double)	https://learn.microsoft.com/en-us/dotnet/api/system.windows.thickness.-ctor
+dotnet.wpf_window_max_size_work_area	Arbeitsbereich	WorkArea	https://learn.microsoft.com/en-us/dotnet/api/system.windows.systemparameters.workarea
+gate.container_leaks_anonymous_volume	docker rm -fv	--volumes ; anonymous volumes	https://docs.docker.com/reference/cli/docker/container/rm/
+gate.container_leaks_anonymous_volume	docker run --rm	--rm ; anonymous volumes	https://docs.docker.com/reference/cli/docker/container/run/
+gate.pipe_swallows_exit_status	set -o pipefail	pipefail	https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html
+gate.rg_absence_check	command -v	command ; -v	https://pubs.opengroup.org/onlinepubs/9799919799/utilities/command.html
+godot.allocation_in_hot_loop	_ready()	_ready	https://docs.godotengine.org/en/stable/classes/class_node.html
+godot.balance_value_in_code	Resource (.tres)	.tres	https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html
+godot.collider_write_in_physics_signal	set_deferred, call_deferred	set_deferred ; call_deferred	https://docs.godotengine.org/en/stable/classes/class_object.html
+godot.fixed_wait_instead_of_state	Signal abwarten	await	https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html
+godot.fragile_node_path	@export NodePath	@export ; NodePath	https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html
+godot.fresh_control_editor_anchor_preset	set_anchors_and_offsets_preset	set_anchors_and_offsets_preset ; PRESET_FULL_RECT	https://docs.godotengine.org/en/stable/classes/class_control.html
+godot.hardcoded_ui_text	tr()	tr(	https://docs.godotengine.org/en/stable/classes/class_object.html
+godot.hud_blocks_world_click	MOUSE_FILTER_IGNORE = 2	MOUSE_FILTER_IGNORE = 2	https://docs.godotengine.org/en/stable/classes/class_control.html
+godot.hud_blocks_world_click	Viewport.push_input	push_input	https://docs.godotengine.org/en/stable/classes/class_viewport.html
+godot.instant_hitbox_overlapping_bodies	intersect_shape(PhysicsShapeQueryParameters2D)	intersect_shape ; PhysicsShapeQueryParameters2D	https://docs.godotengine.org/en/stable/classes/class_physicsdirectspacestate2d.html
+godot.ios_export_preset_missing_signing	application/app_store_team_id, application/bundle_identifier	application/app_store_team_id ; application/bundle_identifier	https://docs.godotengine.org/en/stable/classes/class_editorexportplatformios.html
+godot.ios_pck_ignored_in_gitignore	!ios/*.pck	negates the pattern	https://git-scm.com/docs/gitignore
+godot.ios_tracking_usage_in_preset	privacy/tracking_enabled	privacy/tracking_enabled	https://docs.godotengine.org/en/stable/classes/class_editorexportplatformios.html
+godot.mobile_button_touch_target_too_small	Android 48 dp	48dp	https://developer.android.com/guide/topics/ui/accessibility/apps
+godot.mobile_button_touch_target_too_small	iOS 44 pt	44x44	https://developer.apple.com/design/human-interface-guidelines/buttons
+godot.mobile_renderer_forward_plus	mobile, gl_compatibility	gl_compatibility ; mobile	https://docs.godotengine.org/en/stable/classes/class_projectsettings.html
+godot.multiplayer_peer_null	OfflineMultiplayerPeer	OfflineMultiplayerPeer	https://docs.godotengine.org/en/stable/classes/class_offlinemultiplayerpeer.html
+godot.navpoly_cell_size_mismatch	NavigationServer2D.map_set_cell_size	map_set_cell_size	https://docs.godotengine.org/en/stable/classes/class_navigationserver2d.html
+godot.navpoly_cell_size_mismatch	navigation/2d/default_cell_size	navigation/2d/default_cell_size	https://docs.godotengine.org/en/stable/classes/class_projectsettings.html
+godot.physics_movement_in_process	_physics_process	_physics_process	https://docs.godotengine.org/en/stable/classes/class_node.html
+godot.physics_query_before_first_step	get_tree().physics_frame	physics_frame	https://docs.godotengine.org/en/stable/classes/class_scenetree.html
+godot.rpc_sender_identity	multiplayer.get_remote_sender_id()	get_remote_sender_id	https://docs.godotengine.org/en/stable/classes/class_multiplayerapi.html
+godot.scaled_collision_shape	Shape statt Skalierung ändern	scale	https://docs.godotengine.org/en/stable/classes/class_collisionshape2d.html
+godot.scroll_without_drag_probe	ensure_control_visible()	ensure_control_visible	https://docs.godotengine.org/en/stable/classes/class_scrollcontainer.html
+godot.skeleton_modifier_scale_compounding	basis.get_scale()	get_scale	https://docs.godotengine.org/en/stable/classes/class_basis.html
+godot.skeleton_modifier_scale_compounding	get_bone_rest(bone_id)	get_bone_rest	https://docs.godotengine.org/en/stable/classes/class_skeleton3d.html
+godot.theme_override_slash_syntax	add_theme_font_size_override	add_theme_font_size_override	https://docs.godotengine.org/en/stable/classes/class_control.html
+godot.typed_lambda_on_freed_objects	Array.assign()	assign(	https://docs.godotengine.org/en/stable/classes/class_array.html
+godot.ui_container_masks_buttons	MOUSE_FILTER_IGNORE	MOUSE_FILTER_IGNORE	https://docs.godotengine.org/en/stable/classes/class_control.html
+godot.unsupported_emoji_in_ui	TextureRect	TextureRect	https://docs.godotengine.org/en/stable/classes/class_texturerect.html
+godot.untyped_declaration	:=, -> void	:= ; -> void	https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/static_typing.html
+godot.water_shader_shadows_disabled	render_mode shadows_disabled	shadows_disabled	https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/spatial_shader.html
+i18n.literal_in_markup	Text(verbatim:)	verbatim	https://developer.apple.com/documentation/swiftui/text/init(verbatim:)
+lab.flag_not_statically_evaluable	import.meta.env	import.meta.env ; tree-shaking	https://vite.dev/guide/env-and-mode
+linux.tzdata_host_timezone	dpkg --configure -a, dpkg --audit	--configure ; --audit	https://manpages.debian.org/stable/dpkg/dpkg.1.en.html
+media.ffmpeg_limiter_auto_level	alimiter level, volumedetect	alimiter ; Auto level ; volumedetect	https://ffmpeg.org/ffmpeg-filters.html
+media.mux_without_stream_probe	ffprobe	-show_streams	https://ffmpeg.org/ffprobe.html
+media.powershell_text_argument_split	ProcessStartInfo.ArgumentList	ArgumentList	https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.argumentlist
+powershell.ps7_api_without_guard	#Requires -Version	#Requires -Version	https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_requires
+powershell.readonly_automatic_variable	$Host, $PID	$Host ; $PID	https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables
+protocol.version_bump_without_fallback	synthetisiertes Decodable	Decodable	https://developer.apple.com/documentation/foundation/encoding-and-decoding-custom-types
+python.apscheduler_misfire_default	asyncio.to_thread	asyncio.to_thread	https://docs.python.org/3/library/asyncio-task.html
+python.apscheduler_misfire_default	job_defaults, misfire_grace_time, coalesce, max_instances	job_defaults ; misfire_grace_time ; coalesce ; max_instances	https://apscheduler.readthedocs.io/en/3.x/userguide.html
+python.compare_digest_unicode_password	hmac.compare_digest mit Bytes	compare_digest ; ASCII only	https://docs.python.org/3/library/hmac.html
+python.http_retry_non_idempotent	Idempotenz von GET/DELETE, nicht POST	idempotent	https://www.rfc-editor.org/rfc/rfc9110.html
+python.regex_quadratic_line_start	re-Syntax	MULTILINE	https://docs.python.org/3/library/re.html
+python.telegram_token_log_leak	Logger httpx	httpx ; logging	https://www.python-httpx.org/logging/
+python.zip_crc_before_writer_closed	ZipFile(path, 'r')	ZipFile ; close()	https://docs.python.org/3/library/zipfile.html
+repo.git_hook_not_executable	git update-index --chmod=+x	--chmod=(+|-)x	https://git-scm.com/docs/git-update-index
+repo.internal_notes_published	git rm --cached	--cached	https://git-scm.com/docs/git-rm
+repo.python_bytecode_tracked	git rm --cached	--cached	https://git-scm.com/docs/git-rm
+rpi.no_restart_policy	Restart=always, RestartSec=	Restart= ; RestartSec= ; always	https://man7.org/linux/man-pages/man5/systemd.service.5.html
+rpi.raw_measurement_overwritten	Modus 'a'	appending	https://docs.python.org/3/library/functions.html
+shell.xdg_home_relative	absoluter Pfad	must be absolute	https://specifications.freedesktop.org/basedir-spec/latest/
+sql.migration_name_not_cli	Migrationsname <Version>_name.sql	supabase/migrations	https://supabase.com/docs/guides/deployment/database-migrations
+sql.migration_transaction_control	Supabase-CLI fasst die Datei in eine Transaktion	ExecBatch is implicitly transactional	https://raw.githubusercontent.com/supabase/cli/v2.60.0/pkg/migration/file.go
+sql.plpgsql_outside_block	DO $$ … $$	DO $$	https://www.postgresql.org/docs/current/sql-do.html
+sql.trigger_skip_if_row_exists	Upsert ruft INSERT- und UPDATE-Trigger	ON CONFLICT DO UPDATE ; BEFORE UPDATE	https://www.postgresql.org/docs/current/trigger-definition.html
+store.review_demo_access_missing	fastlane demo_user.txt	demo_user	https://docs.fastlane.tools/actions/deliver/
+supabase.verify_jwt_off_without_signature_check	verify_jwt, auth.getUser	verify_jwt	https://supabase.com/docs/guides/functions/function-configuration
+unreal.hit_binding_without_notify	SetNotifyRigidBodyCollision	SetNotifyRigidBodyCollision	https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UPrimitiveComponent
+unreal.modular_mesh_without_leader_pose	SetLeaderPoseComponent	SetLeaderPoseComponent ; bForceUpdate ; bInFollowerShouldTickPose	https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/USkinnedMeshComponent
+unreal.replicated_write_without_authority	HasAuthority()	HasAuthority()	https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/AActor
+web.a11y_missing_label	aria-label, <label for>	aria-label ; for	https://www.w3.org/WAI/tutorials/forms/labels/
+web.bottom_bar_full_safe_area_padding	env(safe-area-inset-bottom), max(), calc()	safe-area-inset-bottom	https://developer.mozilla.org/en-US/docs/Web/CSS/env
+web.capacitor_app_start_path_spa_route	appStartPath	appStartPath	https://capacitorjs.com/docs/config
+web.capacitor_keyboard_native_resize	resize: "none"	none ; resize	https://capacitorjs.com/docs/apis/keyboard
+web.capacitor_oauth_without_native_return	CFBundleURLTypes	CFBundleURLTypes	https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleurltypes
+web.capacitor_oauth_without_native_return	appUrlOpen, getLaunchUrl	appUrlOpen ; getLaunchUrl	https://capacitorjs.com/docs/apis/app
+web.capacitor_oauth_without_native_return	flowType 'pkce'	flowType ; pkce	https://supabase.com/docs/guides/auth/sessions/pkce-flow
+web.capacitor_oauth_without_native_return	skipBrowserRedirect	skipBrowserRedirect: true	https://supabase.com/docs/guides/auth/native-mobile-deep-linking
+web.capacitor_plugin_resolved_from_promise	then-Falle	thenable	https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await
+web.capacitor_remote_server_url	Live-Reload per CLI-Option	--url ; live-reload	https://capacitorjs.com/docs/cli/commands/run
+web.capacitor_remote_server_url	server.url, webDir	webDir ; live-reload	https://capacitorjs.com/docs/config
+web.emoji_in_display_text	U+FE0E	FE0E	https://www.unicode.org/reports/tr51/
+web.grid_fr_without_minmax	minmax(0, 1fr)	minmax ; auto	https://www.w3.org/TR/css-grid-1/
+web.grid_overlay_without_column	grid-area: 2 / 1	grid-area	https://developer.mozilla.org/en-US/docs/Web/CSS/grid-area
+web.ios_input_font_below_16px	Tailwind text-base	text-base ; 1rem	https://tailwindcss.com/docs/font-size
+web.loading_without_null_state	useState mit null	useState	https://react.dev/reference/react/useState
+web.netlify_cli_deploy_without_site	--site, NETLIFY_SITE_ID	--site	https://cli.netlify.com/commands/deploy/
+web.netlify_cli_deploy_without_site	NETLIFY_SITE_ID	NETLIFY_SITE_ID	https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/
+web.no_show_bgb_309_clause	§ 309 Nr. 5 b BGB	Nachweis gestattet ; wesentlich niedriger	https://www.gesetze-im-internet.de/bgb/__309.html
+web.pwa_workbox_api_bypass	Funktion als urlPattern	urlPattern: RegExp | string | RouteMatchCallback	https://raw.githubusercontent.com/GoogleChrome/workbox/v7/packages/workbox-build/src/types.ts
+web.pwa_workbox_api_bypass	RegExp-Route prüft die volle URL	url.href	https://raw.githubusercontent.com/GoogleChrome/workbox/v7/packages/workbox-routing/src/RegExpRoute.ts
+web.pwa_workbox_api_bypass	navigateFallbackDenylist, runtimeCaching	navigateFallbackDenylist ; runtimeCaching ; NetworkOnly	https://developer.chrome.com/docs/workbox/modules/workbox-build
+web.rest_mock_ignores_select	PostgREST select=	select=	https://docs.postgrest.org/en/stable/references/api/tables_views.html
+web.safe_area_margin_padding_doubled	env(safe-area-inset-*)	safe-area-inset	https://www.w3.org/TR/css-env-1/
+web.sms_gsm7_unicode_overflow	€ gehört zu GSM-7 (Erweiterung, zwei Zeichen)	GSM 03.38 ; €	https://en.wikipedia.org/wiki/GSM_03.38
+web.strictmode_resource_leak	Aufräumfunktion, doppelter Effekt im StrictMode	cleanup ; extra	https://react.dev/reference/react/StrictMode
+web.stripe_deposit_immediate_capture	Gebühr bleibt bei Erstattung einbehalten	processing fees	https://docs.stripe.com/refunds?locale=en-GB
+web.stripe_deposit_immediate_capture	capture_method: manual	capture_method ; manual	https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+web.supabase_email_login_without_smtp	[auth.email.smtp]	auth.email.smtp	https://supabase.com/docs/guides/local-development/cli/config
+web.supabase_loopback_on_remote_dev_host	OAuth-Redirects	redirect	https://supabase.com/docs/guides/auth/redirect-urls
+web.touch_target_too_small	44×44px	44 by 44 CSS pixels	https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html
+web.undefined_css_token	var(--x, fallback)	fallback	https://developer.mozilla.org/en-US/docs/Web/CSS/var
+web.viewport_height_unit	dvh, svh	dvh ; svh	https://developer.mozilla.org/en-US/docs/Web/CSS/length
+web.vite_define_secret	define ersetzt im Bundle	define	https://vite.dev/config/shared-options
+web.wasm_view_before_growing_call	Ansicht nach grow neu bauen	detached	https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/Memory/grow

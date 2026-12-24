@@ -85,8 +85,8 @@ def check_stripe_deposit_capture(ctx: Context) -> CheckResult:
                     file=sf.rel,
                     line=line_no,
                     evidence=snippet(raw),
-                    fix="capture_method: 'manual' setzen. Die Stornierung eines nicht beanspruchten Holds "
-                        "kostet bei Stripe 0,00 EUR, während Sofortabbuchung bei Erstattung ~0,55 EUR verbrennt.",
+                    fix="capture_method: 'manual' setzen. Einen nicht beanspruchten Hold zu stornieren "
+                        "kostet bei Stripe nichts; nach Sofortabbuchung bleibt die Gebühr auch bei Erstattung fällig.",
                     guideline="CODE_QUALITY_GUIDELINES_WEB.md § 2",
                 ))
 
@@ -162,8 +162,8 @@ def check_sms_gsm7_overflow(ctx: Context) -> CheckResult:
                     file=sf.rel,
                     line=line_no,
                     evidence=snippet(raw),
-                    fix="Emojis entfernen und reinen GSM-7-Zeichensatz nutzen (z. B. '20 EUR' statt '20 €'), "
-                        "um das 160-Zeichen-Limit pro SMS-Segment einzuhalten.",
+                    fix="Emojis entfernen und nur GSM-7-Zeichen nutzen, dann gilt das Limit von 160 Zeichen je "
+                        "SMS. '€' ist erlaubt, zählt aber doppelt (Erweiterungstabelle).",
                     guideline="CODE_QUALITY_GUIDELINES_WEB.md § 3",
                 ))
 

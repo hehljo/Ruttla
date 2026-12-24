@@ -11103,7 +11103,7 @@ schnell die gecachte index.html beim Client.
 `vite.config.ts`
 
 ```text
-VitePWA({ workbox: { runtimeCaching: [{ urlPattern: /^\/api\//, handler: "NetworkOnly" }] } })
+VitePWA({ workbox: { runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }] } })
 ```
 
 `src/api.ts`
@@ -11119,7 +11119,7 @@ export const load = () => fetch("/api/items");
 `vite.config.ts`
 
 ```text
-VitePWA({ workbox: { navigateFallbackDenylist: [/^\/api\//], runtimeCaching: [{ urlPattern: /^\/api\//, handler: "NetworkOnly" }] } })
+VitePWA({ workbox: { navigateFallbackDenylist: [/^\/api\//], runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }] } })
 ```
 
 `src/api.ts`

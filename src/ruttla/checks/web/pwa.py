@@ -15,6 +15,10 @@ from ruttla.core import (
 )
 
 
+_ANCHORED_PATTERN = re.compile(
+    r"""urlPattern\s*:\s*(?:/|new\s+RegExp\(\s*['"`])\^\\*/api""")
+
+
 def _strip_config_comments(text: str) -> str:
     """Entfernt Block- und reine Zeilenkommentare, ohne Regex-Literale wie /^\\/api\\// zu zerschneiden."""
     ohne_block = re.sub(r"/\*[\s\S]*?\*/", "", text)
@@ -33,7 +37,7 @@ def _strip_config_comments(text: str) -> str:
             files={
                 "vite.config.ts": (
                     'VitePWA({ workbox: { navigateFallbackDenylist: [/^\\/api\\//], '
-                    'runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: "NetworkOnly" }] } })'
+                    'runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }] } })'
                 ),
                 "src/api.ts": 'export const load = () => fetch("/api/items");\n',
             },
@@ -44,7 +48,7 @@ def _strip_config_comments(text: str) -> str:
             files={
                 "vite.config.ts": (
                     'VitePWA({ workbox: { navigateFallback: null, '
-                    'runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: "NetworkOnly" }] } })'
+                    'runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }] } })'
                 ),
                 "src/api.ts": "export const load = () => fetch('/api/items');\n",
             },
@@ -54,7 +58,7 @@ def _strip_config_comments(text: str) -> str:
             name="defekt: navigateFallbackDenylist fehlt",
             files={
                 "vite.config.ts": (
-                    'VitePWA({ workbox: { runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: "NetworkOnly" }] } })'
+                    'VitePWA({ workbox: { runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }] } })'
                 ),
                 "src/api.ts": 'export const load = () => fetch("/api/items");\n',
             },
@@ -71,12 +75,35 @@ def _strip_config_comments(text: str) -> str:
             expect=Status.FAIL,
         ),
         SelfTestCase(
+            name="gesund: unverankertes RegExp trifft die volle URL",
+            files={
+                "vite.config.ts": (
+                    'VitePWA({ workbox: { navigateFallbackDenylist: [/^\\/api\\//], '
+                    'runtimeCaching: [{ urlPattern: /\\/api\\//, handler: "NetworkOnly" }] } })'
+                ),
+                "src/api.ts": 'export const load = () => fetch("/api/items");\n',
+            },
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="defekt: verankertes urlPattern trifft die volle URL nie",
+            files={
+                "vite.config.ts": (
+                    'VitePWA({ workbox: { navigateFallbackDenylist: [/^\\/api\\//], '
+                    'runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: "NetworkOnly" }] } })'
+                ),
+                "src/api.ts": 'export const load = () => fetch("/api/items");\n',
+            },
+            expect=Status.FAIL,
+            expect_finding_contains="trifft nie",
+        ),
+        SelfTestCase(
             name="defekt: auskommentierte Ausnahme zählt nicht",
             files={
                 "vite.config.ts": (
                     'VitePWA({ workbox: {\n'
                     '  // navigateFallbackDenylist: [/^\\/api\\//],\n'
-                    '  // runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: "NetworkOnly" }],\n'
+                    '  // runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/api/"), handler: "NetworkOnly" }],\n'
                     '} })\n'
                 ),
                 "src/api.ts": 'export const load = () => fetch("/api/items");\n',
@@ -127,9 +154,12 @@ def check_pwa_workbox_api_bypass(ctx: Context) -> CheckResult:
             r"navigateFallbackDenylist\s*:[^\]]*api|navigateFallback\s*:\s*null\b",
             body,
         ))
+        # Workbox prüft ein RegExp-urlPattern gegen die volle URL (https://…):
+        # ein mit ^ am Pfad verankertes Muster trifft nie und zählt nicht.
+        wirksam, verankert = _ANCHORED_PATTERN.subn("urlPattern: ", body)
         has_network_only = bool(re.search(
             r"runtimeCaching\s*:[\s\S]*?(?:\\?/api\\?/|['\"`]/api/)[\s\S]*?NetworkOnly",
-            body,
+            wirksam,
         ))
         if has_denylist and has_network_only:
             continue
@@ -137,7 +167,8 @@ def check_pwa_workbox_api_bypass(ctx: Context) -> CheckResult:
         if not has_denylist:
             fehlt.append("navigateFallbackDenylist (oder navigateFallback: null)")
         if not has_network_only:
-            fehlt.append("runtimeCaching mit handler: 'NetworkOnly' für /api/")
+            fehlt.append("runtimeCaching mit handler: 'NetworkOnly' für /api/"
+                         + (" (das mit ^ verankerte urlPattern trifft nie)" if verankert else ""))
         m = re.search(r"\bworkbox\s*:", body)
         line_no = body.count("\n", 0, m.start()) + 1 if m else 1
         raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
@@ -149,7 +180,8 @@ def check_pwa_workbox_api_bypass(ctx: Context) -> CheckResult:
             line=line_no,
             evidence=snippet(raw),
             fix="In workbox sowohl navigateFallbackDenylist: [/^\\/api\\//] als auch "
-                "runtimeCaching: [{ urlPattern: /^\\/api\\//, handler: 'NetworkOnly' }] eintragen.",
+                "runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/api/'), "
+                "handler: 'NetworkOnly' }] eintragen. Ein RegExp prüft dort die volle URL, nicht den Pfad.",
             guideline="CODE_QUALITY_GUIDELINES_WEB.md § PWA",
         ))
     return result_for("web.pwa_workbox_api_bypass", title, findings,
