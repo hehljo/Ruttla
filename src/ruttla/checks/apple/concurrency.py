@@ -159,8 +159,9 @@ _STRING_GETTER = re.compile(
 _QUALIFIED_VALUE = r"\w+\.\w+"
 _DIRECT_GETTER = re.compile(rf"\s*(?:return\s+)?({_QUALIFIED_VALUE})\s*")
 _SWITCH_GETTER = re.compile(
-    rf"\s*(?:return\s+)?switch\s+self\s*\{{"
-    rf"(?:\s*(?:case\s+\.\w+|default)\s*:\s*(?:return\s+)?{_QUALIFIED_VALUE}\s*)+"
+    # Leerraum nur am Zweigende: \s* an beiden Rändern der Gruppe wäre exponentiell.
+    rf"\s*(?:return\s+)?switch\s+self\s*\{{\s*"
+    rf"(?:(?:case\s+\.\w+|default)\s*:\s*(?:return\s+)?{_QUALIFIED_VALUE}\s*)+"
     r"\}\s*"
 )
 
@@ -223,6 +224,13 @@ _ENUM_ACTOR_TITLE = "Swift-Enum liest einen Main-Actor-Getter synchron"
             name="defekt: MainActor am Getter entfernt",
             files={"App/Titles.swift": _ACTOR_TITLES, "App/PlayPath.swift": _ENUM_TITLE.replace("@MainActor var", "var")},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="viele Zweige mit nicht passendem Ende bleiben linear",
+            files={"App/Titles.swift": _ACTOR_TITLES,
+                   "App/PlayPath.swift": "enum Path {\n var title: String {\n switch self {"
+                   + "\n        case .a: Titles.plain" * 200 + "\n        case .z: 1\n }\n }\n}\n"},
+            expect=Status.UNMEASURED,
         ),
         SelfTestCase(
             name="gesund: MainActor am umgebenden Enum",
