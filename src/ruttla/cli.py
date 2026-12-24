@@ -296,6 +296,7 @@ def main(argv: list[str] | None = None, prog: str = "ruttla") -> int:
             config = profile_at_ref(root, args.trusted_ref)
         else:
             config = Config.load(root, args.config)
+        config.require_known_rules(REGISTRY)
         from .baseline import load_text as _baseline_text, parse as _baseline_parse
 
         baseline_text = _baseline_text(root, args.trusted_ref)

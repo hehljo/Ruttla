@@ -1,0 +1,9 @@
+VERDICT=failed EXIT=1 PASS=0 FAIL=2 UNMEASURED=1 ERRORS=2 WARNINGS=1 TRUNCATED=1 SCHEMA=1.1 BLOCKING=2 ADVISORY=1 SKIPPED=1 GIT_IGNORE=not_repository
+INVENTORY	git_ignore	Git-Ignore NICHT angewendet: kein Git-Arbeitsbaum verfügbar; bisherige Inventarausschlüsse gelten.
+UNMEASURED	python.regex_quadratic_line_start	Kein re-Aufruf mit Literalmuster gefunden.
+ERROR	docs.unquoted_shell_placeholder	README.md:4	Unquotierter Platzhalter <HOST_IP> im ```bash-Block bricht Shell/I/O-Redirection.	FIX: Platzhalter in Anführungszeichen setzen (z. B. "<HOST_IP>") oder konkretes Zahlenbeispiel verwenden.	BLOCKING=true
+TRUNCATED	docs.unquoted_shell_placeholder	1
+WARNING	quality.display_text_as_anchor	gate.ts:1	Suche gegen Anzeigetext "Storyboard generieren".	FIX: Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen.	BLOCKING=false
+SKIPPED	big.py	max_file_bytes	600
+NEXT_ACTION	Die Befunde mit blocking=true beheben. Jeder Befund trägt file, line und fix. 1 Datei(en) wegen gate.max_file_bytes NICHT geprüft — siehe coverage.files_skipped.
+BASELINE	Ausnahmen (.ruttla/baseline.toml): 0 Befunde akzeptiert · 1 abgelaufen · 0 ohne Befund — abgelaufene Ausnahmen zählen wieder als Befund

@@ -99,7 +99,7 @@
                    "findings_emitted_by_severity", "findings_truncated", "files_scanned", "coverage", "results"],
       "properties": {
         "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
-        "tool": { "const": "master_quality_gate", "description": "Legacy identifier, kept for schema 1.x (ADR-0001)." },
+        "tool": { "const": "master_quality_gate", "deprecated": true, "description": "Legacy identifier, kept for schema 1.x (ADR-0001). Use tool_name; removal not before 2.0." },
         "tool_name": { "const": "ruttla" },
         "tool_version": { "type": "string" },
         "root": { "type": "string" },
@@ -127,7 +127,42 @@
         "findings_truncated": { "type": "integer", "minimum": 0 },
         "files_scanned": { "type": "integer", "minimum": 0 },
         "coverage": { "$ref": "#/$defs/coverage" },
-        "results": { "type": "array", "items": { "$ref": "#/$defs/result" } }
+        "results": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+        "baseline": { "$ref": "#/$defs/baseline" }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "Present only when .ruttla/baseline.toml exists.",
+      "required": ["file", "entries", "suppressed", "expired", "stale"],
+      "properties": {
+        "file": { "type": "string" },
+        "entries": { "type": "integer", "minimum": 0 },
+        "suppressed": { "type": "integer", "minimum": 0, "description": "Findings removed from results." },
+        "expired": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["check", "file", "expires"],
+            "properties": {
+              "check": { "type": "string" },
+              "file": { "type": "string" },
+              "expires": { "type": "string", "format": "date" }
+            }
+          }
+        },
+        "stale": {
+          "type": "array",
+          "description": "Active entries without a matching finding.",
+          "items": {
+            "type": "object",
+            "required": ["check", "file"],
+            "properties": {
+              "check": { "type": "string" },
+              "file": { "type": "string" }
+            }
+          }
+        }
       }
     },
     "runnerStateReport": {

@@ -260,9 +260,11 @@ def _current_findings(root: str) -> list:
     from .config import Config
     from .context import Context
     from .engine import apply_exit_policy, load_checks, run_checks
+    from .registry import REGISTRY
 
     load_checks()
     config = Config.load(root)
+    config.require_known_rules(REGISTRY)
     ctx = Context(root=root, config=config)
     results = run_checks(ctx, only_platform=None, only_checks=[], changed=None)
     apply_exit_policy(results, config)

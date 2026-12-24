@@ -1,5 +1,14 @@
 # Changelog
 
+## Report, profile and baseline contracts frozen (2026-12-24)
+
+- **A `[severity]` key that matches no rule is now an error** (exit 3, `invalid_config`). It was
+  ignored silently, so a typo in a check ID had no effect. IDs under `hub.` are exempt.
+- `schemas/report.schema.json` describes the `baseline` object, which reports already carried.
+  `tool` is marked deprecated; it stays for 1.x.
+- `docs/CONTRACTS.md` documents every profile key, the baseline format and every agent record.
+- Golden files cover the JSON report, agent format, SARIF, profile and baseline.
+
 ## Exponential backtracking in Python regex (2026-12-24)
 
 - `python.regex_quadratic_line_start` also reports a repeated group that accepts whitespace at

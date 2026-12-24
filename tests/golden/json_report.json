@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.1",
+  "tool": "master_quality_gate",
+  "tool_name": "ruttla",
+  "tool_version": "<VERSION>",
+  "root": "<ROOT>",
+  "verdict": "failed",
+  "exit_code": 1,
+  "next_action": "Die Befunde mit blocking=true beheben. Jeder Befund trägt file, line und fix. 1 Datei(en) wegen gate.max_file_bytes NICHT geprüft — siehe coverage.files_skipped.",
+  "platforms_detected": [
+    "universal",
+    "web"
+  ],
+  "platforms_without_pack": [],
+  "profile": "<ROOT>/.ruttla.toml",
+  "strict": false,
+  "checks": {
+    "pass": 0,
+    "fail": 2,
+    "unmeasured": 1,
+    "error": 0
+  },
+  "blocking_findings": 2,
+  "advisory_findings": 1,
+  "findings_by_severity": {
+    "error": 2,
+    "warning": 1,
+    "info": 0
+  },
+  "findings_emitted_by_severity": {
+    "error": 1,
+    "warning": 1,
+    "info": 0
+  },
+  "findings_truncated": 1,
+  "files_scanned": 2,
+  "coverage": {
+    "files_scanned": 2,
+    "files_skipped": [
+      {
+        "file": "big.py",
+        "reason": "max_file_bytes",
+        "bytes": 600
+      }
+    ],
+    "files_skipped_total": 1,
+    "files_excluded_agent_instructions": 1,
+    "files_excluded_by_config": 0,
+    "files_skipped_symlink_alias": 0,
+    "files_skipped_broken_symlink": [],
+    "max_file_bytes": 500,
+    "git_ignore_status": "not_repository",
+    "files_excluded_by_gitignore": 0,
+    "dirs_excluded_by_gitignore": 0
+  },
+  "results": [
+    {
+      "check_id": "python.regex_quadratic_line_start",
+      "title": "\\s* am Zeilenanfang oder an beiden Rändern einer wiederholten Gruppe (ReDoS)",
+      "status": "unmeasured",
+      "platform": "python",
+      "reason": "Kein re-Aufruf mit Literalmuster gefunden.",
+      "units_examined": 0,
+      "unit_label": "Dateien",
+      "findings": [],
+      "findings_total": 0,
+      "findings_emitted": 0,
+      "findings_truncated": 0,
+      "blocking_findings": 0
+    },
+    {
+      "check_id": "docs.unquoted_shell_placeholder",
+      "title": "Unquotierter Angle-Bracket-Platzhalter in Shell-Codeblock",
+      "status": "fail",
+      "platform": "universal",
+      "reason": null,
+      "units_examined": 1,
+      "unit_label": "Markdown-Dateien",
+      "findings": [
+        {
+          "check_id": "docs.unquoted_shell_placeholder",
+          "severity": "error",
+          "message": "Unquotierter Platzhalter <HOST_IP> im ```bash-Block bricht Shell/I/O-Redirection.",
+          "file": "README.md",
+          "line": 4,
+          "evidence": "./app --join=<HOST_IP>",
+          "fix": "Platzhalter in Anführungszeichen setzen (z. B. \"<HOST_IP>\") oder konkretes Zahlenbeispiel verwenden.",
+          "guideline": "GUIDELINES.md § Documentation — copy-paste-safe shell snippets",
+          "blocking": true
+        }
+      ],
+      "findings_total": 2,
+      "findings_emitted": 1,
+      "findings_truncated": 1,
+      "blocking_findings": 2
+    },
+    {
+      "check_id": "quality.display_text_as_anchor",
+      "title": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner",
+      "status": "fail",
+      "platform": "universal",
+      "reason": null,
+      "units_examined": 1,
+      "unit_label": "Dateien",
+      "findings": [
+        {
+          "check_id": "quality.display_text_as_anchor",
+          "severity": "warning",
+          "message": "Suche gegen Anzeigetext \"Storyboard generieren\".",
+          "file": "gate.ts",
+          "line": 1,
+          "evidence": "const pos = src.indexOf(\"Storyboard generieren\");",
+          "fix": "Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen.",
+          "guideline": "CLAUDE.md § Anker",
+          "blocking": false
+        }
+      ],
+      "findings_total": 1,
+      "findings_emitted": 1,
+      "findings_truncated": 0,
+      "blocking_findings": 0
+    }
+  ],
+  "baseline": {
+    "file": ".ruttla/baseline.toml",
+    "entries": 1,
+    "suppressed": 0,
+    "expired": [
+      {
+        "check": "quality.display_text_as_anchor",
+        "file": "gate.ts",
+        "expires": "2020-06-01"
+      }
+    ],
+    "stale": []
+  }
+}

@@ -1,0 +1,20 @@
+# Akzeptierte Befunde — Änderungen nur per Review, nie durch einen Agenten.
+schema = "ruttla-baseline/1"
+
+[[accepted]]
+fingerprint = "00000000000000000000000000000001"
+check = "docs.trailing_whitespace"
+file = "docs/Überblick.md"
+count = 2
+reason = "Altlast: \"Tabelle\" folgt später"
+added = 2026-01-01
+expires = 2026-12-31
+
+[[accepted]]
+fingerprint = "00000000000000000000000000000002"
+check = "repo.demo"
+file = ""
+count = 1
+reason = "Projektweiter Befund ohne Datei"
+added = 2026-01-01
+expires = 2027-01-02

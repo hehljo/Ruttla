@@ -7,6 +7,7 @@ value types are errors, never silently ignored (FR-006).
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from .models import ConfigError, Severity
@@ -15,6 +16,14 @@ from .platforms import PACK_PLATFORMS, PLATFORMS_WITHOUT_PACK
 CONFIG_FILENAME = ".ruttla.toml"
 LEGACY_CONFIG_FILENAME = ".qualitygate.toml"
 SUPPORTED_CONFIG_VERSIONS = {1}
+# Alle Schlüssel des Profils (docs/CONTRACTS.md, tests/golden/profile_contract.json).
+# None = freie Schlüssel: [severity] nimmt Check-IDs, geprüft in require_known_rules.
+PROFILE_KEYS: dict[str, set[str] | None] = {
+    "gate": {"strict", "exclude_dirs", "exclude", "max_file_bytes"},
+    "project": {"name", "platform"},
+    "brand": {"name", "names", "source", "sources"},
+    "severity": None,
+}
 
 
 def find_profile(root: str) -> str | None:
@@ -83,6 +92,22 @@ class Config:
     def disabled_by_profile(self, check_ids: list[str]) -> list[str]:
         return [cid for cid in check_ids if self.severity_for(cid, Severity.WARNING) is None]
 
+    def require_known_rules(self, check_ids: Iterable[str]) -> None:
+        """Ein vertippter [severity]-Schlüssel hätte still keine Wirkung.
+
+        `hub.*` ist ausgenommen: diese Regeln gibt es nur, solange das Paket da ist.
+        """
+        ids = set(check_ids)
+        unknown = sorted(
+            key for key in self.severity_overrides
+            if not key.startswith("hub.") and key not in ids
+            and not (key.endswith("*") and any(i.startswith(key[:-1]) for i in ids)))
+        if unknown:
+            raise ConfigError(
+                "[severity] nennt unbekannte Checks: " + ", ".join(unknown)
+                + " — Tippfehler, oder diese Ruttla-Version kennt die Regel nicht "
+                  "(IDs: ruttla --list).")
+
     @classmethod
     def load(cls, root: str, explicit: str | None = None) -> "Config":
         if explicit is not None:
@@ -104,14 +129,15 @@ class Config:
 
     @classmethod
     def from_mapping(cls, data: dict, profile_path: str | None = None) -> "Config":
-        allowed_top = {"gate", "project", "brand", "severity", "config_version"}
+        allowed_top = {*PROFILE_KEYS, "config_version"}
         unknown_tables = sorted(set(data) - allowed_top)
         if unknown_tables:
             raise ConfigError(
                 "Unbekannte Konfigurationstabellen: " + ", ".join(unknown_tables)
             )
 
-        def table(name: str, allowed_keys: set[str] | None = None) -> dict:
+        def table(name: str) -> dict:
+            allowed_keys = PROFILE_KEYS[name]
             value = data.get(name, {})
             if not isinstance(value, dict):
                 raise ConfigError(f"[{name}] muss eine TOML-Tabelle sein.")
@@ -142,7 +168,7 @@ class Config:
                 )
             cfg.config_version = version
 
-        gate = table("gate", {"strict", "exclude_dirs", "exclude", "max_file_bytes"})
+        gate = table("gate")
         strict = gate.get("strict", False)
         if not isinstance(strict, bool):
             raise ConfigError("gate.strict muss true oder false sein.")
@@ -158,7 +184,7 @@ class Config:
             raise ConfigError("gate.max_file_bytes muss eine positive Ganzzahl sein.")
         cfg.max_file_bytes = max_bytes
 
-        project = table("project", {"name", "platform"})
+        project = table("project")
         project_name = project.get("name")
         project_platform = project.get("platform")
         if project_name is not None and (not isinstance(project_name, str) or not project_name):
@@ -174,7 +200,7 @@ class Config:
                 raise ConfigError(f"project.platform ist unbekannt (bekannt: {known}).")
             cfg.project_platform = project_platform
 
-        brand = table("brand", {"name", "names", "source", "sources"})
+        brand = table("brand")
         cfg.brand_names = string_list("brand", "names", brand.get("names", []))
         singular_name = brand.get("name")
         if singular_name is not None:

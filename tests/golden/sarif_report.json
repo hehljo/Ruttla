@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Ruttla",
+          "version": "<VERSION>",
+          "semanticVersion": "<VERSION>",
+          "rules": [
+            {
+              "id": "python.regex_quadratic_line_start",
+              "name": "PythonRegexQuadraticLineStart",
+              "shortDescription": {
+                "text": "\\s* am Zeilenanfang oder an beiden Rändern einer wiederholten Gruppe (ReDoS)"
+              },
+              "fullDescription": {
+                "text": "With re.MULTILINE every line start is a match start. \\s also matches newlines, so ^\\s* at each line of a blank-line run scans to the run's end before failing: quadratic time. Measured on this repo: 40 KB of blank lines took 2.0 s per pattern, 80 KB 8.1 s; [ \\t]* took 0.00 s. A repeated group that accepts whitespace at both edges, (?:\\s*a\\s*)+, can split every gap between two iterations in many ways: exponential time once the rest of the pattern fails. Only literal patterns are judged; a group at the very end of the pattern cannot fail afterwards and is reported for re.fullmatch only."
+              },
+              "help": {
+                "text": "\\s* am Zeilenanfang oder an beiden Rändern einer wiederholten Gruppe (ReDoS)\n\nWith re.MULTILINE every line start is a match start. \\s also matches newlines, so ^\\s* at each line of a blank-line run scans to the run's end before failing: quadratic time. Measured on this repo: 40 KB of blank lines took 2.0 s per pattern, 80 KB 8.1 s; [ \\t]* took 0.00 s. A repeated group that accepts whitespace at both edges, (?:\\s*a\\s*)+, can split every gap between two iterations in many ways: exponential time once the rest of the pattern fails. Only literal patterns are judged; a group at the very end of the pattern cannot fail afterwards and is reported for re.fullmatch only.\n\nGuideline: GUIDELINES.md § Python regex\nReference: https://docs.python.org/3/library/re.html#re.MULTILINE\nExplain locally: ruttla --explain python.regex_quadratic_line_start"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "pack:python",
+                  "python",
+                  "redos",
+                  "performance",
+                  "security"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning",
+                "pack": "python",
+                "lifecycle": "stable",
+                "introducedIn": "0.1.0"
+              }
+            },
+            {
+              "id": "docs.unquoted_shell_placeholder",
+              "name": "DocsUnquotedShellPlaceholder",
+              "shortDescription": {
+                "text": "Unquotierter Angle-Bracket-Platzhalter in Shell-Codeblock"
+              },
+              "fullDescription": {
+                "text": "Findet <PLATZHALTER> in ausführbaren Shell-Snippets, die nicht in Quotes stehen und bei direkter Shell-Eingabe als I/O-Redirection fehlinterpretiert werden."
+              },
+              "help": {
+                "text": "Unquotierter Angle-Bracket-Platzhalter in Shell-Codeblock\n\nFindet <PLATZHALTER> in ausführbaren Shell-Snippets, die nicht in Quotes\nstehen und bei direkter Shell-Eingabe als I/O-Redirection fehlinterpretiert werden.\n\nGuideline: GUIDELINES.md § Documentation — copy-paste-safe shell snippets\nExplain locally: ruttla --explain docs.unquoted_shell_placeholder"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "pack:universal",
+                  "docs"
+                ],
+                "precision": "medium",
+                "problem.severity": "error",
+                "pack": "universal",
+                "lifecycle": "stable",
+                "introducedIn": "0.1.0"
+              }
+            },
+            {
+              "id": "quality.display_text_as_anchor",
+              "name": "QualityDisplayTextAsAnchor",
+              "shortDescription": {
+                "text": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner"
+              },
+              "fullDescription": {
+                "text": "indexOf gegen einen sichtbaren String misst die Formulierung mit — beim nächsten Wording-Fix liefert es -1 und jeder Größenvergleich kippt still."
+              },
+              "help": {
+                "text": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner\n\nindexOf gegen einen sichtbaren String misst die Formulierung mit — beim\nnächsten Wording-Fix liefert es -1 und jeder Größenvergleich kippt still.\n\nGuideline: CLAUDE.md § 'Ein Anzeigetext ist nie ein Anker'\nExplain locally: ruttla --explain quality.display_text_as_anchor"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "pack:universal",
+                  "quality"
+                ],
+                "precision": "medium",
+                "problem.severity": "warning",
+                "pack": "universal",
+                "lifecycle": "stable",
+                "introducedIn": "0.1.0"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "exitCode": 1,
+          "toolExecutionNotifications": [
+            {
+              "level": "warning",
+              "descriptor": {
+                "id": "inventory.git_ignore"
+              },
+              "message": {
+                "text": "Git-Ignore NICHT angewendet: kein Git-Arbeitsbaum verfügbar; bisherige Inventarausschlüsse gelten."
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "unmeasured: Kein re-Aufruf mit Literalmuster gefunden."
+              },
+              "descriptor": {
+                "id": "python.regex_quadratic_line_start"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "not scanned (max_file_bytes, 600 bytes): big.py"
+              }
+            }
+          ]
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "docs.unquoted_shell_placeholder",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Unquotierter Platzhalter <HOST_IP> im ```bash-Block bricht Shell/I/O-Redirection. Fix: Platzhalter in Anführungszeichen setzen (z. B. \"<HOST_IP>\") oder konkretes Zahlenbeispiel verwenden."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "README.md",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "ruttla/v1": "a9adeb1fa338c2ed516d3e9c65c8b9bb"
+          },
+          "properties": {
+            "blocking": true,
+            "projectLevel": false
+          }
+        },
+        {
+          "ruleId": "quality.display_text_as_anchor",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "Suche gegen Anzeigetext \"Storyboard generieren\". Fix: Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "gate.ts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "ruttla/v1": "d7cc2070bfec8fe1553e0f168ca63722"
+          },
+          "properties": {
+            "blocking": false,
+            "projectLevel": false
+          }
+        }
+      ],
+      "columnKind": "unicodeCodePoints",
+      "properties": {
+        "verdict": "failed",
+        "reportSchemaVersion": "1.1",
+        "blockingFindings": 2,
+        "advisoryFindings": 1,
+        "checks": {
+          "pass": 0,
+          "fail": 2,
+          "unmeasured": 1,
+          "error": 0
+        },
+        "coverage": {
+          "files_scanned": 2,
+          "files_skipped": [
+            {
+              "file": "big.py",
+              "reason": "max_file_bytes",
+              "bytes": 600
+            }
+          ],
+          "files_skipped_total": 1,
+          "files_excluded_agent_instructions": 1,
+          "files_excluded_by_config": 0,
+          "files_skipped_symlink_alias": 0,
+          "files_skipped_broken_symlink": [],
+          "max_file_bytes": 500,
+          "git_ignore_status": "not_repository",
+          "files_excluded_by_gitignore": 0,
+          "dirs_excluded_by_gitignore": 0
+        }
+      }
+    }
+  ]
+}

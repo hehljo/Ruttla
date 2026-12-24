@@ -1,0 +1,90 @@
+{
+ "file_names": [
+  ".ruttla.toml",
+  ".qualitygate.toml"
+ ],
+ "config_versions": [
+  1
+ ],
+ "tables": {
+  "brand": [
+   "name",
+   "names",
+   "source",
+   "sources"
+  ],
+  "gate": [
+   "exclude",
+   "exclude_dirs",
+   "max_file_bytes",
+   "strict"
+  ],
+  "project": [
+   "name",
+   "platform"
+  ],
+  "severity": null
+ },
+ "effective": {
+  "strict": true,
+  "exclude_dirs": [
+   "vendor"
+  ],
+  "exclude_globs": [
+   "fixtures/**"
+  ],
+  "max_file_bytes": 1000,
+  "project_platform": "web",
+  "brand_names": [
+   "Acme GmbH",
+   "Acme"
+  ],
+  "brand_source_globs": [
+   "config/*.json",
+   "src/brand.ts"
+  ],
+  "severity_overrides": {
+   "docs.*": "warning",
+   "docs.trailing_whitespace": "off"
+  },
+  "config_version": 1
+ },
+ "rejected": {
+  "unknown top-level key": {
+   "toml": "strict = true\n",
+   "message": "strict"
+  },
+  "unknown table": {
+   "toml": "[gates]\nstrict = true\n",
+   "message": "gates"
+  },
+  "unknown key in a table": {
+   "toml": "[gate]\nstrikt = true\n",
+   "message": "strikt"
+  },
+  "unknown check ID": {
+   "toml": "[severity]\n\"docs.trailing_whitespce\" = \"off\"\n",
+   "message": "docs.trailing_whitespce"
+  },
+  "prefix without a match": {
+   "toml": "[severity]\n\"dcos.*\" = \"off\"\n",
+   "message": "dcos.*"
+  },
+  "unknown severity": {
+   "toml": "[severity]\n\"docs.*\" = \"fatal\"\n",
+   "message": "docs.*"
+  },
+  "unsupported config_version": {
+   "toml": "config_version = 2\n",
+   "message": "config_version"
+  },
+  "wrong type": {
+   "toml": "[gate]\nstrict = \"yes\"\n",
+   "message": "gate.strict"
+  },
+  "invalid TOML": {
+   "toml": "[gate\n",
+   "message": "nicht lesbar"
+  }
+ }
+}

@@ -1,0 +1,21 @@
+config_version = 1
+
+[gate]
+strict = true
+exclude_dirs = ["vendor"]
+exclude = ["fixtures/**"]
+max_file_bytes = 1000
+
+[project]
+name = "Demo"
+platform = "web"
+
+[brand]
+name = "Acme"
+names = ["Acme GmbH"]
+source = "src/brand.ts:BRAND"
+sources = ["config/*.json"]
+
+[severity]
+"docs.*" = "warning"
+"docs.trailing_whitespace" = "off"
