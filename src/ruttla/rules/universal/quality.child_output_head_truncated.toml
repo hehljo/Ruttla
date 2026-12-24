@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "quality.child_output_head_truncated"
 title = "Ausgabe eines Kindprozesses vom Anfang her gekürzt"
 platform = "universal"

@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.ios_input_font_below_16px"
 title = "Eingabefeld mit Schrift unter 16px — iOS zoomt beim Antippen"
 platform = "web"

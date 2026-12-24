@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.emoji_in_display_text"
 title = "Emoji oder emojifähiges Zeichen im Anzeigetext"
 platform = "web"

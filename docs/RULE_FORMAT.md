@@ -1,6 +1,8 @@
-# Declarative rule format `ruttla-rule/0`
+# Declarative rule format `ruttla-rule/1`
 
-Status: v0 (P10-T008, ADR-0011). One rule = one TOML file at
+Status: frozen (ADR-0012, schema `schemas/rule-1.schema.json`). `ruttla-rule/0` is the
+same format under its old name: deprecated, still read by 1.x, not accepted for
+new hub submissions. Any other version is rejected with exit 3. Executed per ADR-0011. One rule = one TOML file at
 `src/ruttla/rules/<platform>/<id>.toml`. Rules are **data**: no executable
 code. `ruttla-engine` (Rust, `regex` crate, linear time) executes them;
 Python reads only catalogue metadata and fixtures. Without the engine a rule
@@ -10,12 +12,12 @@ is *not measured* — never green (`--engine auto|off|required`).
 
 | Key | Required | Meaning |
 |---|---|---|
-| `format` | yes | `"ruttla-rule/0"` |
+| `format` | yes | `"ruttla-rule/1"` |
 | `id` | yes | `namespace.name`; must equal the file name without `.toml` |
 | `title`, `platform`, `severity` | yes | `platform` from `platforms.toml`; `severity` = `error`/`warning`/`info` |
 | `guideline`, `rationale`, `tags`, `references`, `safe_by_default`, `introduced_in`, `lifecycle` | no | Catalogue metadata, same meaning as `register()` |
 | `[scope] extensions` | yes | Lower-case, with dot. One examined unit = one file of these extensions in the platform's view |
-| `[scope] file_names` | no | Additional exact, case-sensitive basename allowlist (AND with `extensions`); empty/absent means no name filter. Paths and empty names are rejected. Requires an engine with this field; older engines reject it rather than reporting green. |
+| `[scope] file_names` | no | Additional exact, case-sensitive basename allowlist (AND with `extensions`); empty/absent means no name filter. Paths and empty names are rejected. |
 | `[scope] unit_label` | yes | e.g. `"GDScript-Dateien"` |
 | `[scope] no_files_reason` | no | Reason when no file was examined (default: `Null <label> geprüft — es gab nichts zu messen.`) |
 | `[scope] skip_comments` | no | Default `true`: match on comment-stripped text (`strip_comments`, lines preserved) |
@@ -53,7 +55,7 @@ each reported on its own — one rejection never hides another:
 
 Exit 0 = all accepted, 1 = at least one rejected, 2 = not measured (no
 engine), 3 = usage error or no rule found. `--format json` emits
-`ruttla-rulekit/0`. Nested quantifiers such as `^(a+)+$` are accepted: the
+`ruttla-rulekit/0`. A deprecated `ruttla-rule/0` gives a `format` hint, not a rejection. Nested quantifiers such as `^(a+)+$` are accepted: the
 `regex` crate is linear, the budget step measures it instead of guessing from
 the pattern's shape.
 
@@ -68,7 +70,7 @@ the pattern's shape.
    line and misses lines split at `\f`/`\v`/U+2028 — a corpus without those
    cases still says "identical". Such ports get fixtures for all three, with
    `expect_findings`. Lookaround becomes an
-   `exclude` entry or stays in Python (then the check is not portable in v0).
+   `exclude` entry or stays in Python (then the check is not portable).
 3. `engine/target/debug/ruttla-engine selftest --rules src/ruttla/rules --rule CHECK_ID`
    → every fixture `ok`.
 4. `python3 scripts/engine_diff.py findings --check CHECK_ID` — the Python

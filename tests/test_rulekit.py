@@ -20,10 +20,10 @@ from pathlib import Path
 from _support import REPO, SRC, engine_binary, require_engine
 
 from ruttla.declarative import read_rules, rules_dir
-from ruttla.rulekit import ACCEPTED, OK, REJECTED, dump_toml
+from ruttla.rulekit import ACCEPTED, OK, REJECTED, WARNING, dump_toml
 
 HEALTHY = {
-    "format": "ruttla-rule/0",
+    "format": "ruttla-rule/1",
     "id": "demo.print_call",
     "title": "print im Code",
     "platform": "python",
@@ -145,6 +145,12 @@ class Kit(unittest.TestCase):
         code, data = _kit(path, cwd=self.tmp)
         self.assertEqual(code, 0, data)
         self.assertEqual(set(_steps(data["rules"][0]).values()), {OK})
+
+    def test_deprecated_format_is_a_hint_not_a_rejection(self) -> None:
+        path = self._write(self.tmp / "alt", _variant(format="ruttla-rule/0"))
+        code, data = _kit(path, cwd=self.tmp)
+        self.assertEqual((code, data["rules"][0]["verdict"]), (0, ACCEPTED), data)
+        self.assertEqual(_steps(data["rules"][0])["format"], WARNING)
 
     def test_each_malicious_rule_is_rejected_at_its_own_step(self) -> None:
         paths = {}

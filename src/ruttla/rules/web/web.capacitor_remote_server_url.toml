@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.capacitor_remote_server_url"
 title = "Capacitor-App lädt ihre Oberfläche von einer Adresse statt aus dem Bündel"
 platform = "web"

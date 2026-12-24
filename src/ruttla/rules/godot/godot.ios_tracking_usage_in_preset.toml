@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.ios_tracking_usage_in_preset"
 title = "ATT-Begründung als Godot-Exportoption — Godot verwirft sie still"
 platform = "godot"

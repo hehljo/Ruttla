@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.grid_overlay_without_column"
 title = "Grid-Kind soll überlagern, hat aber nur eine Zeile und keine Spalte"
 platform = "web"

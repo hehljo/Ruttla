@@ -26,6 +26,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
+from ruttla.declarative import RULE_FORMAT  # noqa: E402
 from ruttla.engine import load_checks  # noqa: E402
 from ruttla.registry import BASELINE_VERSION, REGISTRY  # noqa: E402
 
@@ -69,7 +70,7 @@ def per_line_hint(source: str) -> str:
 def skeleton(check_id: str) -> str:
     c = REGISTRY[check_id]
     lines = [
-        'format = "ruttla-rule/0"',
+        f'format = "{RULE_FORMAT}"',
         f"id = {toml_str(c.id)}",
         f"title = {toml_str(c.title)}",
         f"platform = {toml_str(c.platform)}",

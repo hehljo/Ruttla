@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "docs.blank_lines_at_eof"
 title = "Leerzeilen am Ende einer Markdown-Datei"
 platform = "universal"

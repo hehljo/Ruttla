@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "ci.action_node20_runtime"
 title = "Offizielle GitHub Action auf einer Hauptversion mit veraltetem Node-Runtime"
 platform = "universal"

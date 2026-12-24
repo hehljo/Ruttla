@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.path_normalize_keeps_double_slash"
 title = "Pfad-Normalisierung lässt „//fremde.domain“ durch — führende Schrägstriche auf einen kürzen"
 platform = "web"

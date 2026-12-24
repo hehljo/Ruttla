@@ -1,4 +1,5 @@
-//! Deklaratives Regelformat v0 (`ruttla-rule/0`, P10-T008).
+//! Deklaratives Regelformat `ruttla-rule/1` (ADR-0012); `/0` ist derselbe
+//! Inhalt unter dem alten Namen und bleibt in 1.x lesbar.
 //!
 //! Eine Regel ist Daten: Metadaten, Dateiauswahl, ein Muster, Ausschlüsse,
 //! Meldung und Pflicht-Fixtures (mindestens ein roter und ein grüner Fall).
@@ -13,7 +14,8 @@ use std::path::{Path, PathBuf};
 use regex::Regex;
 use serde::Deserialize;
 
-pub const RULE_FORMAT: &str = "ruttla-rule/0";
+/// Lesbare Formatversionen, älteste zuerst; = `declarative.RULE_FORMATS`.
+pub const RULE_FORMATS: &[&str] = &["ruttla-rule/0", "ruttla-rule/1"];
 pub const SEVERITIES: &[&str] = &["error", "warning", "info"];
 pub const EXPECTS: &[&str] = &["pass", "fail", "unmeasured", "error"];
 /// = `registry.LIFECYCLES`
@@ -239,10 +241,16 @@ fn compile(what: &str, pattern: &str) -> Result<Regex, String> {
 }
 
 pub fn parse_rule(text: &str, source: &Path, known_platforms: &HashSet<String>) -> Result<Rule, String> {
-    let raw: RawRule = toml::from_str(text).map_err(|e| format!("kein gültiges Regelformat: {e}"))?;
-    if raw.format != RULE_FORMAT {
-        return Err(format!("format muss {RULE_FORMAT:?} sein, ist {:?}", raw.format));
+    // Version zuerst: eine Regel in einem neueren Format scheitert sonst an
+    // einem unbekannten Schlüssel, und die Meldung nennt die Ursache nicht.
+    let table: toml::Table = toml::from_str(text).map_err(|e| format!("kein gültiges Regelformat: {e}"))?;
+    let readable = RULE_FORMATS.join(", ");
+    match table.get("format") {
+        None => return Err(format!("format fehlt (lesbar: {readable})")),
+        Some(toml::Value::String(f)) if RULE_FORMATS.contains(&f.as_str()) => {}
+        Some(other) => return Err(format!("format {other} ist unbekannt (lesbar: {readable})")),
     }
+    let raw: RawRule = toml::from_str(text).map_err(|e| format!("kein gültiges Regelformat: {e}"))?;
     let id_ok = Regex::new(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$").expect("valid").is_match(&raw.id);
     if !id_ok {
         return Err(format!("id {:?} hat nicht die Form namespace.name", raw.id));
@@ -407,7 +415,7 @@ mod tests {
     }
 
     pub const GOOD: &str = r#"
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.example_rule"
 title = "Beispiel"
 platform = "godot"
@@ -437,6 +445,19 @@ files = { "a.gd" = "ok\n" }
     fn good_rule_loads() {
         let r = parse(GOOD).expect("loads");
         assert_eq!(r.message, vec![Piece::Text("Wartet ".into()), Piece::Group { index: 1, limit: None }, Piece::Text("s.".into())]);
+    }
+
+    #[test]
+    fn only_listed_format_versions_load() {
+        for format in RULE_FORMATS {
+            assert!(parse(&GOOD.replace("ruttla-rule/1", format)).is_ok(), "{format}");
+        }
+        // Auch mit einem Schlüssel, den erst die neue Version kennt.
+        let newer = GOOD.replace("ruttla-rule/1", "ruttla-rule/2").replace("[scope]", "neu = 1\n[scope]");
+        let err = parse(&newer).unwrap_err();
+        assert!(err.contains("ruttla-rule/2") && err.contains("lesbar: ruttla-rule/0, ruttla-rule/1"), "{err}");
+        assert!(parse(&GOOD.replace("format = \"ruttla-rule/1\"\n", "")).unwrap_err().contains("format fehlt"));
+        assert!(parse(&GOOD.replace("\"ruttla-rule/1\"", "1")).unwrap_err().contains("unbekannt"));
     }
 
     #[test]

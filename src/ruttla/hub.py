@@ -125,7 +125,7 @@ def validate_package(pkg: object) -> list[str]:
     if name is None:
         return errors
     path_re = _rule_path_re(name)
-    from .declarative import RULE_FORMAT
+    from .declarative import format_problem
 
     for path, text in sorted(rules.items()):
         m = path_re.match(path) if isinstance(path, str) else None
@@ -140,13 +140,26 @@ def validate_package(pkg: object) -> list[str]:
         except tomllib.TOMLDecodeError as exc:
             errors.append(f"{path}: kein TOML: {exc}")
             continue
-        if data.get("format") != RULE_FORMAT:
-            errors.append(f"{path}: format muss {RULE_FORMAT!r} sein")
+        problem = format_problem(data)
+        if problem:
+            errors.append(f"{path}: {problem}")
         if data.get("id") != m.group(2):
             errors.append(f"{path}: id {data.get('id')!r} ≠ Dateiname")
         if data.get("platform") != m.group(1):
             errors.append(f"{path}: platform {data.get('platform')!r} ≠ Verzeichnis {m.group(1)!r}")
     return errors
+
+
+def require_current_format(pkg: dict) -> None:
+    """Nur für neue Versionen: Veröffentlichtes behält sein Format, denn Hash
+    und Signatur gelten dem Regeltext (ADR-0012)."""
+    from .declarative import RULE_FORMAT
+
+    old = [path for path, text in sorted(pkg["rules"].items())
+           if tomllib.loads(text)["format"] != RULE_FORMAT]
+    if old:
+        raise HubError(f"{pkg['name']} {pkg['version']}: neue Einreichungen brauchen "
+                       f"format = \"{RULE_FORMAT}\": {', '.join(old)}")
 
 
 def parse_package(raw: bytes) -> dict:
@@ -634,6 +647,8 @@ def build_index(packages: Path, out: Path, previous: dict | None) -> list[str]:
         if known is not None and known != digest:
             raise HubError(f"{pkg['name']} {pkg['version']} ist schon mit anderem Inhalt veröffentlicht "
                            "— Version erhöhen")
+        if known is None:
+            require_current_format(pkg)
         entry["versions"][pkg["version"]] = digest
         entry.update(version=pkg["version"], sha256=digest, description=pkg["description"])
         (out / package_file(pkg["name"], pkg["version"])).write_bytes(raw)
@@ -679,6 +694,7 @@ def submit(root: Path, name: str, yes: bool) -> list[str]:
         if version_key(version) <= version_key(published["version"]):
             raise HubError(f"{name}: im Hub ist {published['version']} veröffentlicht — "
                            "Version erhöhen, eine veröffentlichte Version ändert sich nie")
+    require_current_format(pkg)
     files = ["package.toml", *(f"rules/{rel}" for rel in sorted(pkg["rules"]))]
     plan = [*lines,
             "Falsch-Positiv-Lauf über den Gesund-Korpus: in der Hub-CI, vor dem Merge",

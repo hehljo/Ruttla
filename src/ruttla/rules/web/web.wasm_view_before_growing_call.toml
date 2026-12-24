@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.wasm_view_before_growing_call"
 title = "Ansicht auf `memory.buffer` vor einem Aufruf im selben Konstruktor — wächst der Speicher, ist der Puffer gelöst"
 platform = "web"

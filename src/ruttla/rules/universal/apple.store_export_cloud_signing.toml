@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "apple.store_export_cloud_signing"
 title = "Store-Export mit automatischer Signierung über API-Schlüssel"
 platform = "universal"

@@ -21,7 +21,7 @@ Plugin installation is an explicit trust act. Declarative local rules can be con
 
 ## Amendment 2026-10-05 — declarative rules from the target
 
-Declarative rules (`ruttla-rule/0`, data only) may come from the scanned
+Declarative rules (`ruttla-rule/1`, data only) may come from the scanned
 repository: hub packages pinned in `ruttla-hub.lock` (hash-checked, signed
 when installed) and the project's own packages under `.ruttla/packages/`.
 Both are validated like a hub submission, confined to the `hub.<name>.`

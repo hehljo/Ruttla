@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.anonymous_testimonial"
 title = "Kundenstimme mit anonymer Zuschreibung — Quelle belegen oder entfernen"
 platform = "web"

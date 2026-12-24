@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.multiplayer_peer_null"
 title = "multiplayer_peer auf null gesetzt — danach ist keine lokale Autorität mehr da"
 platform = "godot"

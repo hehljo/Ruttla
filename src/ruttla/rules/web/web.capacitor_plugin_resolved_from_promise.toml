@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.capacitor_plugin_resolved_from_promise"
 title = "Capacitor-Plugin wird aus einem Promise zurückgegeben und hängt für immer"
 platform = "web"

@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.private_call_on_other_object"
 title = "Private Methode eines anderen Objekts aufgerufen"
 platform = "godot"

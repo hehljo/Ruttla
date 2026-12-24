@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.ios_push_prompt_on_mount"
 title = "Push-Berechtigung wird beim Start/Mount abgefragt statt nach Nutzerinteraktion"
 platform = "web"

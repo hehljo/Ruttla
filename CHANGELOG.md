@@ -1,5 +1,14 @@
 # Changelog
 
+## Rule format frozen as `ruttla-rule/1` (2026-12-24)
+
+- Declarative rules use `format = "ruttla-rule/1"` (ADR-0012), described by `schemas/rule-1.schema.json`.
+  `ruttla-rule/0` has the same content, is deprecated and stays readable for 1.x; `ruttla rule test` prints a hint.
+- An unknown or missing format version names the file, its version and the readable versions
+  (exit 3), also when the rule contains keys of a newer format.
+- `ruttla hub submit` and `ruttla hub build` accept new versions only with `/1`; published packages are unaffected.
+- `docs/CONTRACTS.md` also covers the rule format, the self-test export and the stats export.
+
 ## Report, profile and baseline contracts frozen (2026-12-24)
 
 - **A `[severity]` key that matches no rule is now an error** (exit 3, `invalid_config`). It was

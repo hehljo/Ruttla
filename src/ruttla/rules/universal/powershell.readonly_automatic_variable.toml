@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "powershell.readonly_automatic_variable"
 title = "PowerShell: Parameter oder Variable überschreibt eine schreibgeschützte automatische Variable"
 platform = "universal"

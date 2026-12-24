@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ruttla.invalid/schemas/rule-1.schema.json",
+  "title": "Ruttla declarative rule (ruttla-rule/1)",
+  "description": "Frozen format (ADR-0012). Describes the parsed TOML document. A new key, a new enum value or a changed default needs ruttla-rule/2. ruttla-rule/0 is the same content under the old name, deprecated and readable for 1.x. The engine checks more than this schema can say: linear-time patterns, group numbers in messages, file name = id, known platform, fixtures in both directions, references for a fix that names an API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "title",
+    "platform",
+    "severity",
+    "scope",
+    "match",
+    "fixtures"
+  ],
+  "properties": {
+    "format": {
+      "enum": [
+        "ruttla-rule/0",
+        "ruttla-rule/1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "platform": {
+      "type": "string",
+      "minLength": 1
+    },
+    "severity": {
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "guideline": {
+      "type": "string",
+      "default": ""
+    },
+    "rationale": {
+      "type": "string",
+      "default": ""
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https?://"
+      },
+      "default": []
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "safe_by_default": {
+      "type": "boolean",
+      "default": false
+    },
+    "introduced_in": {
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "experimental",
+        "stable",
+        "deprecated"
+      ]
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "match": {
+      "$ref": "#/$defs/match"
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/fixture"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extensions",
+        "unit_label"
+      ],
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[^/\\\\:\\u0000]+$"
+          }
+        },
+        "file_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^/\\\\:\\u0000]+$"
+          },
+          "default": []
+        },
+        "unit_label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "no_files_reason": {
+          "type": "string"
+        },
+        "skip_comments": {
+          "type": "boolean",
+          "default": true
+        },
+        "include_rule_files": {
+          "type": "boolean",
+          "default": false
+        },
+        "require_text": {
+          "type": "string"
+        }
+      }
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pattern",
+        "message"
+      ],
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exclude"
+          },
+          "default": []
+        },
+        "message": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "guideline": {
+          "type": "string"
+        },
+        "per_line": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "exclude": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pattern"
+      ],
+      "properties": {
+        "on": {
+          "enum": [
+            "match",
+            "line",
+            "path"
+          ],
+          "default": "match"
+        },
+        "group": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "pattern": {
+          "type": "string"
+        }
+      }
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "expect",
+        "files"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "expect": {
+          "enum": [
+            "pass",
+            "fail",
+            "unmeasured",
+            "error"
+          ]
+        },
+        "expect_finding_contains": {
+          "type": "string"
+        },
+        "expect_findings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

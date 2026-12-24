@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.fragile_node_path"
 title = "Zerbrechlicher Knotenpfad statt Signal oder exportierter Referenz"
 platform = "godot"

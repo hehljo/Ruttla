@@ -1,6 +1,6 @@
 """Netlify deploy target selection in executable command contexts.
 
-Python is needed for the *structure*, not negative matching: ruttla-rule/0
+Python is needed for the *structure*, not negative matching: ruttla-rule/1
 supports match.exclude, but cannot select JSON scripts (excluding description,
 config and dependency values), parse shell argument boundaries or inventory
 extensionless Makefiles. A text-only approximation caused false positives on

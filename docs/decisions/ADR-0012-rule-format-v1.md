@@ -1,10 +1,10 @@
 # ADR-0012 — Freeze the rule format as `ruttla-rule/1`
 
 ## Status
-Proposed — 2026-12-24 (R2-4). Nothing is implemented yet.
+Accepted — 2026-12-24 (R2-4), implemented the same day.
 
 ## Context
-- All 40 bundled declarative rules say `format = "ruttla-rule/0"`. "0" promises nothing, but
+- Before this decision, all 40 bundled declarative rules said `format = "ruttla-rule/0"`. "0" promises nothing, but
   1.0 freezes public contracts (ADR-0007), and hub packages and project rules are written
   by others.
 - Three places compare the string for equality: the Rust parser (`engine/src/rules.rs`), the
@@ -47,7 +47,7 @@ Proposed — 2026-12-24 (R2-4). Nothing is implemented yet.
 - `schemas/rule-1.schema.json` describes every key; a test compares it with the Rust parser.
 - Golden rule using every key; a new key without a new version turns the test red.
 
-## Open question
+## Resolved question
 Point 5 stops the whole scan because of one unreadable rule, also when it comes from a hub
-package. Alternative: only that rule is *not measured*. Proposal: stay with exit 3, the
-behaviour of every other invalid rule today.
+package. The alternative, only that rule *not measured*, was rejected: exit 3 is the behaviour
+of every other invalid rule.

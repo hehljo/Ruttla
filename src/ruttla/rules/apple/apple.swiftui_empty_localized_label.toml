@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "apple.swiftui_empty_localized_label"
 title = "SwiftUI-Element mit leerem Text-Literal erzeugt leeren Katalogschlüssel"
 platform = "apple"

@@ -42,7 +42,7 @@ from now on. Follow these steps exactly.
 
 3. When the user reports a bug (build error, crash, wrong behaviour) that a
    pattern could have caught, the main deliverable is a RULE, not only the fix:
-   - write a TOML rule `ruttla-rule/0` under
+   - write a TOML rule `ruttla-rule/1` under
      .ruttla/packages/NAME/rules/<platform>/hub.NAME.<rule>.toml
      next to .ruttla/packages/NAME/package.toml (format: docs/RULE_FORMAT.md in
      the Ruttla repository), with at least one `fail` and one `pass` fixture;

@@ -22,7 +22,7 @@ ensure_checks_loaded()
 from ruttla.declarative import SHADOWED, read_rules, rules_dir  # noqa: E402
 from ruttla.registry import REGISTRY  # noqa: E402
 
-RULE = '''format = "ruttla-rule/0"
+RULE = '''format = "ruttla-rule/1"
 id = "demo.blank_bomb"
 title = "Demo"
 platform = "universal"

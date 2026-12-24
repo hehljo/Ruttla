@@ -40,6 +40,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .declarative import RULE_FORMAT, RULE_FORMATS
 from .engine import EXIT_CRASH, EXIT_FAILED, EXIT_OK, EXIT_UNMEASURED
 
 KIT_FORMAT = "ruttla-rulekit/0"
@@ -416,6 +417,10 @@ def test_rule(path: Path, binary: Path | None, official: dict[str, bytes | None]
         report.add("schema", UNMEASURED, "ruttla-engine nicht gefunden (ruttla update oder RUTTLA_ENGINE_BIN)")
     rules = _isolated(work, path.name, raw.decode("utf-8"))
     loaded = binary is not None and _check_schema(binary, rules, report)
+
+    if rule.get("format") in RULE_FORMATS[:-1]:
+        report.add("format", WARNING, f"{rule['format']} ist veraltet und bleibt in 1.x lesbar — "
+                                      f"{RULE_FORMAT} schreiben, sonst ändert sich nichts")
 
     # ID unabhängig vom Schema: eine Kollision ist auch bei kaputter Regel ein Befund.
     if rule_id is None:

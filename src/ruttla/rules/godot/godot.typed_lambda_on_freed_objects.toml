@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.typed_lambda_on_freed_objects"
 title = "Typisierter Lambda-Parameter prüft auf freigegebene Objekte"
 platform = "godot"

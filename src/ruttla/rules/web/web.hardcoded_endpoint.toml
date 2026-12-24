@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.hardcoded_endpoint"
 title = "Adresse steht fest im Code statt in einer Endpunktliste"
 platform = "web"

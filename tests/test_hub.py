@@ -29,7 +29,7 @@ from ruttla.engine import EXIT_CRASH, EXIT_FAILED, EXIT_OK, EXIT_UNMEASURED
 from ruttla.registry import REGISTRY
 
 RULE = """\
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "hub.demo.todo_marker"
 title = "TODO-Marker im Skript"
 platform = "universal"
@@ -191,6 +191,16 @@ class BuildIndexTest(TempCase):
                                         "--previous", str(bad)])
         self.assertEqual(code, EXIT_CRASH)
         self.assertIn("nicht lesbar", err.getvalue())
+
+    def test_old_rule_format_only_for_published_versions(self) -> None:
+        old = package(rules={k: v.replace("ruttla-rule/1", "ruttla-rule/0")
+                             for k, v in package()["rules"].items()})
+        write_source(self.tmp / "src", old)
+        digest = hub.sha256(hub.canonical(old))
+        with self.assertRaisesRegex(hub.HubError, "neue Einreichungen brauchen"):
+            hub.build_index(self.tmp / "src", self.tmp / "out", None)
+        prev = {"packages": {"demo": {"version": "1.0.0", "sha256": digest, "versions": {"1.0.0": digest}}}}
+        self.assertEqual(hub.build_index(self.tmp / "src", self.tmp / "out", prev), ["demo-1.0.0.json"])
 
     def test_same_content_same_version_is_fine(self) -> None:
         write_source(self.tmp / "src", package())
@@ -642,6 +652,13 @@ class SubmitTest(TempCase):
     def test_identical_to_published_is_a_no_op(self) -> None:
         out = self._submit(package(), yes=True)
         self.assertIn("nichts einzureichen", out[0])
+        self.assertEqual(self.calls, [])
+
+    def test_old_rule_format_is_not_submitted(self) -> None:
+        pkg = package(version="1.1.0")
+        pkg["rules"] = {k: v.replace("ruttla-rule/1", "ruttla-rule/0") for k, v in pkg["rules"].items()}
+        with self.assertRaisesRegex(hub.HubError, "neue Einreichungen brauchen"):
+            self._submit(pkg, yes=True)
         self.assertEqual(self.calls, [])
 
     def test_failing_admission_sends_nothing(self) -> None:

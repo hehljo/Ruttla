@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "gate.unmeasured_without_cause"
 title = "Prüfstand meldet „nicht gemessen“ ohne Ursache"
 platform = "universal"

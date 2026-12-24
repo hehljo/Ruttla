@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.bottom_bar_full_safe_area_padding"
 title = "Feste untere Leiste polstert die volle Safe Area"
 platform = "web"

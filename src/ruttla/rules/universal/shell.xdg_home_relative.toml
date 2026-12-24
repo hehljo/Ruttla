@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "shell.xdg_home_relative"
 title = "Shell setzt XDG_*_HOME relativ — die Anwendung schreibt in den echten Benutzerordner"
 platform = "universal"

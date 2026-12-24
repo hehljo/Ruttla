@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "sql.trigger_skip_if_row_exists"
 title = "Schutz-Trigger springt aus, wenn die Zeile schon existiert"
 platform = "universal"

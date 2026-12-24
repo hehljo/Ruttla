@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.capacitor_keyboard_native_resize"
 title = "Capacitor-Keyboard mit resize native — WebView schrumpft unzuverlässig"
 platform = "web"

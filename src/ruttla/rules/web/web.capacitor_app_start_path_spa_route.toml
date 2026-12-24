@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "web.capacitor_app_start_path_spa_route"
 title = "Capacitor-Startpfad verweist auf eine SPA-Route"
 platform = "web"

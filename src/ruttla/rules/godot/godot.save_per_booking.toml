@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.save_per_booking"
 title = "Spielstand wird bei jeder Buchung geschrieben"
 platform = "godot"

@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "quality.assistant_trace"
 title = "Spur eines KI-Assistenten im Quelltext"
 platform = "universal"

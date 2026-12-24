@@ -1,4 +1,4 @@
-"""Declarative rules (``ruttla-rule/0``) executed by the Rust engine (ADR-0011).
+"""Declarative rules (``ruttla-rule/1``, ADR-0012) executed by the Rust engine (ADR-0011).
 
 A rule is data under ``ruttla/rules/<platform>/<id>.toml``. Python reads only
 the catalogue metadata and the fixtures; matching happens exclusively in
@@ -30,7 +30,10 @@ from .registry import BASELINE_VERSION, REGISTRY, Check
 if TYPE_CHECKING:  # pragma: no cover
     from .context import Context
 
-RULE_FORMAT = "ruttla-rule/0"
+# Readable format versions, oldest first; = ``RULE_FORMATS`` in engine/src/rules.rs.
+RULE_FORMATS = ("ruttla-rule/0", "ruttla-rule/1")
+# For new rules. The older ones are deprecated and stay readable for 1.x.
+RULE_FORMAT = RULE_FORMATS[-1]
 ENGINE_MODES = ("auto", "off", "required")
 ENGINE_TIMEOUT_S = 900
 # Exit 3 der Engine: Fehlbedienung oder ungültige Regeln/Manifest.
@@ -107,6 +110,15 @@ def _cases(rule: dict) -> list[SelfTestCase]:
             for f in rule.get("fixtures", [])]
 
 
+def format_problem(rule: dict) -> str | None:
+    """Text for a missing or unknown format version, else ``None``."""
+    found = rule.get("format")
+    if found in RULE_FORMATS:
+        return None
+    what = "format fehlt" if found is None else f"format {found!r} ist unbekannt"
+    return f"{what} (lesbar: {', '.join(RULE_FORMATS)})"
+
+
 def make_check(rule: dict) -> Check:
     check_id = rule["id"]
 
@@ -139,8 +151,11 @@ def read_rules(directory: Path | None = None) -> list[dict]:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise EngineError(f"Regeldatei nicht lesbar: {path.name}: {exc}") from exc
-        if data.get("format") != RULE_FORMAT or path.stem != data.get("id"):
-            raise EngineError(f"{path.name}: kein {RULE_FORMAT} oder Dateiname ≠ id")
+        problem = format_problem(data)
+        if problem:
+            raise EngineError(f"{path.name}: {problem}")
+        if path.stem != data.get("id"):
+            raise EngineError(f"{path.name}: Dateiname ≠ id {data.get('id')!r}")
         rules.append(data)
     return rules
 

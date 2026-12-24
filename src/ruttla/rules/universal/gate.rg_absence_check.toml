@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "gate.rg_absence_check"
 title = "Shell-Gate prüft mit rg auf Abwesenheit"
 platform = "universal"

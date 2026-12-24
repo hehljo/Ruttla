@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "godot.fixed_wait_instead_of_state"
 title = "Feste Wartezeit statt Warten auf einen Zustand"
 platform = "godot"

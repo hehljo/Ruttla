@@ -1,4 +1,4 @@
-format = "ruttla-rule/0"
+format = "ruttla-rule/1"
 id = "brand.manual_derivation_comment"
 title = "Kommentar kündigt eine von Hand nachgebaute Ableitung an"
 platform = "universal"

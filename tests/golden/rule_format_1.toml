@@ -1,0 +1,68 @@
+# Benutzt jeden Schlüssel von ruttla-rule/1 (ADR-0012, tests/test_rule_format_contract.py).
+format = "ruttla-rule/1"
+id = "demo.every_key"
+title = "Jeder Schlüssel des Regelformats"
+platform = "universal"
+severity = "warning"
+guideline = "DEMO §1"
+rationale = "Friert das Format ein."
+references = ["https://example.org/api"]
+tags = ["demo"]
+safe_by_default = true
+introduced_in = "1.0.0"
+lifecycle = "stable"
+
+[scope]
+extensions = [".py"]
+file_names = ["app.py", "cli.py"]
+unit_label = "Demo-Dateien"
+no_files_reason = "Keine Demo-Datei."
+skip_comments = false
+include_rule_files = true
+require_text = "wait"
+
+[match]
+pattern = 'wait\((\w+)\)'
+per_line = true
+message = "Wartet {1:4} {{fest}}."
+fix = "`ready()` abfragen."
+guideline = "DEMO §2"
+
+[[match.exclude]]
+group = 1
+pattern = '^ready$'
+
+[[match.exclude]]
+on = "line"
+pattern = 'erlaubt'
+
+[[match.exclude]]
+on = "path"
+pattern = '^cli\.py$'
+
+[[fixtures]]
+name = "rot, je Zeile ein Befund, auch im Kommentar"
+expect = "fail"
+expect_finding_contains = "Wartet lon…"
+expect_findings = 2
+files = { "app.py" = "wait(longer) wait(b)\n# wait(c)\n" }
+
+[[fixtures]]
+name = "grün: Gruppe ausgeschlossen"
+expect = "pass"
+files = { "app.py" = "wait(ready)\n" }
+
+[[fixtures]]
+name = "grün: Zeile ausgeschlossen"
+expect = "pass"
+files = { "app.py" = "wait(a)  # erlaubt\n" }
+
+[[fixtures]]
+name = "grün: Pfad ausgeschlossen"
+expect = "pass"
+files = { "cli.py" = "wait(a)\n" }
+
+[[fixtures]]
+name = "nicht gemessen: Dateiname und Pflichttext"
+expect = "unmeasured"
+files = { "other.py" = "wait(a)\n", "app.py" = "x = 1\n" }
