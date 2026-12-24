@@ -1,5 +1,45 @@
 # Changelog
 
+## Fewer false positives in eight noisy rules (2026-12-24)
+
+Measured by sampling findings across about 110 local repositories.
+
+- `brand.hardcoded_in_display`: a multi-word project name is matched as a phrase, not word by
+  word; nested packages no longer add brands when the root package has a name; Python
+  docstrings, module imports, docs, archives and tests are not display text.
+- `i18n.catalog_key_parity`: Apple catalogs are compared per folder, so two apps in one
+  repository no longer miss each other's keys. A concatenated prefix is not a key.
+- `i18n.orphan_catalog_keys`: keys built by format string, concatenation or template count as
+  used within their namespace; plural suffixes belong to their base key.
+- `i18n.literal_in_markup`: keys from `.xcstrings` catalogs are recognised (projects with only
+  such a catalog are now measured); docs, archives and tests are skipped.
+- `i18n.string_concatenation`: tests, `scripts/`, `tools/`, SQL fragments and authorization
+  headers are not display text.
+- `web.emoji_in_display_text`: docs, archives, tests and scripts are skipped.
+- `apple.print_in_production`: command-line programs may write to stdout.
+- `docs.trailing_whitespace`: exactly two spaces after text are a Markdown hard line break.
+
+The frozen fixture projection was updated for two reviewed effects: `.xcstrings`-only fixtures are
+now measured by `i18n.literal_in_markup`, and the package name `shop` is no longer a brand.
+
+The pre-commit hook now also checks the generated counts and admits changed declarative rules
+only through `ruttla rule test`.
+
+## AI generation safeguards in store apps (2026-12-22)
+
+- Added advisory `store.ai_generation_safeguards_missing`: a mobile app project
+  calls an image generation API without its own moderation call or without a
+  reporting path (App Review Guidelines 1.2). Observed as a real rejection.
+  Filter coverage and effectiveness remain unmeasured.
+
+## Synchronous reads of Main-Actor properties (2026-12-02)
+
+- Added advisory `apple.mainactor_static_getter_from_enum` for direct static
+  String reads from computed getters in plain enums. The rule accounts for
+  explicit isolation, nonisolated static members, local type shadows, and
+  recognized MainActor defaults. Native Swift compilation verifies broader
+  actor isolation.
+
 ## Web PWA/Asset checks & module split (2026-11-20)
 
 - Added advisory `web.pwa_workbox_api_bypass`: flags `VitePWA` `workbox` configurations missing both `/api/` navigation exclusion (`navigateFallbackDenylist` / `navigateFallback: null`) and `NetworkOnly` runtime caching when frontend code calls `/api/`.

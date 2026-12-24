@@ -19,7 +19,8 @@ _PROJECT = '[internationalization]\nlocale/translations=PackedStringArray("res:/
 _CATALOG = 'keys,de,en\nUI_PLAY,Spielen,Play\nTALENT_HP_DESC,Leben,Health\n'
 _REFERENCE = re.compile(
     r'(?:\btr\(\s*|"(?:title|desc|name|unlock)_key"\s*:\s*|^[ \t]*text\s*=\s*)'
-    r'"([A-Z][A-Z0-9_]*_[A-Z0-9_]+)"', re.M)
+    # Ein verkettetes oder formatiertes Literal ist nur das Präfix eines Schlüssels.
+    r'"([A-Z][A-Z0-9_]*_[A-Z0-9_]+)"(?!\s*[+%])', re.M)
 
 
 REFERENCE_SELF_TESTS = [
@@ -47,6 +48,9 @@ REFERENCE_SELF_TESTS = [
     SelfTestCase(name='Dynamischer Schlüssel ungemessen', files={
         'project.godot': _PROJECT, 'localization/ui.csv': _CATALOG,
         'menu.gd': 'var t = tr(definition.desc_key)\n'}, expect=Status.PASS),
+    SelfTestCase(name='Präfix eines verketteten Schlüssels ist kein Schlüssel', files={
+        'project.godot': _PROJECT, 'localization/ui.csv': _CATALOG,
+        'menu.gd': 'var t = tr("UI_PAGE_" + page.to_upper())\nvar u = tr("UI_PLAY")\n'}, expect=Status.PASS),
     SelfTestCase(name='Defekter CSV-Katalog ungemessen', files={
         'project.godot': _PROJECT, 'localization/ui.csv': 'keys,de,en\nUI_PLAY,Spielen\n',
         'menu.gd': 'var t = tr("UI_PLAY")\n'}, expect=Status.UNMEASURED),

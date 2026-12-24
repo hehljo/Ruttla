@@ -125,3 +125,48 @@ tokenfrei erledigt.
 | 7.3 | `perf_probe.gd`-Watchdog (`30.0 s`) riss unter `sabotage_draw_calls` (`+100 Panel`, Mesa `llvmpipe` ~110 ms/Frame) als `EXIT=2` (`PERF_UNMEASURED`) ab statt `EXIT=1` (`PERF_FAIL`) | Watchdog mit `>= 1,8x–2x` Sicherheitsabstand zur Software-Renderer-Sabotagezeit unter Last eichen (`48.0 s` / Wrapper `75 s`) und `PERF_UNMEASURED` gegen `PERF_FAIL` ablehnen | kein statisches Ruttla-Gate (Sekundenschranke wäre willkürlich) |
 | 7.4 | Mehrere `Panel`/StyleBox-Knoten je Zelle sprengten das GL-Compatibility-Budget (`<= 40` Draws) und bremsten `llvmpipe`; geschichtete Custom-`_draw()`-Controls halten L250 bei `avg_draws=31.0 max_draws=31` | Schienen/Schatten über `_draw()` in einem Canvas-Control bündeln und Zellknoten poolen | kein statisches Ruttla-Gate (Laufzeit-Draw-Calls in `perf_probe.gd`) |
 | 7.5 | Paralleles `store_capture.py` + `check_content_gates.py` erzeugte `OSError: image file is truncated`; `python3 -m unittest test_mutations` ohne `PYTHONPATH=tools` scheiterte an Geschwister-Imports | Bild-/Artefaktschreiber schreiben über Temp-Datei + `os.replace()` und laufen seriell vor lesenden Gates; Tool-Tests verankern `sys.path` | kein statisches Ruttla-Gate (würde reguläre Einzelaufrufe falsch melden) |
+
+## 8 · MultiMesh im Render-Takt (2026-12-12)
+
+Godot 4.7.1 meldete MultiMesh-Interpolation außerhalb des Physiktakts. Die
+Aufrufpfade führten zur Startpose und zum Schunkeln der Gäste sowie zu den
+Dolden auf dem Hopfenband. Beide Animationen schreiben Instanz-Transforms pro
+Bild. Die betroffenen Mesh-Knoten setzen `physics_interpolation_mode` auf `OFF`.
+Der globale Physiktakt der Spielfigur bleibt interpoliert.
+
+`ruttla-godot` prüft mit `RuttlaMultiMeshProbe.render_tick_configuration`
+die wirksame Konfiguration der übergebenen Knoten einschließlich Vererbung.
+Der Spieltest weist sichtbare Bewegung und einen sauberen Renderer-Log nach.
+Ruttla nutzt `quality.contract_runtime_evidence` für Aktualität und Vollständigkeit
+der deklarierten Läufe. Der statische Scanner kann aus einem Setter allein weder
+die tatsächliche Aufrufphase noch die wirksame Szenenbaum-Konfiguration ableiten.
+Der aktuelle Quellnachweis bestand. Eine isolierte Änderung am Bandskript machte
+denselben Nachweis ungültig. `gate.reads_from_gitignored_artifact` meldete den
+optionalen `.godot/imported`-Cache als Hinweis. Der Prüflauf importiert in der
+Kopie vor dem Export. Die Meldung allein belegt hier keine Pflichtabhängigkeit
+vom vorhandenen Cache.
+
+## 9 · Projektion von Weltmarkern und Stationsanzeigen (2026-12-20)
+
+In einer Godot-Tycoon-Szene schrumpfte der Bodenmarker im weiten Zoom mit der
+Figur. Das Ausweichen einer Stationsanzeige bei Platzmangel legte einen
+Kesselbestand über das Dach. Dieselbe Kameraposition, derselbe Ausbau und
+fest besetzte Plätze machten beide Effekte in der Engine vergleichbar.
+
+`RuttlaBoundsProbe.projected_horizontal_span` in ruttla-godot misst die
+horizontal projizierte Distanz zweier Weltpunkte. Ein unverändert großer
+Weltmarker bei doppelter Kameraentfernung fällt unter die Bildbreite der
+Referenz. Die Probe meldet fehlende Kameradaten oder Punkte außerhalb des
+Sichtkegels als UNMEASURED. Die Priorität und das Ausweichen von Anzeigen
+prüft der konkrete Spieltest. `quality.contract_runtime_evidence` bindet dessen
+deklarierte Läufe an die Quellen. Kontrast, Verdeckung und Bildwirkung
+werden an den gerenderten Bildern und am Zielgerät beurteilt.
+
+## Laute Regeln an der Stichprobe messen (2026-12-24)
+
+Acht Regeln stellten 65 % aller offenen Befunde. Eine Stichprobe über rund 110 lokale Repositories
+zeigte überwiegend dieselben Ursachen: Wörter statt Namen gesucht, Dateien außerhalb der
+Oberfläche mitgeprüft, zusammengesetzte Schlüssel nicht erkannt, gleichnamige Kataloge zweier
+Apps verglichen. Nach dem Schärfen dieselben Repositories erneut scannen und auch die
+WEGGEFALLENEN Befunde stichprobenartig lesen: der erste Entwurf der Markenregel verlor
+„A & B" für den Paketnamen „a-and-b" und die Kurzform langer Namen.

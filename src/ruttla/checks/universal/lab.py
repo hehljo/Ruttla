@@ -58,6 +58,23 @@ from ruttla.core import (
             files={"src/lab.ts": "export const labMode = () => import.meta.env.VITE_ENABLE_LAB !== 'false';\n"},
             expect=Status.FAIL,
         ),
+        # Belegt am 04.12.2026 (Node-Build-Skript): 'sandboxArgs' baut
+        # bwrap-Argumente und ist kein Flag. Gesund: Hilfsfunktion mit 'sandbox' im Namen neben
+        # einer Flag-Konstante. Defekt: dasselbe Wort als Flag-Funktion bleibt rot.
+        SelfTestCase(
+            name="Hilfsfunktion sandboxArgs neben Labor-Konstante",
+            files={
+                "src/lab.mjs": "export const isSandboxMode = process.env.SANDBOX_MODE !== 'false';\n",
+                "src/build.mjs": "export function sandboxArgs({ work }) { return ['--bind', work]; }\n"
+                                 "const sandboxRoot = (dir) => dir;\n",
+            },
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Sandbox-Flag als Funktion",
+            files={"src/lab.mjs": "export function isSandboxMode() { return process.env.SANDBOX_MODE !== 'false'; }\n"},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_lab_flag(ctx: Context) -> CheckResult:
@@ -69,13 +86,16 @@ def check_lab_flag(ctx: Context) -> CheckResult:
     # 'lab' muss an einer Wortgrenze oder camelCase-Grenze enden. Belegt an
     # einer realen Web-App: 'buildCheckerLabel' und 'mirrorLabel' wurden als
     # Labor-Flags gemeldet.
+    # Nach dem Wort folgt ein Flag-Suffix oder das Namensende, keine beliebige camelCase-Fortsetzung:
+    # belegt am 04.12.2026 (Node-Build-Skript) meldete die alte Grenze `(?=[A-Z_])` die Hilfsfunktion
+    # 'sandboxArgs' (bwrap-Argumente) als Labor-Flag.
     # Groß-/Kleinschreibung nur für die Wörter selbst: die camelCase-Grenze `[A-Z]` muss
     # case-sensitiv bleiben, sonst gilt 'label' als 'lab' + Grenze. Python-Check statt TOML,
     # weil die Grenze ein Lookahead ist (die Rust-regex-Crate kennt keine Lookarounds).
     name_pat = re.compile(
         r"(?:^|_|\b)(?i:is|enable|use|with)?_?"
         r"(?i:lab|labor|playground|sandbox|experimental)"
-        r"(?:_?(?i:enabled|mode|flag|only)|(?=[A-Z_]|$))",
+        r"(?:_?(?i:enabled|mode|flag|only)|$)",
     )
     fn_decl = re.compile(
         r"^\s*(export\s+)?(async\s+)?function\s+(\w*(?:[Ll]ab|[Ll]abor|[Pp]layground|[Ss]andbox)\w*)\s*\(",

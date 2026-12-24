@@ -10,6 +10,7 @@ apple.force_unwrap_or_try
 apple.gitignore_xcode_user_data
 apple.hardcoded_font_size
 apple.mainactor_missing_on_observable
+apple.mainactor_static_getter_from_enum
 apple.navigationdestination_not_at_root
 apple.observable_state_mutated_off_main
 apple.package_resolved_not_committed
@@ -76,6 +77,7 @@ dotnet.wpf_window_max_size_work_area
 gate.container_leaks_anonymous_volume
 gate.pipe_swallows_exit_status
 gate.reads_from_gitignored_artifact
+gate.rg_absence_check
 gate.runner_accepts_zero_tests
 gate.unmeasured_without_cause
 godot.add_child_before_configure
@@ -97,13 +99,16 @@ godot.mobile_button_touch_target_too_small
 godot.mobile_orientation_mismatch
 godot.mobile_renderer_forward_plus
 godot.multiplayer_peer_null
+godot.navpoly_cell_size_mismatch
 godot.number_in_catalog_text
 godot.physics_movement_in_process
 godot.physics_query_before_first_step
 godot.private_call_on_other_object
 godot.root_directory_pollution
 godot.rpc_sender_identity
+godot.save_dictionary_missing_reset
 godot.save_per_booking
+godot.scaled_collision_shape
 godot.scroll_without_drag_probe
 godot.skeleton_modifier_scale_compounding
 godot.test_helper_assert_then_success
@@ -162,6 +167,7 @@ sql.migration_name_not_cli
 sql.migration_transaction_control
 sql.plpgsql_outside_block
 sql.trigger_skip_if_row_exists
+store.ai_generation_safeguards_missing
 store.apple_trademark_in_description
 store.apple_trademark_in_metadata
 store.review_demo_access_missing

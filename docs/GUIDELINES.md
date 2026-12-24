@@ -338,6 +338,12 @@ PowerShell 7 (`ProcessStartInfo.ArgumentList`, `ForEach-Object -Parallel`)
 declare `#Requires -Version 7` or check the major version, so Windows
 PowerShell 5.1 fails with a clear message instead of a cryptic one.
 
+A gate that searches a log for errors must not depend on a tool the runner
+may lack. `rg` is present in many agent shells but not in a plain login
+shell; there `if rg -q ERROR log; then fail` exits 127, reads as "no match"
+and passes every log. Absence checks use POSIX `grep -E`, or check
+`command -v` first and stop as not measured.
+
 <a id="internal-notes-stay-local"></a>
 ### Internal notes stay local
 
@@ -380,6 +386,14 @@ notes that decline a demo account, or describe a sign-in with credentials
 without one, are a warning: App Review only accepts this when the reviewer
 can provide the counterpart (e.g. any SMB server), not for proprietary
 backends. Whether Apple can reach the backend is not measurable from text.
+
+Guideline 1.2 explicitly covers AI content creation apps, even when nothing is
+public. `store.ai_generation_safeguards_missing` warns when a mobile app
+project calls an image generation API but contains no moderation call or no
+reporting path. It is a warning because one app was approved with reporting
+only. It does not measure whether the filter covers every generation path or
+works; that needs a run with prohibited input. Developer tooling
+(`scripts/`, `tools/`, tests) is excluded.
 References: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/),
 [Guidelines for using Apple trademarks](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html).
 
@@ -534,6 +548,13 @@ Healthy legacy/derived receipts and isolated addition/deletion controls live
 in `tests/test_project_contracts.py`; the existing
 `quality.contract_runtime_evidence` check enforces freshness without launching
 target code. See [the input contract](CONTRACTS.md#project-runtime-proof-inputs-ruttla-contractsjson-version-1).
+
+For render-tick writes to Godot MultiMeshes, retain global physics interpolation
+and check the effective setting of each affected mesh in the live scene. Record
+positive motion of visible instances and reject the engine's out-of-physics
+interpolation warning in the rendered run. A static setter match cannot establish
+the call phase, resource owner or effective inherited node mode. Use the runtime
+proof contract to bind the rendered cases to current code and assets.
 
 <a id="raspberry-pi-field-device-guidelines"></a>
 ### Raspberry Pi / field device guidelines

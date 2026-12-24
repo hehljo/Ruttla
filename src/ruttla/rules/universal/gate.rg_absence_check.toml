@@ -1,0 +1,114 @@
+format = "ruttla-rule/0"
+id = "gate.rg_absence_check"
+title = "Shell-Gate prüft mit rg auf Abwesenheit"
+platform = "universal"
+severity = "warning"
+guideline = "GUIDELINES.md § CI and script runtimes — Werkzeug fehlt außerhalb der Agenten-Shell"
+rationale = """
+`rg` (ripgrep) ist keine Grundausstattung. Fehlt es, endet der Aufruf mit
+Exit 127, und `if rg -q FEHLER log; then fail` / `rg -q FEHLER … && fail`
+liest das als „nichts gefunden“: die Log-Prüfung winkt still durch.
+Anwesenheitsprüfungen (`if ! rg …`, `rg … || fail`) scheitern dagegen laut
+und werden nicht gemeldet.
+
+Belegt am 19.12.2026 (1MillionBeer, `tools/run_all_gates.sh`): die Suche
+nach `WARNING:`/`ERROR:` im Godot-Log lief mit `rg`. In der Agenten-Shell
+war `rg` vorhanden, in einer normalen Login-Shell nicht — dort hätte jedes
+Log bestanden. Ersetzt durch `grep -E` (POSIX, überall vorhanden), oder
+vorher `command -v rg` prüfen und sonst als *nicht gemessen* abbrechen."""
+tags = ["gate", "shell", "umgebung"]
+
+[scope]
+extensions = [".sh", ".bash"]
+unit_label = "Shell-Skripte"
+
+[match]
+per_line = true
+pattern = '(\b(if|while)\s+|[;&|(]\s*|^\s*)rg\b[^\n|]*?(\s-[A-Za-z]*q[A-Za-z]*\b|\s--quiet\b|>\s*/dev/null)'
+message = "`rg` als Abwesenheitsprüfung — fehlt rg, ist Exit 127 nicht von „kein Treffer“ zu unterscheiden."
+fix = "grep -E verwenden oder vorher command -v rg prüfen und ohne rg als nicht gemessen abbrechen."
+
+[[match.exclude]]
+on = "line"
+pattern = 'command -v rg'
+
+[[match.exclude]]
+on = "line"
+# rg … || fail: fehlt rg, schlägt die Prüfung laut fehl (Exit 127 → fail).
+pattern = '\|\|'
+
+[[fixtures]]
+name = "if rg -q auf ein Log"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"tools/run_all_gates.sh" = """
+if rg -q 'WARNING:|ERROR:' "$log"; then echo failed; exit 1; fi
+"""
+
+[[fixtures]]
+name = "Umleitung, Kette mit && und Pipe in rg"
+expect = "fail"
+expect_findings = 3
+[fixtures.files]
+"check.sh" = """
+if rg 'SCRIPT ERROR' "$log" > /dev/null; then exit 1; fi
+rg --quiet 'SCRIPT ERROR' "$log" && exit 1
+godot --headless 2>&1 | rg -q 'ERROR' && exit 1
+"""
+
+[[fixtures]]
+name = "Anwesenheitsprüfungen scheitern laut und bleiben unauffällig"
+expect = "pass"
+[fixtures.files]
+"check.sh" = """
+if ! rg -q '^test result: ok' "$out/tests.log"; then exit 1; fi
+rg --quiet "$pattern" "$path" || fail "missing $pattern"
+"""
+
+[[fixtures]]
+name = "grep -E und reine Suche mit Ausgabe sind unauffällig"
+expect = "pass"
+[fixtures.files]
+"tools/run_all_gates.sh" = """
+if grep -E -q 'WARNING:|ERROR:' "$log"; then exit 1; fi
+rg -n 'TODO' src/ | head
+"""
+
+[[fixtures]]
+name = "Vorhandenheit auf derselben Zeile geprüft"
+expect = "pass"
+[fixtures.files]
+"check.sh" = """
+command -v rg >/dev/null && if rg -q 'ERROR' "$log"; then exit 1; fi
+"""
+
+[[fixtures]]
+name = "Kommentar zählt nicht"
+expect = "pass"
+[fixtures.files]
+"check.sh" = """
+# früher: if rg -q 'ERROR' "$log"; then exit 1; fi
+grep -q 'ERROR' "$log" && exit 1
+"""
+
+[[fixtures]]
+name = "Zeilengrenze: Treffer in der ersten Zeile ohne Zeilenende"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"a.sh" = "if rg -q ERROR log; then exit 1; fi"
+
+[[fixtures]]
+name = "Zeilengrenze: CRLF-Zeilen, Treffer in der letzten Zeile"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"b.sh" = "set -u\r\necho start\r\nif rg -q ERROR log; then exit 1; fi\r\n"
+
+[[fixtures]]
+name = "Zeilengrenze: zwei Muster auf einer Zeile ergeben einen Befund"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"c.sh" = "rg -q A log && rg -q B log && exit 1\n"

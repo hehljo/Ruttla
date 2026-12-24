@@ -227,6 +227,12 @@ def check_project_settings(ctx: Context) -> CheckResult:
             expect=Status.PASS,
         ),
         SelfTestCase(
+            name="Kamera mit Text nur in xcconfig",
+            files={"App/Cam.swift": "import AVFoundation\nlet d = AVCaptureDevice.default(for: .video)\n",
+                   "config/Brand.xcconfig": "INFOPLIST_KEY_NSCameraUsageDescription = Scan\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
             name="negativ: Bildquelle .camera ohne Text",
             files={"App/Pick.swift": "import UIKit\nlet t: UIImagePickerController.SourceType = .camera\n"},
             expect=Status.FAIL,
@@ -273,6 +279,9 @@ def check_privacy_strings(ctx: Context) -> CheckResult:
             pass
     pbx = _pbx_text(ctx)
     pbx_content = pbx[0] if pbx else ""
+    # Build-Settings aus .xcconfig-Dateien zählen wie solche im pbxproj
+    # (Lichtla, 2026-12-09: Schlüssel standen nur in Brand.generated.xcconfig).
+    pbx_content += "\n".join(sf.text for sf in ctx.all_files() if sf.rel.endswith(".xcconfig"))
 
     findings: list[Finding] = []
     for key, (pat, label) in needs.items():

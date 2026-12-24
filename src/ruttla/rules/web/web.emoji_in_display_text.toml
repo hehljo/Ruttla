@@ -39,6 +39,19 @@ fix = "Durch ein SVG-Icon ersetzen oder weglassen. Der Textvariantenselektor U+F
 on = "line"
 pattern = '''\b(console|logger|log)\.\w+\('''
 
+# Dokumentation, Archiv, Tests und Werkzeugskripte zeigen keinem Nutzer Text.
+[[match.exclude]]
+on = "path"
+pattern = '''(^|/)(docs?|archiv|archive|tests?|__tests__|scripts)/|\.(test|spec)\.\w+$|(^|/)\.ruttla[^/]*$'''
+
+[[fixtures]]
+name = "Doku, Test und Vertragsdatei"
+expect = "pass"
+[fixtures.files]
+"docs/review.html" = "<td>⚠ offen</td>\n"
+"src/report.test.ts" = "expect(x).toBe('✅ ok');\n"
+".ruttla-contracts.json" = "{\"a\": \"Person ↔ Ressource\"}\n"
+
 [[fixtures]]
 name = "Pfeil nach externem Link (Warteheld-Footer)"
 expect = "fail"

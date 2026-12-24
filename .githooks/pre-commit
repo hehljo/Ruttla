@@ -1,11 +1,34 @@
 #!/usr/bin/env bash
-# Kein Commit, solange die eigene Sabotage-Gegenprobe nicht grün ist.
+# Kein Commit, solange Gegenprobe, Zählwerte oder eine geänderte Regel rot sind.
 # Aktivieren:  git config core.hooksPath .githooks
-out=$(python3 "$(git rev-parse --show-toplevel)/master_gate.py" --self-test --no-color 2>&1)
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+# gen_counts misst über `--self-test`; ein roter Selbsttest endet dort mit Exit 2.
+out=$(python3 scripts/gen_counts.py --check 2>&1)
 status=$?
 if [ "$status" -ne 0 ]; then
-  echo "Sabotage-Gegenprobe rot — Commit abgebrochen." >&2
-  echo "$out" | grep -E '✗|DURCHGEFALLEN|NICHT GEMESSEN' >&2
+  echo "$out" >&2
+  if [ "$status" -ne 1 ]; then
+    python3 master_gate.py --self-test --no-color 2>&1 \
+      | grep -E '✗|DURCHGEFALLEN|NICHT GEMESSEN' >&2
+  fi
+  echo "Zählwerte oder Sabotage-Gegenprobe nicht grün — Commit abgebrochen." >&2
   exit 1
+fi
+
+# Zulassung nur für die deklarativen Regeln dieses Commits.
+rules=()
+while IFS= read -r -d '' file; do
+  rules+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- 'src/ruttla/rules/*.toml')
+if [ "${#rules[@]}" -gt 0 ]; then
+  out=$(python3 -m ruttla rule test "${rules[@]}" 2>&1)
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "$out" >&2
+    echo "Regel nicht zugelassen (Exit $status) — Commit abgebrochen." >&2
+    exit 1
+  fi
 fi
 exit 0

@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import ast
 import io
+import json
 import re
 
 from ruttla.core import (
@@ -26,20 +27,30 @@ from ruttla.core import (
     unmeasured,
 )
 
-from ._common import MARKUP_EXTS, SOURCE_EXTS
+from ._common import MARKUP_EXTS, NON_PRODUCT_PATH, SOURCE_EXTS
+from ruttla.guard import is_test_file
 from ruttla.checks.godot._translation_references import (
     REFERENCE_SELF_TESTS, csv_translation_references,
 )
 
 
 _CATALOG_PATH = re.compile(
-    r"(^|/)(locales?|i18n|lang|translations?|strings)(/|\.|$)", re.IGNORECASE)
+    r"(^|/)(locales?|locali[sz]ations?|i18n|lang|translations?|strings)(/|\.|$)", re.IGNORECASE)
 # Apple-Stringskatalog: "schluessel" = "Wert"; — je Sprache in <lang>.lproj/.
 _APPLE_STRINGS_KEY = re.compile(r'^[ \t]*"((?:[^"\\\n]|\\.)+)"\s*=\s*"', re.MULTILINE)
 
 
 def _is_apple_catalog(sf) -> bool:
     return sf.ext == ".strings" and ".lproj/" in sf.rel
+
+
+def _xcstrings_keys(sf) -> set[str]:
+    """Schlüssel eines Xcode-String-Catalogs; ein beschädigter liefert keine."""
+    try:
+        strings = json.loads(sf.text).get("strings")
+    except (ValueError, AttributeError):
+        return set()
+    return set(strings) if isinstance(strings, dict) else set()
 
 
 def _catalog_files(ctx: Context) -> list:
@@ -54,6 +65,33 @@ def _catalog_files(ctx: Context) -> list:
 def _apple_keys(sf) -> list[tuple[str, int]]:
     return [(m.group(1), sf.line_of(m.start()))
             for m in _APPLE_STRINGS_KEY.finditer(sf.text)]
+
+
+# JSON-Katalog je Sprache: i18n/de.json, locales/pt-BR.json, public/locales/en/common.json
+_JSON_LOCALE = re.compile(
+    r"(?:^|/)(?P<root>(?:[^/]+/)*(?:i18n|locales?|lang|languages|translations?))/"
+    r"(?P<locale>[a-z]{2}(?:[-_][A-Z]{2})?)(?P<rest>/[^/]+)?\.json$")
+
+
+def _json_locale_keys(sf):
+    """(Kataloggruppe, Sprache, Schlüssel) oder None; Schlüssel None = kein lesbares Textobjekt."""
+    match = _JSON_LOCALE.search(sf.rel)
+    if not match:
+        return None
+    group = f"{match['root']}/*{match['rest'] or ''}.json"
+
+    def flat(value, prefix=""):
+        for key, child in value.items():
+            if isinstance(child, dict):
+                yield from flat(child, f"{prefix}{key}.")
+            else:
+                yield prefix + key
+
+    try:
+        data = json.loads(sf.text)
+    except ValueError:
+        return group, match["locale"], None
+    return group, match["locale"], dict.fromkeys(flat(data), 1) if isinstance(data, dict) else None
 
 
 def _godot_csv_locales(sf):
@@ -199,6 +237,19 @@ def _template_key_patterns(text: str) -> list[re.Pattern]:
     return patterns
 
 
+def _full_key_patterns(text: str) -> list[re.Pattern]:
+    """Zusammengesetzte Schlüssel, verglichen mit dem VOLLEN Katalogschlüssel.
+
+    `"action.%s" % x`, `"PAGE_" + x`, `f"page.{x}"` und `idle.state.${x}`. Das feste
+    Präfix muss auf '.' oder '_' enden und davor mindestens drei Zeichen tragen: am vollen
+    Schlüssel verglichen spricht es nur seinen eigenen Namensraum frei.
+    """
+    prefix = r"([A-Za-z]\w{2,}(?:\.\w+)*[._]|[A-Za-z]\w+(?:\.\w+)*[._])"
+    found = set(re.findall(rf"[\"'`]{prefix}(?:%[sd]|\$\{{|\{{)", text))
+    found |= set(re.findall(rf"[\"']{prefix}[\"']\s*[+&]", text))
+    return [re.compile(rf"^{re.escape(p)}[\w.]+$") for p in sorted(found) if len(p) > 3]
+
+
 @register(
     "i18n.orphan_catalog_keys",
     "Katalogschlüssel, die niemand aufruft (Karteileichen)",
@@ -232,6 +283,45 @@ def _template_key_patterns(text: str) -> list[re.Pattern]:
                    "src/app.js": 'const a = t(`app.sort${v}`);\n'},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="Godot CSV Katalog mit Karteileiche",
+            files={"localization/ui.csv": "keys,de,en\nUI_PLAY,Los,Play\nUI_OLD,Alt,Old\n",
+                   "menu.gd": 'btn.text = tr("UI_PLAY")\n'},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Godot CSV alle Schlüssel benutzt",
+            files={"localization/ui.csv": "keys,de,en\nUI_PLAY,Los,Play\nUI_LVL,Wald,Forest\n",
+                   "menu.gd": 'btn.text = tr("UI_PLAY")\n',
+                   "level.tres": 'title_key = "UI_LVL"\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="zusammengesetzter Schluessel: Format, Verkettung, Template mit Namensraum",
+            files={"src/locales/de.json": '{"action.aim": "Zielen", "PAGE_HOME": "Start", "idle.state.soft": "Ruhig"}',
+                   "src/a.gd": 'label.text = tr("action.%s" % action)\nvar t = tr("PAGE_" + page)\n',
+                   "src/b.ts": 'const c = t(`idle.state.${state}`);\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Pluralformen eines benutzten Schluessels",
+            files={"src/locales/de.json": '{"daysAgo_one": "vor einem Tag", "daysAgo_other": "vor Tagen"}',
+                   "src/a.ts": 'const a = t("daysAgo", { count });\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Pluralform ohne Aufruf bleibt Karteileiche",
+            files={"src/locales/de.json": '{"daysAgo_one": "vor einem Tag"}',
+                   "src/a.ts": 'const a = t("hoursAgo", { count });\n'},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="fremder Namensraum spricht keine Karteileiche frei",
+            files={"src/locales/de.json": '{"action.aim": "Zielen", "reaction.old": "Alt"}',
+                   "src/a.gd": 'label.text = tr("action.%s" % action)\n'},
+            expect=Status.FAIL,
+            expect_finding_contains="reaction.old",
+        ),
     ],
 )
 def check_orphan_keys(ctx: Context) -> CheckResult:
@@ -246,13 +336,19 @@ def check_orphan_keys(ctx: Context) -> CheckResult:
     catalogs = _catalog_files(ctx)
     if not catalogs:
         return unmeasured("i18n.orphan_catalog_keys", title,
-                          "Kein Textkatalog gefunden (locales/, i18n/, strings.*).")
+                          "Kein Textkatalog gefunden (locales/, localization/, i18n/, strings.*).")
 
     keys: dict[str, tuple[str, int]] = {}
     for sf in catalogs:
         if _is_apple_catalog(sf):
             for key, line in _apple_keys(sf):
                 keys.setdefault(key, (sf.rel, line))
+            continue
+        if sf.ext == ".csv":
+            parsed = _godot_csv_locales(sf)
+            if parsed and not parsed[2]:
+                for key, line in parsed[1].items():
+                    keys.setdefault(key, (sf.rel, line))
             continue
         if sf.ext == ".json":
             # Ein einzeiliges JSON hat alle Schlüssel in EINER Zeile — eine
@@ -273,16 +369,21 @@ def check_orphan_keys(ctx: Context) -> CheckResult:
 
     catalog_paths = {sf.path for sf in catalogs}
     consumers = "\n".join(
-        sf.text for sf in ctx.files(*SOURCE_EXTS, *MARKUP_EXTS)
+        sf.text for sf in ctx.files(*SOURCE_EXTS, *MARKUP_EXTS, ".json", ".cfg", ".tres")
         if sf.path not in catalog_paths
     )
     templates = _template_key_patterns(consumers)
+    full_patterns = _full_key_patterns(consumers)
     findings: list[Finding] = []
     for key, (rel, line) in sorted(keys.items()):
         leaf = key.split(".")[-1]
         if key in consumers or (len(leaf) > 3 and leaf in consumers):
             continue
-        if any(rx.match(leaf) for rx in templates):
+        # Pluralformen ruft die Bibliothek selbst auf: t("daysAgo", {count}) liest daysAgo_other.
+        singular = re.sub(r"_(?:zero|one|two|few|many|other)$", "", key)
+        if singular != key and re.search(rf"[\"'`.]{re.escape(singular)}[\"'`]", consumers):
+            continue
+        if any(rx.match(leaf) for rx in templates) or any(rx.match(key) for rx in full_patterns):
             continue
         findings.append(Finding(
             check_id="i18n.orphan_catalog_keys",
@@ -338,6 +439,25 @@ def check_orphan_keys(ctx: Context) -> CheckResult:
             },
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Text in Dokumentation ist keine Oberflaeche",
+            files={"src/locales/de.json": '{"studio.save": "Speichern"}',
+                   "docs/plan.html": "<p>Galerie, ältestes Bild</p>\n",
+                   "src/App.tsx": 'export const A = () => <b>{t("studio.save")}</b>;\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="SwiftUI-Schluessel aus dem Xcode-String-Catalog",
+            files={"App/Localizable.xcstrings": '{"sourceLanguage": "en", "strings": {"capture.title": {}}}',
+                   "App/A.swift": 'struct A: View { var body: some View { Text("capture.title") } }\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="SwiftUI-Text fehlt im Xcode-String-Catalog",
+            files={"App/Localizable.xcstrings": '{"sourceLanguage": "en", "strings": {"capture.title": {}}}',
+                   "App/A.swift": 'struct A: View { var body: some View { Text("Move closer now") } }\n'},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_literal_text(ctx: Context) -> CheckResult:
@@ -349,7 +469,7 @@ def check_literal_text(ctx: Context) -> CheckResult:
     """
     title = "Sichtbarer Text steht fest im Markup statt im Katalog"
     has_catalog = any(_CATALOG_PATH.search(sf.rel) or _is_apple_catalog(sf)
-                      for sf in ctx.all_files())
+                      or sf.ext == ".xcstrings" for sf in ctx.all_files())
     if not has_catalog:
         return unmeasured(
             "i18n.literal_in_markup", title,
@@ -363,7 +483,8 @@ def check_literal_text(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     units = 0
     for sf in ctx.files(".tsx", ".jsx", ".vue", ".svelte", ".html"):
-        if re.search(r"(^|/)(locales?|i18n|lang|translations?)(/|$)", sf.rel, re.IGNORECASE):
+        if (re.search(r"(^|/)(locales?|locali[sz]ations?|i18n|lang|translations?)(/|$)", sf.rel, re.IGNORECASE)
+                or NON_PRODUCT_PATH.search(sf.rel)):
             continue
         units += 1
         body = strip_comments(sf.text, sf.ext)
@@ -392,6 +513,7 @@ def check_literal_text(ctx: Context) -> CheckResult:
     # genau diesen Schlüssel kennt — sonst zeigt die App das Literal selbst.
     apple_keys = {key for sf in ctx.all_files() if _is_apple_catalog(sf)
                   for key, _ in _apple_keys(sf)}
+    apple_keys.update(*(_xcstrings_keys(sf) for sf in ctx.all_files() if sf.ext == ".xcstrings"))
     swift_ui = re.compile(
         r"(?:\b(?:Text|Button|Label|Toggle|Section|Picker|TextField|SecureField"
         r"|Link|Menu|LabeledContent)|\.(?:navigationTitle|alert|confirmationDialog"
@@ -426,6 +548,11 @@ def check_literal_text(ctx: Context) -> CheckResult:
                 guideline="CLAUDE.md § Grundsatz C",
             ))
     return result_for("i18n.literal_in_markup", title, findings, units)
+
+
+# SQL-Bruchstücke in Großschreibung sind Programmtext.
+_SQL_FRAGMENT = re.compile(
+    r"\s*(?:SELECT|INSERT INTO|UPDATE|DELETE FROM|FROM|WHERE|AND|OR|ORDER BY|GROUP BY|VALUES|SET|(?:LEFT |INNER )?JOIN|LIMIT)\s")
 
 
 @register(
@@ -468,6 +595,14 @@ def check_literal_text(ctx: Context) -> CheckResult:
             files={"src/a.ts": 'const msg = "Es wurden \\"neue\\" " + count;\n'},
             expect=Status.FAIL,
         ),
+        SelfTestCase(name="gesund: Test, Werkzeugskript und SQL", files={
+            "tests/menu.gd": 'check(ok, "menu fits " + context)\n',
+            "tools/release.py": 'problems.append("weicht ab: " + name)\n',
+            "src/api.ts": 'headers["Authorization"] = "Bearer " + token;\n',
+            "src/db.cs": 'sql += " WHERE " + field;\n'}, expect=Status.PASS),
+        SelfTestCase(name="defekt: Text im Produktpfad neben Werkzeugskript", files={
+            "tools/release.py": 'problems.append("weicht ab: " + name)\n',
+            "src/toolbar.py": 'label.text = "Where is " + name\n'}, expect=Status.FAIL),
         SelfTestCase(name="gesund: Godot JavaScript-Datenzuweisung", files={
             "src/probe.gd": 'extends Node\nfunc report(state):\n\tJavaScriptBridge.eval("window.__layout = " + JSON.stringify(state), true)\n'}, expect=Status.PASS),
         SelfTestCase(name="defekt: Bridge-Aufruf verdeckt keinen UI-Text", files={
@@ -475,11 +610,11 @@ def check_literal_text(ctx: Context) -> CheckResult:
         # Belegt 2026-10-13 (Brauhaus build_ios.py): eine Build-Einstellung
         # "CURRENT_PROJECT_VERSION = " + nummer ist Konfigurationssyntax.
         SelfTestCase(name="gesund: Konfigurationsschlüssel als Präfix", files={
-            "tools/b.py": 'line = "CURRENT_PROJECT_VERSION = " + number + ";"\n'}, expect=Status.PASS),
+            "src/b.py": 'line = "CURRENT_PROJECT_VERSION = " + number + ";"\n'}, expect=Status.PASS),
         SelfTestCase(name="defekt: Wort mit Gleichheitszeichen bleibt Anzeigetext", files={
-            "tools/b.py": 'label = "Neue Version = " + number\n'}, expect=Status.FAIL),
+            "src/b.py": 'label = "Neue Version = " + number\n'}, expect=Status.FAIL),
         SelfTestCase(name="defekt: Schlüsselpräfix verdeckt keinen Anzeigetext", files={
-            "tools/b.py": 'line = "BUILD_NUMBER = " + n; label = "Bitte warten " + name\n'}, expect=Status.FAIL),
+            "src/b.py": 'line = "BUILD_NUMBER = " + n; label = "Bitte warten " + name\n'}, expect=Status.FAIL),
         # Belegt 2026-10-13 (Brauhaus wonky_figur.gd): Godot-Entwicklerausgaben.
         SelfTestCase(name="gesund: Godot push_warning ist Entwicklertext", files={
             "src/a.gd": 'func f(basis):\n\tpush_warning("Clip nicht gefunden: " + basis)\n'}, expect=Status.PASS),
@@ -505,6 +640,9 @@ def check_string_concat(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     units = 0
     for sf in ctx.files(*SOURCE_EXTS):
+        # Tests und Werkzeugskripte zeigen keinem Nutzer Text.
+        if is_test_file(sf.rel) or re.search(r"(?:^|/)(?:scripts|tools)/.*\.(?:py|[mc]?js)$", sf.rel):
+            continue
         units += 1
         haystack = strip_comments(sf.text, sf.ext)
         for line_no, m, raw in iter_matches(sf, pat):
@@ -512,6 +650,8 @@ def check_string_concat(ctx: Context) -> CheckResult:
             if not content or not content[-1].isspace() or not letters.search(content):
                 continue
             if not suffix.match(haystack, m.end()):
+                continue
+            if _SQL_FRAGMENT.match(content) or content in ("Basic ", "Bearer "):
                 continue
             prefix = haystack[haystack.rfind("\n", 0, m.start()) + 1:m.start()]
             if sf.ext == ".py" and content.rstrip().endswith(";"):
@@ -532,7 +672,7 @@ def check_string_concat(ctx: Context) -> CheckResult:
                 continue  # snake/SCREAMING_SNAKE-Schlüssel mit '=': Konfigurations-, kein Anzeigetext.
             if sf.ext == ".gd" and re.search(r"\b(?:push_warning|push_error|printerr|prints|printt)\(\s*$", prefix):
                 continue  # Godot-Entwicklerausgabe; geprüft an der Fundstelle, nicht an der Zeile.
-            if re.search(r"(console\.|print\(|log\w*\(|logger|throw |Error\(|assert)", raw, re.I):
+            if re.search(r"(console\.|print\(|log\w*\(|\blog\.\w+\(|logger|throw |Error\(|assert)", raw, re.I):
                 continue  # Entwicklertext, gehört nicht in den Katalog
             findings.append(Finding(
                 check_id="i18n.string_concatenation",
@@ -569,6 +709,33 @@ def check_string_concat(ctx: Context) -> CheckResult:
                 "App/de.lproj/InfoPlist.strings": '"CFBundleDisplayName" = "Acme";\n',
             },
             expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Zwei Apps mit gleichnamigem Apple-Katalog sind getrennt",
+            files={"One/de.lproj/Localizable.strings": '"a" = "A";\n', "One/en.lproj/Localizable.strings": '"a" = "A";\n',
+                   "Two/de.lproj/Localizable.strings": '"b" = "B";\n', "Two/en.lproj/Localizable.strings": '"b" = "B";\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="JSON je Sprache: Schluessel fehlt",
+            files={"web/i18n/de.json": '{"start": "Los", "end": "Fertig"}', "web/i18n/en.json": '{"start": "Go"}'},
+            expect=Status.FAIL,
+            expect_finding_contains="end",
+        ),
+        SelfTestCase(
+            name="JSON je Sprache deckungsgleich, verschachtelt",
+            files={"public/locales/de/ui.json": '{"tab": {"home": "Start"}}', "public/locales/en/ui.json": '{"tab": {"home": "Home"}}'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="JSON nur eine Sprache ist nicht gemessen",
+            files={"web/i18n/de.json": '{"start": "Los"}', "data/de.json": '{"x": 1}'},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="JSON beschaedigt behauptet keine Gleichheit",
+            files={"i18n/de.json": '{"a": "x"}', "i18n/en.json": '{"a": "x"}', "i18n/fr.json": '{"a": '},
+            expect=Status.UNMEASURED,
         ),
         SelfTestCase(
             name="TS literal locale dictionaries with central brand",
@@ -729,7 +896,8 @@ def check_catalog_key_parity(ctx: Context) -> CheckResult:
     Eine Katalogdatei, die nur in EINER Sprache existiert (z. B.
     InfoPlist.strings), hat nichts zum Vergleichen und zählt nicht als
     geprüft — null verglichene Kataloge sind nicht gemessen, nicht bestanden.
-    JSON, verschachtelte oder dynamische TS/JS-Kataloge sind nicht unterstützt;
+    JSON je Sprache (i18n/de.json, locales/en/common.json) auch verschachtelt.
+    Verschachtelte oder dynamische TS/JS-Kataloge sind nicht unterstützt;
     erkannte dynamische Locale-Objekte verhindern ein vollständiges PASS.
     """
     title = "Sprachkataloge sind unvollständig oder Textschlüssel fehlen"
@@ -738,6 +906,15 @@ def check_catalog_key_parity(ctx: Context) -> CheckResult:
     unsupported = []
     expected_keys = {}
     for sf in ctx.all_files():
+        if sf.ext == ".json":
+            if parsed := _json_locale_keys(sf):
+                group, _, keys = parsed
+                if keys is None:
+                    unsupported.append(sf.rel)
+                else:
+                    groups.setdefault(group, {})[sf.rel] = keys
+                    files[sf.rel] = sf.rel
+            continue
         if sf.ext == ".csv":
             parsed = _godot_csv_locales(sf)
             if parsed is not None:
@@ -763,10 +940,11 @@ def check_catalog_key_parity(ctx: Context) -> CheckResult:
             continue
         if not _is_apple_catalog(sf):
             continue
-        m = re.search(r"(?:^|/)([^/]+)\.lproj/(.+)$", sf.rel)
+        m = re.search(r"^(.*/)?[^/]+\.lproj/(.+)$", sf.rel)
         if not m:
             continue
-        name = m.group(2)
+        # Der Ordner über *.lproj gehört zur Identität: zwei Apps im Repo teilen keinen Katalog.
+        name = (m.group(1) or "") + m.group(2)
         groups.setdefault(name, {})[sf.rel] = dict(reversed(_apple_keys(sf)))
         files[sf.rel] = sf.rel
     compared = {name: langs for name, langs in groups.items() if len(langs) >= 2}
@@ -775,8 +953,10 @@ def check_catalog_key_parity(ctx: Context) -> CheckResult:
         return unmeasured(
             "i18n.catalog_key_parity", title,
             "Keine unterstützten Kataloge in mindestens zwei Sprachen gefunden. "
-            "Gemessen werden Apple .lproj/*.strings, Godot-CSV und flache TS/JS-Locale-Konstanten. "
-            "JSON und dynamische Kataloge sind nicht gemessen.")
+            "Gemessen werden Apple .lproj/*.strings, Godot-CSV, JSON je Sprache und flache TS/JS-Locale-Konstanten. "
+            "Dynamische Kataloge sind nicht gemessen."
+            + "".join(f" Nur eine Sprache vorhanden: {next(iter(langs))}." for _, langs in sorted(groups.items())
+                      if next(iter(langs)).endswith(".json")))
     findings: list[Finding] = reference_findings
     units = reference_units
     for name, langs in sorted(compared.items()):

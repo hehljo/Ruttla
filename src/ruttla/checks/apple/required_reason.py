@@ -161,6 +161,17 @@ def _declared(manifests: list[str]) -> set[str]:
                 "<string>NSPrivacyAccessedAPICategoryUserDefaults</string>\n",
             "ios/App/App.xcodeproj/project.pbxproj": "/* PrivacyInfo.xcprivacy in Resources */\n",
         }, Status.PASS),
+        SelfTestCase("App-Manifest liegt in synchronisierter Xcode-Gruppe", {
+            "ios/App/CapApp-SPM/Package.swift":
+                '.package(name: "Prefs", path: "../../../node_modules/prefs")\n',
+            "node_modules/prefs/Sources/Store.swift": "UserDefaults.standard\n",
+            "ios/App/App/PrivacyInfo.xcprivacy":
+                "<string>NSPrivacyAccessedAPICategoryUserDefaults</string>\n",
+            "ios/App/App.xcodeproj/project.pbxproj":
+                "/* Begin PBXFileSystemSynchronizedRootGroup section */\n"
+                "\tAAA /* App */ = {\n\t\tisa = PBXFileSystemSynchronizedRootGroup;\n"
+                "\t\tpath = App;\n\t\tsourceTree = \"<group>\";\n\t};\n",
+        }, Status.PASS),
         SelfTestCase("Paket bringt eigenes Manifest mit", {
             "ios/App/CapApp-SPM/Package.swift":
                 '.package(name: "Prefs", path: "../../../node_modules/prefs")\n',
@@ -265,9 +276,20 @@ def check_required_reason(ctx: Context) -> CheckResult:
             ))
 
     if app_needs and app_manifests:
-        projects = [_read(p) for p in _walk(ctx.root, "project.pbxproj", ctx.root)]
+        pbx_paths = _walk(ctx.root, "project.pbxproj", ctx.root)
+        projects = [_read(p) for p in pbx_paths]
         names = {os.path.basename(p) for p in app_manifests}
-        if projects and not any(n in text for n in names for text in projects):
+        # Xcode 16+: dateisystem-synchronisierte Gruppen nehmen jede Datei im Ordner
+        # ins Target auf, ohne dass der Dateiname im pbxproj steht (Lichtla, 2026-12-09).
+        synced = False
+        for pbx_path, text in zip(pbx_paths, projects):
+            base = os.path.dirname(os.path.dirname(pbx_path))
+            for block in re.findall(r"isa = PBXFileSystemSynchronizedRootGroup;(.*?)\};", text, re.S):
+                m = re.search(r'path = "?([^";\n]+)"?;', block)
+                if m and any(os.path.abspath(mf).startswith(os.path.join(base, m.group(1)) + os.sep)
+                             for mf in app_manifests):
+                    synced = True
+        if projects and not synced and not any(n in text for n in names for text in projects):
             findings.append(Finding(
                 check_id=_ID, severity=Severity.ERROR,
                 message=("Das App-Manifest erklärt die APIs, ist aber nicht im Xcode-Projekt "

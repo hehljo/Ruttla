@@ -84,6 +84,17 @@ def _is_public_supabase_key(token: str) -> bool:
         return False
 
 
+def _parser_delimiter_pair(raw: str, following: str, marker: str) -> bool:
+    """Two standalone byte constants used as envelope delimiters by Python parsers."""
+    def assigns(line: str, value: str) -> bool:
+        return bool(re.fullmatch(
+            r"""\s*[A-Za-z_]\w*\s*=\s*b(["'])""" + re.escape(value) + r"""\1\s*""",
+            line,
+        ))
+
+    return assigns(raw, marker) and assigns(following, marker.replace("BEGIN ", "END ", 1))
+
+
 @register(
     "secrets.hardcoded_credential",
     "Geheimnis oder Schlüssel steht im Quelltext",
@@ -185,6 +196,21 @@ def _is_public_supabase_key(token: str) -> bool:
             files={"src/a.ts": 'const t = process.env.GITHUB_TOKEN;\n'},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Python-Parser mit zwei isolierten Envelope-Markern",
+            files={"parser.py": 'START = b"-----BEGIN ' + 'OPENSSH PRIVATE KEY-----"\n'
+                                'END = b"-----END ' + 'OPENSSH PRIVATE KEY-----"\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Schlüsselblock neben einem gesunden Parser-Markierungspaar",
+            files={"parser.py": 'START = b"-----BEGIN ' + 'OPENSSH PRIVATE KEY-----"\n'
+                                'END = b"-----END ' + 'OPENSSH PRIVATE KEY-----"\n'
+                                'VALUE = b"""-----BEGIN ' + 'OPENSSH PRIVATE KEY-----\n'
+                                'c3ludGhldGlj\n-----END OPENSSH PRIVATE KEY-----"""\n'},
+            expect=Status.FAIL,
+            expect_finding_contains="Privater Schlüssel",
+        ),
     ],
 )
 def check_secrets(ctx: Context) -> CheckResult:
@@ -270,6 +296,9 @@ def check_secrets(ctx: Context) -> CheckResult:
             for pat, label, sev in patterns:
                 m = pat.search(raw)
                 if not m:
+                    continue
+                if (label == "Privater Schlüssel" and sf.ext == ".py" and idx < len(sf.lines)
+                        and _parser_delimiter_pair(raw, sf.lines[idx], m.group(0))):
                     continue
                 # Ein Supabase-anon-Key ist öffentlich (Schutz über RLS) und
                 # gehört in jeden Client. Belegt am 08.10.2026 (Merkma): die

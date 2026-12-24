@@ -8,7 +8,7 @@ stable ID + `introduced_in` / lifecycle.
 |---|---|---|
 | Exit codes | 0 measured & no blocking finding · 1 blocking finding · 2 nothing measured · 3 runner/input/config/plugin error | major |
 | Check IDs | stable, `<namespace>.<rule>`; frozen list `tests/golden/check_ids.txt` | deprecation cycle, major for removal |
-| CLI flags | `--format text|agent|json|sarif`, `--json`, `--sarif`, `--platform`, `--check`, `--config`, `--strict`, `--changed-only`, `--max-findings`, `--list`, `--explain`, `--self-test`, `--version`, `update` | major |
+| CLI flags | `--format text|agent|json|sarif|markdown` (`markdown` only with `--list`), `--json`, `--sarif`, `--platform`, `--check`, `--config`, `--trusted-ref`, `--strict`, `--allow-network`, `--changed-only`, `--max-findings`, `--lifecycle`, `--list`, `--explain`, `--self-test`, `--engine`, `--export-self-tests`, `--verbose`, `--no-color`, `--version`; subcommands `update`, `hub`, `stats`, `badge`, `baseline`, `triage`, `guard`, `rule`. Frozen in `tests/golden/cli_contract.json` | major |
 | Profile | `.ruttla.toml` (alias `.qualitygate.toml`), unknown keys are errors | config_version bump |
 | JSON report | `schemas/report.schema.json`, `schema_version` 1.1; consumers ignore unknown fields; `tool` stays `master_quality_gate` for 1.x, `tool_name` = `ruttla` | schema major |
 | Agent format | tab-separated; new header keys and trailing fields are only appended; every field is one line | schema major |
@@ -46,7 +46,7 @@ cell (tests/test_finding_severity.py).
 ## Coverage diagnostics
 
 `coverage.files_skipped` lists files above `gate.max_file_bytes`;
-`platforms_without_pack` lists detected platforms without rules (e.g. `dotnet`).
+`platforms_without_pack` lists detected platforms without rules (e.g. `unity`).
 Agent format: `SKIPPED` and `NO_PACK` lines.
 
 ## Project runtime proof inputs (`.ruttla-contracts.json`, version 1)

@@ -136,6 +136,174 @@ def _top_level(body: str) -> str:
     return "".join(out)
 
 
+_SWIFT_STRINGS = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"')
+_MAIN_ACTOR_DEFAULT = re.compile(
+    r"SWIFT_DEFAULT_ACTOR_ISOLATION[^;\n]*\bMainActor\b"
+    r"|\.defaultIsolation\s*\(\s*MainActor\s*\.\s*self"
+    r"|(?:-default-isolation|\bdefault\s+@)[ \t]*MainActor\b"
+)
+_ROOT_SWIFT_TYPES = re.compile(r"\b(?:enum|struct|class|actor|protocol|typealias)\s+(\w+)\b")
+_SIMPLE_ATTRIBUTES = r"(?P<attributes>(?:@[A-Za-z_]\w*(?:\([^\n()]*\))?[ \t\n]+)*)"
+_SIMPLE_ENUM = re.compile(
+    rf"^[ \t]*{_SIMPLE_ATTRIBUTES}"
+    r"(?:(?:public|package|internal|fileprivate|private)[ \t]+)?"
+    r"enum[ \t]+(?P<name>\w+)(?:\s*:\s*Equatable)?\s*\{",
+    re.MULTILINE,
+)
+_STRING_GETTER = re.compile(
+    rf"^[ \t]*{_SIMPLE_ATTRIBUTES}"
+    r"(?:(?:public|package|internal|fileprivate|private)[ \t]+)?"
+    r"(?P<static>static[ \t]+)?var[ \t]+(?P<name>\w+)\s*:\s*String\s*\{",
+    re.MULTILINE,
+)
+_QUALIFIED_VALUE = r"\w+\.\w+"
+_DIRECT_GETTER = re.compile(rf"\s*(?:return\s+)?({_QUALIFIED_VALUE})\s*")
+_SWITCH_GETTER = re.compile(
+    rf"\s*(?:return\s+)?switch\s+self\s*\{{"
+    rf"(?:\s*(?:case\s+\.\w+|default)\s*:\s*(?:return\s+)?{_QUALIFIED_VALUE}\s*)+"
+    r"\}\s*"
+)
+
+
+def _named_declarations(pattern: re.Pattern[str], body: str):
+    root = _top_level(body)
+    for match in pattern.finditer(body):
+        if (root[match.start("name"):match.end("name")] != match["name"]
+                or match["attributes"].strip() not in ("", "@MainActor")):
+            continue
+        closing = _block_end(body, match.end() - 1)
+        if closing < len(body):
+            yield match, body[match.end():closing]
+
+
+_ACTOR_TITLES = """@MainActor
+enum Titles {
+    static var solo: String { "Solo" }
+    static var duet: String { "Duet" }
+    nonisolated static var plain: String { "Plain" }
+}
+"""
+_ENUM_TITLE = """private enum PlayPath: Equatable {
+    case solo, duet
+    @MainActor var title: String {
+        switch self {
+        case .solo: Titles.solo
+        case .duet: Titles.duet
+        }
+    }
+}
+"""
+_ENUM_ACTOR_CHECK = "apple.mainactor_static_getter_from_enum"
+_ENUM_ACTOR_TITLE = "Swift-Enum liest einen Main-Actor-Getter synchron"
+
+
+@register(
+    _ENUM_ACTOR_CHECK,
+    _ENUM_ACTOR_TITLE,
+    platform=PLATFORM,
+    severity=Severity.WARNING,
+    guideline="guides/swift-concurrency.md",
+    references=(
+        "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0316-global-actors.md",
+        "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md",
+    ),
+    rationale=(
+        "Ein synchroner Getter in einem unabhängigen Enum kann keine isolierte statische "
+        "String-Eigenschaft eines @MainActor-Enums lesen. Der Check erfasst direkt aufgelöste "
+        "Getter und einfache switch-self-Zweige. Explizite Isolation wird berücksichtigt. "
+        "Makros, komplexe Ausdrücke und nicht belegte Modulgrenzen bleiben dem Swift-Compiler überlassen."
+    ),
+    self_tests=[
+        SelfTestCase(
+            name="gesund: MainActor am Getter",
+            files={"App/Titles.swift": _ACTOR_TITLES, "App/PlayPath.swift": _ENUM_TITLE},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="defekt: MainActor am Getter entfernt",
+            files={"App/Titles.swift": _ACTOR_TITLES, "App/PlayPath.swift": _ENUM_TITLE.replace("@MainActor var", "var")},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="gesund: MainActor am umgebenden Enum",
+            files={"App/Titles.swift": _ACTOR_TITLES,
+                   "App/PlayPath.swift": "@MainActor\n" + _ENUM_TITLE.replace("@MainActor var", "var")},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="gesund: Xcode isoliert standardmäßig auf dem MainActor",
+            files={"App/Titles.swift": _ACTOR_TITLES, "App/PlayPath.swift": _ENUM_TITLE.replace("@MainActor var", "var"),
+                   "App.xcodeproj/project.pbxproj": "SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="gesund: der statische Getter ist explizit nonisolated",
+            files={"App/Titles.swift": _ACTOR_TITLES, "App/PlayPath.swift": "enum Path {\n var title: String { Titles.plain }\n}\n"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="gesund: ein geschachteltes Enum verdeckt den globalen Namen",
+            files={"App/Titles.swift": _ACTOR_TITLES,
+                   "App/PlayPath.swift": "enum Path {\n enum Titles { static var solo: String { \"Local\" } }"
+                   "\n var title: String { Titles.solo }\n}\n"},
+            expect=Status.UNMEASURED,
+        ),
+    ],
+)
+def check_mainactor_static_getter_from_enum(ctx: Context) -> CheckResult:
+    config = ctx.files_named("project.pbxproj", "Package.swift") + ctx.files(".xcconfig")
+    if any(_MAIN_ACTOR_DEFAULT.search(sf.text) for sf in config):
+        return unmeasured(_ENUM_ACTOR_CHECK, _ENUM_ACTOR_TITLE, "Projektweite Main-Actor-Vorgabe erkannt.", PLATFORM)
+
+    declarations = {}
+    names: dict[str, int] = {}
+    for sf in ctx.files(".swift"):
+        code = _SWIFT_STRINGS.sub(
+            lambda match: re.sub(r"[^\n]", " ", match[0]), strip_comments(sf.text, sf.ext),
+        )
+        for name in _ROOT_SWIFT_TYPES.findall(_top_level(code)):
+            names[name] = names.get(name, 0) + 1
+        if re.search(r'(?m)^[ \t]*#if\b|\bdefault\s+@MainActor\b|#+"', sf.text):
+            continue
+        for enum, body in _named_declarations(_SIMPLE_ENUM, code):
+            declarations[enum["name"]] = (sf, enum, body)
+
+    getters = {
+        f"{name}.{getter['name']}"
+        for name, (_, enum, body) in declarations.items()
+        if names[name] == 1 and enum["attributes"]
+        for getter, _ in _named_declarations(_STRING_GETTER, body)
+        if getter["static"]
+    }
+    findings: list[Finding] = []
+    measured = 0
+    for sf, enum, body in declarations.values():
+        if names[enum["name"]] != 1:
+            continue
+        shadowed = set(_ROOT_SWIFT_TYPES.findall(_top_level(body)))
+        for getter, expression in _named_declarations(_STRING_GETTER, body):
+            if direct := _DIRECT_GETTER.fullmatch(expression):
+                reads = {direct[1]}
+            elif _SWITCH_GETTER.fullmatch(expression):
+                reads = set(re.findall(_QUALIFIED_VALUE, expression))
+            else:
+                continue
+            isolated_reads = sorted(read for read in getters & reads if read.split(".", 1)[0] not in shadowed)
+            if not isolated_reads:
+                continue
+            measured += 1
+            if getter["attributes"] or enum["attributes"]:
+                continue
+            line = sf.text.count("\n", 0, enum.end() + getter.start("name")) + 1
+            findings.append(Finding(
+                check_id=_ENUM_ACTOR_CHECK, severity=Severity.WARNING,
+                message=f"'{getter['name']}' liest Main-Actor-isoliert: {', '.join(isolated_reads)}.",
+                file=sf.rel, line=line, evidence=snippet(sf.text.splitlines()[line - 1]),
+                fix="@MainActor am lesenden Getter ergänzen oder die lokalisierte Anzeige im UI auflösen.",
+            ))
+    return result_for(_ENUM_ACTOR_CHECK, _ENUM_ACTOR_TITLE, findings, measured, "Enum-Getter", PLATFORM)
+
+
 @register(
     "apple.observable_state_mutated_off_main",
     "Beobachteter Zustand wird nach await außerhalb des Main Threads gesetzt",

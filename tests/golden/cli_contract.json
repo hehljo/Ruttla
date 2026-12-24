@@ -1,0 +1,510 @@
+{
+ "exit_codes": {
+  "EXIT_CRASH": 3,
+  "EXIT_FAILED": 1,
+  "EXIT_OK": 0,
+  "EXIT_UNMEASURED": 2
+ },
+ "scan": {
+  "options": {
+   "--allow-network": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--changed-only": {
+    "choices": null,
+    "nargs": "?",
+    "required": false
+   },
+   "--check": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--config": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--engine": {
+    "choices": [
+     "auto",
+     "off",
+     "required"
+    ],
+    "nargs": null,
+    "required": false
+   },
+   "--explain": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--export-self-tests": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--format": {
+    "choices": [
+     "agent",
+     "json",
+     "markdown",
+     "sarif",
+     "text"
+    ],
+    "nargs": null,
+    "required": false
+   },
+   "--json": {
+    "choices": null,
+    "nargs": "?",
+    "required": false
+   },
+   "--lifecycle": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--list": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--max-findings": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--no-color": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--platform": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--sarif": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--self-test": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--strict": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--trusted-ref": {
+    "choices": null,
+    "nargs": null,
+    "required": false
+   },
+   "--verbose/-v": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "--version": {
+    "choices": null,
+    "nargs": 0,
+    "required": false
+   },
+   "root": {
+    "choices": null,
+    "nargs": "?",
+    "required": false
+   }
+  }
+ },
+ "subcommands": {
+  "badge": {
+   "commands": {
+    "combine": {
+     "options": {
+      "--out": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "dirs": {
+       "choices": null,
+       "nargs": "+",
+       "required": true
+      }
+     }
+    },
+    "update": {
+     "options": {
+      "--badge-base": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "--commit": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "--dir": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "--project": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "--run-url": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "root": {
+       "choices": null,
+       "nargs": "?",
+       "required": false
+      }
+     }
+    }
+   },
+   "options": {}
+  },
+  "baseline": {
+   "commands": {
+    "add": {
+     "options": {
+      "--check": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "--expires": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "--file": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "--reason": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "root": {
+       "choices": null,
+       "nargs": "?",
+       "required": false
+      }
+     }
+    },
+    "create": {
+     "options": {
+      "--expires": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "--reason": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "root": {
+       "choices": null,
+       "nargs": "?",
+       "required": false
+      }
+     }
+    },
+    "show": {
+     "options": {
+      "root": {
+       "choices": null,
+       "nargs": "?",
+       "required": false
+      }
+     }
+    }
+   },
+   "options": {}
+  },
+  "guard": {
+   "options": {
+    "--base": {
+     "choices": null,
+     "nargs": null,
+     "required": true
+    },
+    "--format": {
+     "choices": [
+      "agent",
+      "json"
+     ],
+     "nargs": null,
+     "required": false
+    },
+    "root": {
+     "choices": null,
+     "nargs": "?",
+     "required": false
+    }
+   }
+  },
+  "hub": {
+   "commands": {
+    "add": {
+     "options": {
+      "--force": {
+       "choices": null,
+       "nargs": 0,
+       "required": false
+      },
+      "--root": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "name": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      }
+     }
+    },
+    "build": {
+     "options": {
+      "--previous": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "out": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      },
+      "packages": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      }
+     }
+    },
+    "check": {
+     "options": {
+      "--corpus": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "package": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      }
+     }
+    },
+    "remove": {
+     "options": {
+      "--force": {
+       "choices": null,
+       "nargs": 0,
+       "required": false
+      },
+      "--root": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "name": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      }
+     }
+    },
+    "search": {
+     "options": {
+      "text": {
+       "choices": null,
+       "nargs": "?",
+       "required": false
+      }
+     }
+    },
+    "submit": {
+     "options": {
+      "--root": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "--yes": {
+       "choices": null,
+       "nargs": 0,
+       "required": false
+      },
+      "name": {
+       "choices": null,
+       "nargs": null,
+       "required": true
+      }
+     }
+    },
+    "sync": {
+     "options": {
+      "--force": {
+       "choices": null,
+       "nargs": 0,
+       "required": false
+      },
+      "--root": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      }
+     }
+    }
+   },
+   "options": {}
+  },
+  "rule": {
+   "commands": {
+    "test": {
+     "options": {
+      "--format": {
+       "choices": [
+        "json",
+        "text"
+       ],
+       "nargs": null,
+       "required": false
+      },
+      "paths": {
+       "choices": null,
+       "nargs": "+",
+       "required": true
+      }
+     }
+    }
+   },
+   "options": {}
+  },
+  "stats": {
+   "commands": {
+    "delete": {
+     "options": {
+      "--yes": {
+       "choices": null,
+       "nargs": 0,
+       "required": false
+      }
+     }
+    },
+    "disable": {
+     "options": {}
+    },
+    "enable": {
+     "options": {}
+    },
+    "export": {
+     "options": {
+      "--output-dir": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      },
+      "--period": {
+       "choices": [
+        "30",
+        "7",
+        "90",
+        "all"
+       ],
+       "nargs": null,
+       "required": false
+      },
+      "--top": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      }
+     }
+    },
+    "show": {
+     "options": {
+      "--format": {
+       "choices": [
+        "json",
+        "markdown",
+        "text"
+       ],
+       "nargs": null,
+       "required": false
+      },
+      "--period": {
+       "choices": [
+        "30",
+        "7",
+        "90",
+        "all"
+       ],
+       "nargs": null,
+       "required": false
+      },
+      "--top": {
+       "choices": null,
+       "nargs": null,
+       "required": false
+      }
+     }
+    }
+   },
+   "options": {}
+  },
+  "triage": {
+   "options": {
+    "--base": {
+     "choices": null,
+     "nargs": null,
+     "required": false
+    },
+    "--out": {
+     "choices": null,
+     "nargs": null,
+     "required": true
+    },
+    "reports": {
+     "choices": null,
+     "nargs": "+",
+     "required": true
+    }
+   }
+  },
+  "update": {
+   "options": {
+    "--channel": {
+     "choices": [
+      "auto",
+      "nightly",
+      "stable"
+     ],
+     "nargs": null,
+     "required": false
+    }
+   }
+  }
+ }
+}

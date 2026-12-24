@@ -30,10 +30,6 @@ pattern = '(?i)(\[[a-z][\w.]*(\[\])?\]\s*\$(host|pid|pshome|shellid|executioncon
 message = "Schreibgeschützte automatische Variable als Parameter oder Zuweisung — das Skript bricht beim Binden ab."
 fix = "Anders benennen, etwa -AsHost, -HostName oder $ProcessId."
 
-[[match.exclude]]
-on = "line"
-pattern = '^\s*#'
-
 [[fixtures]]
 name = "Schalter $Host und Zuweisung $PID"
 expect = "fail"

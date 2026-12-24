@@ -1,10 +1,93 @@
-# CLAUDE.md — Arbeitsanweisung für dieses Repo
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 Dieses Repo ist das **tokenfreie Quality Gate**. Es hat genau einen Zweck: ein
 Fehlerbild, das einmal aufgetreten ist, ab dann ohne LLM abzufangen.
 
-Bedienung, Exit-Codes, Profil: siehe `README.md`. Hier steht nur, **was zu tun
-ist, wenn ein Fehler hereinkommt**.
+Bedienung und Profil: `README.md`. Invarianten, Änderungsklassen und
+Mergebedingungen: `AGENTS.md`. Hier stehen Befehle, Aufbau und **was zu tun ist,
+wenn ein Fehler hereinkommt**.
+
+---
+
+## Befehle
+
+Python ≥ 3.11, Laufzeit nur Standardbibliothek (ADR-0002: `dependencies` bleibt
+leer). Die Engine wird nach Änderungen unter `engine/` neu gebaut.
+
+```bash
+cargo build --locked --manifest-path engine/Cargo.toml   # Engine (Debug genügt)
+
+python3 -m unittest discover -s tests                         # ganze Suite
+python3 -m unittest discover -s tests -p 'test_catalog.py'    # ein Modul
+python3 -m unittest discover -s tests -k test_registry_ids_are_frozen   # ein Test
+
+python3 -m ruttla --self-test                                 # alle Proben, beide Richtungen
+engine/target/debug/ruttla-engine selftest --rules src/ruttla/rules --rule CHECK_ID
+python3 -m ruttla rule test src/ruttla/rules/<plattform>/CHECK_ID.toml   # Zulassung einer Regel
+python3 -m ruttla /pfad --check CHECK_ID --format agent       # ein Check gegen ein Projekt
+python3 -m ruttla --explain CHECK_ID
+
+python3 -m ruttla . --strict --format agent                   # Selbstscan wie in der CI
+ruff check .
+python3 scripts/engine_gate.py --require                      # Rust: Toolchain und cargo test
+```
+
+Die Suite dauert seriell mehrere Minuten. Module lassen sich parallel starten;
+`test_engine_declarative` und `test_rulekit` enthalten Zeitgrenzen von 10 s und
+werden unter Last rot. So ein Befund zählt erst, wenn er allein wiederholt rot ist.
+
+Pre-Commit-Hook einmal je Klon einschalten: `git config core.hooksPath .githooks`. Er prüft
+Selbsttest, Zählwerte und die Zulassung geänderter deklarativer Regeln.
+
+---
+
+## Aufbau
+
+Ablauf eines Laufs: `cli.py` → `config.py` (Profil vollständig validieren) →
+`discovery.py` (Dateiinventar, Excludes, Git-Ignore, Größenlimit) →
+`platforms.py` + `platforms.toml` (Projektwurzeln erkennen) → `engine.py`
+(Auswahl, Ausführung, Blockier-Regel, Exit-Code) → `reporting/`. Alle Reporter
+lesen dasselbe Ergebnismodell aus `models.py`.
+
+**Zwei Regelarten, eine Registry.** Python-Checks melden sich per `@register`
+an (`registry.py`), Module unter `checks/` werden automatisch geladen, außer
+der Name beginnt mit `_`. Deklarative Regeln unter `rules/` liest
+`declarative.py` nur als Metadaten und Proben; ausgeführt werden sie
+ausschließlich von `ruttla-engine` (Rust). Eine ID darf nie in beiden Formen
+existieren.
+
+| Stolperstelle | Was gilt |
+|---|---|
+| Engine fehlt | Deklarative Regeln sind dann *nicht gemessen*, nicht grün. Ohne `RUTTLA_ENGINE_BIN` und installiertes Binary zählt der jüngste Build unter `engine/target/` |
+| `ruttla/engine.py` ≠ `engine/` | Das erste ist die Python-Ablaufsteuerung, das zweite die Rust-Engine |
+| Inventar, Git-Ignore, Kommentar-Entfernung | In Python **und** Rust vorhanden. Eine Änderung gehört in beide; `scripts/engine_diff.py` vergleicht sie |
+| `ctx.files()` | Lässt Dateien aus, die selbst Prüfregeln oder Testfälle definieren. `ctx.files_including_rules()` nimmt sie mit |
+| Plattformsicht | Ein Check sieht nur Dateien, die keiner anderen Plattform gehören; `universal` sieht alles |
+| Nichts zu prüfen | `unmeasured(…)` zurückgeben, nie `ok(…)` mit null Einheiten |
+| `master_gate.py`, `core.py` | Nur Kompatibilitäts-Shims. Regelmodule importieren nie aus `core` |
+
+Entscheidungen mit Begründung: `docs/decisions/ADR-*.md`. Regelformat und
+Portierung: `docs/RULE_FORMAT.md`. Öffentliche Verträge: `docs/CONTRACTS.md`.
+
+---
+
+## Neue Check-ID: diese Stellen ziehen mit
+
+Der Selbsttest allein genügt nicht; bis auf den Changelog hat jede dieser Stellen einen eigenen Test
+oder ein eigenes `--check`.
+
+| Stelle | Handgriff |
+|---|---|
+| `tests/golden/check_ids.txt` | ID sortiert eintragen. Entfernte IDs nach `check_ids_removed.txt` |
+| `guideline` der Regel | Muss auf eine Familie in `catalog.py` (`GUIDELINE_FAMILIES`) passen, deren Anker in `docs/GUIDELINES.md` existiert |
+| `docs/RULES.md` | `python3 scripts/gen_rule_docs.py`, nie von Hand |
+| Zählwerte in README, STATUS, `docs/` | `python3 scripts/gen_counts.py`, danach `--check`. Prüft der Pre-Commit-Hook, nicht die CI |
+| Jeder `[[match.exclude]]` | Braucht eine PASS-Probe, die ohne ihn rot wird, sonst lehnt `ruttla rule test` die Regel ab |
+| `CHANGELOG.md` | Eintrag |
+| Belege in Kommentaren und Proben | Keine privaten Projektnamen, das Repo ist öffentlich. `tests/test_provenance.py` nennt nur Datei und Hash |
+| Modulgröße | Unter 1000 Zeilen je Python-Datei |
 
 ---
 

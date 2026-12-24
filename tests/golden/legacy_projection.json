@@ -437,8 +437,21 @@
    },
    {
     "check_id": "i18n.literal_in_markup",
-    "findings": [],
-    "status": "unmeasured"
+    "findings": [
+     [
+      "i18n.literal_in_markup",
+      "warning",
+      "apple.splitview_detail_without_navigation_title/Sources/App/SettingsView.swift",
+      5
+     ],
+     [
+      "i18n.literal_in_markup",
+      "warning",
+      "apple.splitview_detail_without_navigation_title/Sources/App/SettingsView.swift",
+      7
+     ]
+    ],
+    "status": "fail"
    },
    {
     "check_id": "i18n.orphan_catalog_keys",
@@ -735,8 +748,27 @@
    },
    {
     "check_id": "i18n.literal_in_markup",
-    "findings": [],
-    "status": "unmeasured"
+    "findings": [
+     [
+      "i18n.literal_in_markup",
+      "warning",
+      "apple.splitview_detail_without_navigation_title/Sources/App/SettingsView.swift",
+      5
+     ],
+     [
+      "i18n.literal_in_markup",
+      "warning",
+      "apple.splitview_detail_without_navigation_title/Sources/App/SettingsView.swift",
+      7
+     ],
+     [
+      "i18n.literal_in_markup",
+      "warning",
+      "apple.splitview_detail_without_navigation_title/Sources/App/SettingsView.swift",
+      8
+     ]
+    ],
+    "status": "fail"
    },
    {
     "check_id": "i18n.orphan_catalog_keys",
@@ -3054,15 +3086,8 @@
    },
    {
     "check_id": "brand.hardcoded_in_display",
-    "findings": [
-     [
-      "brand.hardcoded_in_display",
-      "error",
-      "web.legal_pages_missing/src/App.tsx",
-      1
-     ]
-    ],
-    "status": "fail"
+    "findings": [],
+    "status": "unmeasured"
    },
    {
     "check_id": "brand.manual_derivation_comment",
@@ -3338,7 +3363,7 @@
    {
     "check_id": "brand.hardcoded_in_display",
     "findings": [],
-    "status": "pass"
+    "status": "unmeasured"
    },
    {
     "check_id": "brand.manual_derivation_comment",

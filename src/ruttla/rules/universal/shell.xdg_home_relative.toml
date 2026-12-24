@@ -31,10 +31,6 @@ pattern = '''(^|[\s;&|(])XDG_(DATA|CONFIG|CACHE|STATE)_HOME=["']?[^"'$/~\\\s]'''
 message = "XDG_*_HOME relativ gesetzt — wird ignoriert, geschrieben wird in den echten Benutzerordner."
 fix = "Absoluten Pfad verwenden: \"$PWD/build/…\" oder \"$(mktemp -d)\"."
 
-[[match.exclude]]
-on = "line"
-pattern = '^\s*#'
-
 [[fixtures]]
 name = "relativ mit und ohne Anführungszeichen, export"
 expect = "fail"

@@ -177,12 +177,20 @@ def check_availability(ctx: Context) -> CheckResult:
             files={"App/Service.swift": "import Foundation\nfunc go() {\n#if DEBUG\n  print(\"start\")\n#endif\n}\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Kommandozeilenprogramm schreibt nach stdout",
+            files={"Sources/AcmeCLI/main.swift": "print(\"Nutzung:\")\n",
+                   "App/Service.swift": "import Foundation\nfunc go() {}\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_print(ctx: Context) -> CheckResult:
     title = "print() statt Logger im Produktivcode"
     swift = [sf for sf in ctx.files(".swift")
-             if not re.search(r"(?i)(test|mock|preview|debug|sample)", sf.rel)]
+             if not re.search(r"(?i)(test|mock|preview|debug|sample)", sf.rel)
+             # Kommandozeilenprogramme: stdout ist dort die Oberfläche.
+             and not re.search(r"(?:^|/)main\.swift$|(?:CLI|Cli|-cli)/", sf.rel)]
     if not swift:
         return unmeasured("apple.print_in_production", title,
                           "Keine Produktiv-Swift-Dateien gefunden.", PLATFORM)

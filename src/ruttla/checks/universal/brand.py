@@ -23,7 +23,13 @@ from ruttla.core import (
     unmeasured,
 )
 
-from ._common import _brand_candidates, MARKUP_EXTS, SOURCE_EXTS
+from ._common import _brand_candidates, brand_pattern, MARKUP_EXTS, NON_PRODUCT_PATH, SOURCE_EXTS
+
+
+# Docstring: dreifach gequotet am Anweisungsanfang (Dateibeginn oder nach einem ':'-Zeilenende).
+# Eine Zuweisung oder ein Argument mit dreifachen Quotes bleibt Anzeigetext.
+_DOCSTRING = re.compile(
+    r"""(?:\A\s*|:[ \t]*\n[ \t]*)[rRuU]?(?:\"\"\"(?:[^\"\\]|\\.|\"(?!\"\"))*\"\"\"|'''(?:[^'\\]|\\.|'(?!''))*''')""", re.S)
 
 
 @register(
@@ -119,6 +125,28 @@ from ._common import _brand_candidates, MARKUP_EXTS, SOURCE_EXTS
             },
             expect=Status.PASS,
         ),
+        SelfTestCase(name="gesund: einzelne Wörter eines mehrteiligen Namens", files={
+            "package.json": '{"name":"social-acme-race"}',
+            "src/App.tsx": 'export const A = () => <h1>Social media, next race</h1>;\n',
+        }, expect=Status.PASS),
+        SelfTestCase(name="defekt: mehrteiliger Name in Anzeigeschreibweise", files={
+            "package.json": '{"name":"social-acme-race"}',
+            "src/App.tsx": 'export const A = () => <h1>Willkommen bei Social Acme Race</h1>;\n',
+        }, expect=Status.FAIL),
+        SelfTestCase(name="defekt: Kurzform und kaufmännisches Und", files={
+            "project.godot": 'config/name="Acme-and-Race Online Edition"\n',
+            "menu.gd": 'title.text = "ACME & RACE"\n',
+        }, expect=Status.FAIL),
+        SelfTestCase(name="gesund: Unterpaket neben benanntem Wurzelpaket, Import, Docstring", files={
+            "package.json": '{"name":"acme"}',
+            "packages/gmail/package.json": '{"name":"@acme/gmail"}',
+            "src/App.tsx": "import { x } from '@acme/gmail';\nexport const A = () => <p>Mit Gmail verbinden</p>;\n",
+            "gen.py": '"""Generator für Acme Figuren."""\ndef f():\n    """Baut Acme um."""\n',
+        }, expect=Status.PASS),
+        SelfTestCase(name="defekt: mehrzeiliger Text in Python ist kein Docstring", files={
+            "package.json": '{"name":"acme"}',
+            "gen.py": 'TEXT = """\nWillkommen bei Acme heute\n"""\n',
+        }, expect=Status.FAIL),
         SelfTestCase(name="gesund: Dateipfad und Maschinenkennungen", files={
             "package.json": '{"name":"acme-web"}',
             "probe.swift": 'let url = root.appendingPathComponent("Acme-Probe")\n',
@@ -204,7 +232,7 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
     # Technische Verträge — Umbenennen dort ist eine Migration, kein Textfix.
     contract_ctx = re.compile(
         r"(bundleIdentifier|PRODUCT_BUNDLE_IDENTIFIER|localStorage|sessionStorage"
-        r"|from\s*\(|\.from\(|table\s*[:=]|bucket|schema"
+        r"|from\s*\(|\bfrom\s+[\"']|\.from\(|table\s*[:=]|bucket|schema"
         r"|package\s|namespace\s|^\s*(?:@testable\s+)?import\s|require\s*\(|#include"
         r"|url\s*[:=]|href\s*=|src\s*=|\bpath\b|\bclassName\b|data-testid"
         # Geräte-/Client-Kennungen sind registrierte Identitäten beim Dienst.
@@ -238,10 +266,12 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
 
     for sf in ctx.files(*SOURCE_EXTS, *MARKUP_EXTS):
         # Testcode wird nie ausgeliefert: Suite- und Testnamen sieht kein Nutzer.
-        if is_brand_source(sf.rel) or is_test_file(sf.rel):
+        if is_brand_source(sf.rel) or is_test_file(sf.rel) or NON_PRODUCT_PATH.search(sf.rel):
             continue
         units += 1
         body = strip_comments(sf.text, sf.ext)
+        if sf.ext == ".py":
+            body = _DOCSTRING.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), body)
         identifiers = list(machine_literal.finditer(body))
         is_package_manifest = os.path.basename(sf.rel) == "Package.swift" and re.search(r"\bimport\s+PackageDescription\b", body)
         package_identifier = re.compile(r'\b(?:name|targets|dependencies|path)\s*:\s*(?:\[[^\]]*)?"[^"\n]*$')
@@ -250,7 +280,7 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
             # Gemeldet wird die TATSÄCHLICHE Schreibweise im Code, nicht die
             # gesuchte — sonst zeigt der Befund auf einen Text, der so nicht
             # dasteht.
-            pat = re.compile(r"\b" + re.escape(brand) + r"\b", re.IGNORECASE)
+            pat = brand_pattern(ctx, brand)
             for m in pat.finditer(body):
                 line_no = body.count("\n", 0, m.start()) + 1
                 raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
@@ -344,7 +374,7 @@ def check_brand_asset_names(ctx: Context) -> CheckResult:
         units += 1
         base = os.path.basename(sf.rel)
         for brand in brands:
-            if re.search(r"\b" + re.escape(brand) + r"\b", base, re.IGNORECASE):
+            if brand_pattern(ctx, brand).search(base):
                 findings.append(Finding(
                     check_id="brand.derived_asset_named_after_brand",
                     severity=Severity.WARNING,

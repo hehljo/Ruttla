@@ -6,7 +6,12 @@ severity = "warning"
 guideline = "GUIDELINES.md § Documentation — git diff --check clean"
 rationale = """
 Findet Zeilen mit überflüssigem Whitespace am Zeilenende in Markdown-Dateien,
-die `git diff --check` fehlschlagen lassen."""
+die `git diff --check` fehlschlagen lassen.
+
+Nicht gemeldet: genau zwei Leerzeichen hinter Text. Das ist in Markdown ein
+harter Zeilenumbruch und meist Absicht. Gemessen am 24.12.2026 über rund 110
+Repositories: 981 von 1494 Befunden waren solche Umbrüche. `git diff --check`
+meldet sie weiterhin; `\\` am Zeilenende vermeidet beides."""
 
 [scope]
 extensions = [".md"]
@@ -17,7 +22,8 @@ skip_comments = false
 [match]
 # Je Zeile wie im Python-Original (`trailing_re.search(zeile)` über `sf.lines`).
 per_line = true
-pattern = '[ \t]+$'
+# Genau zwei Leerzeichen hinter Text sind ein harter Umbruch, keine Nachlässigkeit.
+pattern = '^[ \t]*[-*+]?[ \t]+$|[^ \t](?:[ \t]|\t[ \t]| \t|[ \t]{3,})$'
 message = "Trailing Whitespace am Zeilenende (bricht git diff --check)."
 fix = "Leerzeichen am Zeilenende entfernen."
 
@@ -41,6 +47,19 @@ expect = "pass"
 -
 - [ ] Weiterer Punkt
 """
+
+[[fixtures]]
+name = "Harter Umbruch mit zwei Leerzeichen"
+expect = "pass"
+[fixtures.files]
+"docs/test.md" = "**Datum:** heute  \n**Ort:** hier\n"
+
+[[fixtures]]
+name = "Ein, drei Leerzeichen und Tabulator hinter Text"
+expect = "fail"
+expect_findings = 3
+[fixtures.files]
+"docs/test.md" = "eins \ndrei   \ntab\t\n"
 
 [[fixtures]]
 name = "Leerzeichen vor einem Formfeed beendet eine Zeile"

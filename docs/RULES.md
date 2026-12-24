@@ -3,18 +3,18 @@
 
 # Rule catalog
 
-213 rules in 8 packs. Every rule ships at least one broken probe (must FAIL) and one healthy probe (must PASS); both are shown below as the rule's evidence. Rule messages are currently German.
+222 rules in 8 packs. Every rule ships at least one broken probe (must FAIL) and one healthy probe (must PASS); both are shown below as the rule's evidence. Rule messages are currently German.
 
 | Pack | Rules | Blocking without profile |
 |---|---:|---:|
-| apple | 53 | 10 |
+| apple | 54 | 10 |
 | dotnet | 13 | 0 |
-| godot | 39 | 1 |
+| godot | 42 | 1 |
 | python | 8 | 0 |
 | raspberry | 6 | 0 |
-| universal | 47 | 9 |
+| universal | 51 | 11 |
 | unreal | 6 | 0 |
-| web | 41 | 4 |
+| web | 42 | 4 |
 
 ## Pack `apple`
 
@@ -625,6 +625,83 @@ import SwiftUI
 @MainActor
 final class VM: ObservableObject {
   @Published var x = 0
+}
+```
+
+</details>
+
+### `apple.mainactor_static_getter_from_enum`
+
+**Swift-Enum liest einen Main-Actor-Getter synchron**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: guides/swift-concurrency.md
+- Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
+- Reference: <https://github.com/swiftlang/swift-evolution/blob/main/proposals/0316-global-actors.md>
+- Reference: <https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md>
+
+<details><summary>Why it exists</summary>
+
+```text
+Ein synchroner Getter in einem unabhängigen Enum kann keine isolierte statische String-Eigenschaft eines @MainActor-Enums lesen. Der Check erfasst direkt aufgelöste Getter und einfache switch-self-Zweige. Explizite Isolation wird berücksichtigt. Makros, komplexe Ausdrücke und nicht belegte Modulgrenzen bleiben dem Swift-Compiler überlassen.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): defekt: MainActor am Getter entfernt</summary>
+
+`App/Titles.swift`
+
+```text
+@MainActor
+enum Titles {
+    static var solo: String { "Solo" }
+    static var duet: String { "Duet" }
+    nonisolated static var plain: String { "Plain" }
+}
+```
+
+`App/PlayPath.swift`
+
+```text
+private enum PlayPath: Equatable {
+    case solo, duet
+    var title: String {
+        switch self {
+        case .solo: Titles.solo
+        case .duet: Titles.duet
+        }
+    }
+}
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): gesund: MainActor am Getter</summary>
+
+`App/Titles.swift`
+
+```text
+@MainActor
+enum Titles {
+    static var solo: String { "Solo" }
+    static var duet: String { "Duet" }
+    nonisolated static var plain: String { "Plain" }
+}
+```
+
+`App/PlayPath.swift`
+
+```text
+private enum PlayPath: Equatable {
+    case solo, duet
+    @MainActor var title: String {
+        switch self {
+        case .solo: Titles.solo
+        case .duet: Titles.duet
+        }
+    }
 }
 ```
 
@@ -5008,6 +5085,64 @@ func return_to_menu() -> void:
 
 </details>
 
+### `godot.navpoly_cell_size_mismatch`
+
+**NavigationPolygon.cell_size weicht ohne map_set_cell_size() von der NavigationMap ab**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Physik
+- Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
+
+<details><summary>Why it exists</summary>
+
+```text
+In Godot 4.x verweigert NavigationServer2D jede Kartenabfrage still
+((0, 0) / []), sobald NavigationPolygon.cell_size von map_get_cell_size() abweicht.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): cell_size 8.0 ohne Kartenabgleich schlägt fehl</summary>
+
+`project.godot`
+
+```text
+[application]
+config/name="Nav"
+```
+
+`scripts/level.gd`
+
+```text
+extends Node2D
+func bake():
+	var poly := NavigationPolygon.new()
+	poly.cell_size = 8.0
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): passender default_cell_size in project.godot</summary>
+
+`project.godot`
+
+```text
+[navigation]
+2d/default_cell_size=8.0
+```
+
+`scripts/level.gd`
+
+```text
+extends Node2D
+func bake():
+	var poly := NavigationPolygon.new()
+	poly.cell_size = 8.0
+```
+
+</details>
+
 ### `godot.number_in_catalog_text`
 
 **Spielwert fest im Katalogtext**
@@ -5276,6 +5411,72 @@ func submit(data: Dictionary) -> void:
 
 </details>
 
+### `godot.save_dictionary_missing_reset`
+
+**Gespeichertes Dictionary fehlt im gemeinsamen Anfangszustand**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Spielstand: neue Felder mit Vorgabewert
+- Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
+
+<details><summary>Broken probe (must FAIL): Feld vergessen</summary>
+
+`save.gd`
+
+```text
+extends Node
+var fuel: Dictionary = {}
+var coins: int = 0
+func save_game():
+    var data = {
+        "fuel": fuel,
+        "coins": coins
+    }
+    file.store_string(JSON.stringify(data))
+func load_game():
+    _clear_state()
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
+    var parsed = JSON.parse_string(file.get_as_text())
+    fuel = parsed.get("fuel", {})
+func reset_game():
+    _clear_state()
+func _clear_state():
+    coins = 0
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): Frischer Zustand</summary>
+
+`save.gd`
+
+```text
+extends Node
+var fuel: Dictionary = {}
+var coins: int = 0
+func save_game():
+    var data = {
+        "fuel": fuel,
+        "coins": coins
+    }
+    file.store_string(JSON.stringify(data))
+func load_game():
+    _clear_state()
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
+    var parsed = JSON.parse_string(file.get_as_text())
+    fuel = parsed.get("fuel", {})
+func reset_game():
+    _clear_state()
+func _clear_state():
+    coins = 0
+    fuel = {}
+```
+
+</details>
+
 ### `godot.save_per_booking`
 
 **Spielstand wird bei jeder Buchung geschrieben**
@@ -5329,6 +5530,48 @@ func flush() -> void:
 
 func save_game() -> void:
 	pass
+```
+
+</details>
+
+### `godot.scaled_collision_shape`
+
+**Skalierter CollisionShape2D/3D-Knoten in Szene (verzerrt Physik & NavMesh)**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Physik
+- Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
+
+<details><summary>Why it exists</summary>
+
+```text
+In Godot verzerren skalierte CollisionShape2D/3D-Knoten runde und
+kapselbasierte Kollisionsformen bei NavigationPolygon-Baking und Physikqueries.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): ungleichmäßig skalierter CollisionShape2D</summary>
+
+`scenes/pond.tscn`
+
+```text
+[gd_scene format=3]
+[node name="Col" type="CollisionShape2D" parent="."]
+scale = Vector2(2.1, 1.5)
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): ungeskalierter CollisionShape2D</summary>
+
+`scenes/pond.tscn`
+
+```text
+[gd_scene format=3]
+[node name="Col" type="CollisionShape2D" parent="."]
+position = Vector2(10, 20)
 ```
 
 </details>
@@ -6909,6 +7152,11 @@ func _finish(reason: String) -> void:
 ```text
 Findet Zeilen mit überflüssigem Whitespace am Zeilenende in Markdown-Dateien,
 die `git diff --check` fehlschlagen lassen.
+
+Nicht gemeldet: genau zwei Leerzeichen hinter Text. Das ist in Markdown ein
+harter Zeilenumbruch und meist Absicht. Gemessen am 24.12.2026 über rund 110
+Repositories: 981 von 1494 Befunden waren solche Umbrüche. `git diff --check`
+meldet sie weiterhin; `\` am Zeilenende vermeidet beides.
 ```
 
 </details>
@@ -7122,6 +7370,54 @@ def check(ctx):
 
 </details>
 
+### `gate.rg_absence_check`
+
+**Shell-Gate prüft mit rg auf Abwesenheit**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: GUIDELINES.md § CI and script runtimes — Werkzeug fehlt außerhalb der Agenten-Shell
+- Public rationale: [GUIDELINES.md › ci-and-script-runtimes](GUIDELINES.md#ci-and-script-runtimes)
+
+<details><summary>Why it exists</summary>
+
+```text
+`rg` (ripgrep) ist keine Grundausstattung. Fehlt es, endet der Aufruf mit
+Exit 127, und `if rg -q FEHLER log; then fail` / `rg -q FEHLER … && fail`
+liest das als „nichts gefunden“: die Log-Prüfung winkt still durch.
+Anwesenheitsprüfungen (`if ! rg …`, `rg … || fail`) scheitern dagegen laut
+und werden nicht gemeldet.
+
+Belegt am 19.12.2026 (1MillionBeer, `tools/run_all_gates.sh`): die Suche
+nach `WARNING:`/`ERROR:` im Godot-Log lief mit `rg`. In der Agenten-Shell
+war `rg` vorhanden, in einer normalen Login-Shell nicht — dort hätte jedes
+Log bestanden. Ersetzt durch `grep -E` (POSIX, überall vorhanden), oder
+vorher `command -v rg` prüfen und sonst als *nicht gemessen* abbrechen.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): if rg -q auf ein Log</summary>
+
+`tools/run_all_gates.sh`
+
+```text
+if rg -q 'WARNING:|ERROR:' "$log"; then echo failed; exit 1; fi
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): Anwesenheitsprüfungen scheitern laut und bleiben unauffällig</summary>
+
+`check.sh`
+
+```text
+if ! rg -q '^test result: ok' "$out/tests.log"; then exit 1; fi
+rg --quiet "$pattern" "$path" || fail "missing $pattern"
+```
+
+</details>
+
 ### `gate.runner_accepts_zero_tests`
 
 **Test-Runner wertet 'null Tests gefunden' nicht als Fehler**
@@ -7247,7 +7543,8 @@ nur Schlüssel verglichen, keine Markenwerte oder Übersetzungen ausgeführt.
 Eine Katalogdatei, die nur in EINER Sprache existiert (z. B.
 InfoPlist.strings), hat nichts zum Vergleichen und zählt nicht als
 geprüft — null verglichene Kataloge sind nicht gemessen, nicht bestanden.
-JSON, verschachtelte oder dynamische TS/JS-Kataloge sind nicht unterstützt;
+JSON je Sprache (i18n/de.json, locales/en/common.json) auch verschachtelt.
+Verschachtelte oder dynamische TS/JS-Kataloge sind nicht unterstützt;
 erkannte dynamische Locale-Objekte verhindern ein vollständiges PASS.
 ```
 
@@ -7731,6 +8028,63 @@ foreach ($argument in $Arguments) { [void]$info.ArgumentList.Add($argument) }
 param([string[]]$Arguments)
 $info = [System.Diagnostics.ProcessStartInfo]::new('godot')
 foreach ($argument in $Arguments) { [void]$info.ArgumentList.Add($argument) }
+```
+
+</details>
+
+### `powershell.readonly_automatic_variable`
+
+**PowerShell: Parameter oder Variable überschreibt eine schreibgeschützte automatische Variable**
+
+- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Koop-Handtest über zwei Rechner
+- Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
+- Reference: <https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables>
+
+<details><summary>Why it exists</summary>
+
+```text
+`$Host`, `$PID`, `$PSHOME`, `$ShellId` und `$ExecutionContext` sind
+schreibgeschützte bzw. konstante automatische Variablen. Ein Parameter
+`[switch]$Host` oder eine Zuweisung `$Host = …` bricht das Skript beim
+Binden ab („Cannot overwrite variable Host because it is read-only or
+constant“) — bevor eine Zeile Projektlogik läuft. Groß-/Kleinschreibung
+spielt keine Rolle.
+
+Belegt am 20.12.2026 (1MillionBeer, `tools/coop_play_windows.ps1`): der
+Schalter für die Host-Rolle hieß zuerst `[switch]$Host`; umbenannt in
+`-AsHost`.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): Schalter $Host und Zuweisung $PID</summary>
+
+`tools/play.ps1`
+
+```text
+param(
+    [switch]$Host,
+    [string]$Join = ""
+)
+$pid = 4
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): Umbenannt, lesender Zugriff, Kommentar</summary>
+
+`tools/play.ps1`
+
+```text
+param(
+    [switch]$AsHost,
+    [string]$HostName = ""
+)
+# früher: [switch]$Host
+$Host.UI.RawUI.WindowTitle = "coop"
+if ($PID -eq 0) { exit 1 }
 ```
 
 </details>
@@ -8487,6 +8841,60 @@ SUPABASE_ANON_KEY=eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJpc3MiOiAic3VwYWJhc
 
 </details>
 
+### `shell.xdg_home_relative`
+
+**Shell setzt XDG_*_HOME relativ — die Anwendung schreibt in den echten Benutzerordner**
+
+- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Ein Test, der in echte Nutzerdaten schreibt, muss sie zurücksetzen
+- Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
+- Reference: <https://specifications.freedesktop.org/basedir-spec/latest/>
+
+<details><summary>Why it exists</summary>
+
+```text
+Die XDG-Spezifikation verlangt absolute Pfade; relative Werte sind zu
+ignorieren. Godot hält sich daran: bei `XDG_DATA_HOME=build/checks/x`
+gibt es nur eine Warnung und fällt auf `~/.local/share` zurück. Ein
+Testlauf, der einen frischen Spielstand isolieren sollte, schreibt dann in
+den echten Spielstand des Rechners.
+
+Belegt am 20.12.2026 (1MillionBeer): ein Xvfb-Probelauf mit relativem
+`XDG_DATA_HOME` schrieb Gast-Freischaltungen in den Entwickler-Spielstand
+des VPS. Absolut setzen (`"$PWD/build/…"`, `"$(mktemp -d)"`).
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): relativ mit und ohne Anführungszeichen, export</summary>
+
+`tools/capture.sh`
+
+```text
+XDG_DATA_HOME=build/checks/live godot --path . &
+export XDG_CONFIG_HOME="build/cfg"
+env XDG_DATA_HOME='tmp/x' godot --headless
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): absolut, Variable, mktemp, Kommentar, Abfrage</summary>
+
+`tools/capture.sh`
+
+```text
+XDG_DATA_HOME="$PWD/build/checks/live" godot --path . &
+export XDG_DATA_HOME=/tmp/run
+XDG_DATA_HOME="$(mktemp -d)" godot --headless
+XDG_CACHE_HOME=~/cache
+# XDG_DATA_HOME=build/x wäre falsch
+echo "${XDG_DATA_HOME}"
+ssh host "cd x && XDG_DATA_HOME=\$HOME/coop-test/user-data godot --headless"
+```
+
+</details>
+
 ### `sql.migration_name_not_cli`
 
 **Supabase-Migration wird von der CLI übersprungen oder kollidiert**
@@ -8693,6 +9101,84 @@ BEGIN
     RETURN NEW;
 END;
 $$;
+```
+
+</details>
+
+### `store.ai_generation_safeguards_missing`
+
+**KI-Bilderzeugung in einer Store-App ohne Inhaltsprüfung oder Meldeweg**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: App Review Guidelines 1.2
+- Public rationale: [GUIDELINES.md › app-store-review-metadata](GUIDELINES.md#app-store-review-metadata)
+- Reference: <https://developer.apple.com/app-store/review/guidelines/#user-generated-content>
+- Reference: <https://developers.openai.com/api/docs/guides/moderation>
+
+<details><summary>Why it exists</summary>
+
+```text
+Apple nennt KI-Erzeugung in 1.2 ausdrücklich und verlangt Filter, Meldeweg, Sperre und Kontakt.
+
+Belegt am 22.12.2026 (App C (iOS)): Bilder aus Text und Foto, geschützt nur
+durch den Filter des Modellanbieters; Apple lehnte nach Guideline 1.2 ab.
+Nur Warnung: App D (iOS) kam im November 2026 mit Meldeweg, aber ohne
+eigene Inhaltsprüfung durch. Ob der Filter jeden Erzeugungsweg abdeckt und
+ob er wirkt, ist hier nicht messbar.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): Bilderzeugung ohne Inhaltsprüfung</summary>
+
+`capacitor.config.ts`
+
+```text
+export default { appId: 'com.example.app' };
+```
+
+`supabase/functions/studio/index.ts`
+
+```text
+export const draw = (prompt: string) =>
+  fetch('https://api.openai.com/v1/images/generations', { method: 'POST', body: prompt });
+```
+
+`src/report.ts`
+
+```text
+export const send = (db: any, id: string) => db.from('content_reports').insert({ id });
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): gesund: Inhaltsprüfung und Meldeweg vorhanden</summary>
+
+`capacitor.config.ts`
+
+```text
+export default { appId: 'com.example.app' };
+```
+
+`supabase/functions/studio/index.ts`
+
+```text
+export const draw = (prompt: string) =>
+  fetch('https://api.openai.com/v1/images/generations', { method: 'POST', body: prompt });
+```
+
+`supabase/functions/_shared/filter.ts`
+
+```text
+export const check = (input: string) =>
+  fetch('https://api.openai.com/v1/moderations', { method: 'POST', body: input });
+```
+
+`src/report.ts`
+
+```text
+export const send = (db: any, id: string) => db.from('content_reports').insert({ id });
 ```
 
 </details>
@@ -9863,16 +10349,24 @@ Schrift abhängt, die statisch nicht messbar ist.
 
 </details>
 
-<details><summary>Healthy probe (must PASS): Typografie ohne Emoji-Eigenschaft</summary>
+<details><summary>Healthy probe (must PASS): Doku, Test und Vertragsdatei</summary>
 
-`src/i18n/app-de.ts`
+`docs/review.html`
 
 ```text
-export const de = {
-  active: "Aktiv ✓",
-  next: "Weiter →",
-  copyright: "© 2026 Beispiel GmbH™",
-};
+<td>⚠ offen</td>
+```
+
+`src/report.test.ts`
+
+```text
+expect(x).toBe('✅ ok');
+```
+
+`.ruttla-contracts.json`
+
+```text
+{"a": "Person ↔ Ressource"}
 ```
 
 </details>
@@ -11353,6 +11847,65 @@ export default { define: { 'process.env.API_KEY': JSON.stringify(env.PROVIDER_AP
 import { loadEnv } from 'vite';
 const env = loadEnv(mode, '.', '');
 export default { define: { 'process.env.VERSION': JSON.stringify(env.VERSION) } };
+```
+
+</details>
+
+### `web.wasm_view_before_growing_call`
+
+**Ansicht auf `memory.buffer` vor einem Aufruf im selben Konstruktor — wächst der Speicher, ist der Puffer gelöst**
+
+- Default severity: `error`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: CODE_QUALITY_GUIDELINES_RUST.md § WASM-Bindung
+- Public rationale: [GUIDELINES.md › wasm-view-after-pointer](GUIDELINES.md#wasm-view-after-pointer)
+- Reference: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly/Memory/buffer>
+- Reference: <https://tc39.es/ecma262/#sec-new-operator-runtime-semantics-evaluation>
+
+<details><summary>Why it exists</summary>
+
+```text
+`new Float64Array(e.memory.buffer, e.puffer(n), n)` wertet die Argumente von
+links nach rechts aus: erst `memory.buffer`, dann den Aufruf. Legt der Aufruf
+im WASM-Modul Speicher an und wächst `memory` dabei, ist der vorher gelesene
+`ArrayBuffer` gelöst, und der Konstruktor wirft `TypeError` („detached
+ArrayBuffer“). Ob der Speicher wächst, hängt vom Füllstand ab: der Fehler
+tritt nur in langen Läufen auf, der Einzeltest bleibt grün.
+
+Belegt am 07.12.2026 (Falta, `src/kern/netz_kern_wasm.ts`, Lesson 60): in der
+vollen Unit-Suite mit Rust-Kern einmal rot, allein grün; nachgestellt mit
+einem Puffer, der beim Anlegen wächst.
+
+Die Prüfung meldet jeden Aufruf hinter `memory.buffer` im selben Konstruktor,
+auch reine Lese-Zeiger, die nichts anlegen: ob ein Export alloziert, sieht
+man am Aufruf nicht, und die sichere Form kostet nichts. Grenze: ein
+`memory.buffer`, der in einer Variablen zwischengespeichert und nach einem
+Aufruf benutzt wird, ist nicht erkennbar.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): Falta netz_kern_wasm.ts vor dem Fix (07.12.2026)</summary>
+
+`src/kern/netz_kern_wasm.ts`
+
+```text
+export function schreibe(e: Exp, werte: Float64Array) {
+  new Float64Array(e.memory.buffer, e.puffer(werte.length), werte.length).set(werte);
+}
+export const lies = (e: Exp, h: number, n: number) => new Float64Array(this.e.memory.buffer, e.netzh_aus!(h), n).slice();
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): Zeiger vorher geholt, Methodenaufruf hinter der Ansicht</summary>
+
+`src/kern/netz_kern_wasm.ts`
+
+```text
+const p = e.puffer(werte.length);
+new Float64Array(e.memory.buffer, p, werte.length).set(werte);
+const kopie = new Float64Array(e.memory.buffer, p, n).slice();
 ```
 
 </details>
