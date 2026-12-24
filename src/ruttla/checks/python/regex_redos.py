@@ -147,9 +147,9 @@ def quadratic_line_start(pattern: str, multiline: bool) -> bool:
 _SPACE = frozenset(" \t\n\r\f\v")
 _ESCAPED_SPACE = {"s": _SPACE, "t": frozenset("\t"), "n": frozenset("\n"),
                   "r": frozenset("\r"), "f": frozenset("\f"), "v": frozenset("\v")}
-_QUANTIFIER = re.compile(r"(?:([*+?])|\{(\d*)(,?)(\d*)\})([?+]?)")
+_QUANTIFIER = re.compile(r"(?:([*+?])|\{(\d{0,9})(?:(,)(\d{0,9}))?\})([?+]?)")
 _GROUP_HEAD = re.compile(r"\?(?::|P<\w+>|[aiLmsux]*(?:-[imsx]+)?:)")
-_COMMENT_OR_FLAGS = re.compile(r"\(\?(?:#[^)]*|[aiLmsux]+)\)")
+_COMMENT_OR_FLAGS = re.compile(r"\(\?(?:#[^)]*(?:\)|$)|[aiLmsux]+\))")
 
 
 @dataclass
@@ -167,6 +167,10 @@ class _Item:
     many: bool = False        # Obergrenze > 1 und größer als die Untergrenze
     unbounded: bool = False
     possessive: bool = False
+    # Nur Gruppen, beim Parsen einmal berechnet (sonst kubisch in der Tiefe).
+    leading: frozenset[str] = frozenset()
+    trailing: frozenset[str] = frozenset()
+    may_be_empty: bool = False
 
 
 @dataclass
@@ -208,7 +212,11 @@ class _Parser:
                 self.pos += 1
             inner = self.branches()
             self.pos += 1                      # schließende Klammer
-            return _Item(branches=inner, opaque=opaque)
+            return _Item(branches=inner, opaque=opaque,
+                         leading=_edge(inner, trailing=False),
+                         trailing=_edge(inner, trailing=True),
+                         may_be_empty=not opaque and any(
+                             all(_nullable(i) for i in branch) for branch in inner))
         if ch == "[":
             return _Item(space=self._char_class())
         if ch == "\\":
@@ -239,8 +247,8 @@ class _Parser:
 
     def _quantified(self, item: _Item) -> _Item:
         m = _QUANTIFIER.match(self.pattern, self.pos)
-        if not m or not (m.group(1) or m.group(2) or m.group(4)):
-            return item                        # auch "{" als normales Zeichen
+        if not m or not (m.group(1) or m.group(2) or m.group(3)):
+            return item                        # "{", "{}": normale Zeichen
         self.pos = m.end()
         if m.group(1):
             item.low = 1 if m.group(1) == "+" else 0
@@ -255,11 +263,7 @@ class _Parser:
 
 
 def _nullable(item: _Item) -> bool:
-    if item.low == 0:
-        return True
-    if item.branches is None or item.opaque:
-        return False
-    return any(all(_nullable(i) for i in branch) for branch in item.branches)
+    return item.low == 0 or item.may_be_empty
 
 
 def _edge(branches: list[list[_Item]], *, trailing: bool) -> frozenset[str]:
@@ -271,7 +275,7 @@ def _edge(branches: list[list[_Item]], *, trailing: bool) -> frozenset[str]:
             if item.opaque or (item.possessive and trailing):
                 break
             if item.branches is not None:
-                found |= passed & _edge(item.branches, trailing=trailing)
+                found |= passed & (item.trailing if trailing else item.leading)
             elif item.many:
                 found |= passed & item.space
             if _nullable(item):
@@ -288,8 +292,7 @@ def _ambiguous(branches: list[list[_Item]], must_follow: bool) -> bool:
         for item in reversed(branch):
             if item.branches is not None:
                 loops = item.unbounded and not item.possessive and not item.opaque
-                if (loops and follows and _edge(item.branches, trailing=True)
-                        & _edge(item.branches, trailing=False)):
+                if loops and follows and item.trailing & item.leading:
                     return True
                 backtracks = not item.opaque and not item.possessive
                 if _ambiguous(item.branches, follows and backtracks):

@@ -12,10 +12,12 @@ import random
 import string
 import subprocess
 import sys
+import time
 import unittest
 
 from _support import REPO, cli, cli_json, make_tree
 
+from ruttla.checks.python.regex_redos import ambiguous_repeat
 from ruttla.config import Config
 from ruttla.context import Context
 from ruttla.discovery import strip_comments
@@ -40,6 +42,24 @@ class EscapingProperties(unittest.TestCase):
             self.assertNotIn("\t", value)
             self.assertLessEqual(len(value.splitlines()), 1)
             self.assertNotIn("\n", value)
+
+
+class RegexParserProperties(unittest.TestCase):
+    """Die ReDoS-Regel liest fremde Muster — sie darf an ihnen nicht selbst hängen."""
+
+    def test_hostile_patterns_stay_fast(self) -> None:
+        patterns = ("a{" + "1" * 100_000, "a{1" * 20_000, "(?#" * 20_000, "(" * 50_000,
+                    "(?:" * 300 + "a" + ")+" * 300 + ";", r"(?:\s*a\s*,)+" * 5_000)
+        start = time.monotonic()
+        for pattern in patterns:
+            self.assertFalse(ambiguous_repeat(pattern), pattern[:20])
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_random_patterns_never_crash(self) -> None:
+        rng = random.Random(7)
+        for _ in range(ROUNDS * 5):
+            ambiguous_repeat("".join(rng.choice(r"()[]{}?*+|^$\\s ,1:P<>=!#a") for _ in range(30)),
+                             verbose=rng.random() < 0.5)
 
 
 class CommentStrippingProperties(unittest.TestCase):
