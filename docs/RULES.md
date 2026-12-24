@@ -3,7 +3,7 @@
 
 # Rule catalog
 
-222 rules in 8 packs. Every rule ships at least one broken probe (must FAIL) and one healthy probe (must PASS); both are shown below as the rule's evidence. Rule messages are currently German.
+223 rules in 8 packs. Every rule ships at least one broken probe (must FAIL) and one healthy probe (must PASS); both are shown below as the rule's evidence. Rule messages are currently German.
 
 | Pack | Rules | Blocking without profile |
 |---|---:|---:|
@@ -12,7 +12,7 @@
 | godot | 42 | 1 |
 | python | 8 | 0 |
 | raspberry | 6 | 0 |
-| universal | 51 | 11 |
+| universal | 52 | 11 |
 | unreal | 6 | 0 |
 | web | 42 | 4 |
 
@@ -6825,6 +6825,44 @@ opts={'method':'app-store-connect','destination':'upload',
 auth=['-allowProvisioningUpdates','-authenticationKeyPath',str(key)]
 opts={'method':'app-store-connect','destination':'export',
     'signingStyle':'manual','signingCertificate':'Apple Distribution','provisioningProfiles':{bid:uuid}}
+```
+
+</details>
+
+### `assets.glb_animated_unskinned_parts`
+
+**GLB: animiertes Modell aus vielen Einzelnetzen ohne Skin**
+
+- Default severity: `warning`
+- Lifecycle: stable, introduced in 0.1.0
+- Guideline: GUIDELINES.md § Animated GLB models
+- Public rationale: [GUIDELINES.md › animated-glb-models](GUIDELINES.md#animated-glb-models)
+- Reference: <https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins>
+
+<details><summary>Why it exists</summary>
+
+```text
+Reproduced: a generated paper figure wrote every rigid sheet as its own mesh node. 303 animated mesh nodes meant 668 draw calls for one figure. One skinned mesh with one joint per vertex and one primitive per color drew the same triangles in 9 calls. Only nodes that carry a mesh, have no skin and are the target of an animation channel count. Static scenes with many meshes are not reported. A parent moving many static child meshes is not covered by this bounded check.
+```
+
+</details>
+
+<details><summary>Broken probe (must FAIL): defekt: viele animierte Einzelnetze</summary>
+
+`assets/figure.gltf`
+
+```text
+{"asset":{"version":"2.0"},"nodes":[{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0},{"mesh":0}],"animations":[{"channels":[{"sampler":0,"target":{"node":0,"path":"rotation"}},{"sampler":0,"target":{"node":1,"path":"rotation"}},{"sampler":0,"target":{"node":2,"path":"rotation"}},{"sampler":0,"target":{"node":3,"path":"rotation"}},{"sampler":0,"target":{"node":4,"path":"rotation"}},{"sampler":0,"target":{"node":5,"path":"rotation"}},{"sampler":0,"target":{"node":6,"path":"rotation"}},{"sampler":0,"target":{"node":7,"path":"rotation"}},{"sampler":0,"target":{"node":8,"path":"rotation"}},{"sampler":0,"target":{"node":9,"path":"rotation"}},{"sampler":0,"target":{"node":10,"path":"rotation"}},{"sampler":0,"target":{"node":11,"path":"rotation"}},{"sampler":0,"target":{"node":12,"path":"rotation"}},{"sampler":0,"target":{"node":13,"path":"rotation"}},{"sampler":0,"target":{"node":14,"path":"rotation"}},{"sampler":0,"target":{"node":15,"path":"rotation"}},{"sampler":0,"target":{"node":16,"path":"rotation"}},{"sampler":0,"target":{"node":17,"path":"rotation"}},{"sampler":0,"target":{"node":18,"path":"rotation"}},{"sampler":0,"target":{"node":19,"path":"rotation"}},{"sampler":0,"target":{"node":20,"path":"rotation"}},{"sampler":0,"target":{"node":21,"path":"rotation"}},{"sampler":0,"target":{"node":22,"path":"rotation"}},{"sampler":0,"target":{"node":23,"path":"rotation"}},{"sampler":0,"target":{"node":24,"path":"rotation"}},{"sampler":0,"target":{"node":25,"path":"rotation"}},{"sampler":0,"target":{"node":26,"path":"rotation"}},{"sampler":0,"target":{"node":27,"path":"rotation"}},{"sampler":0,"target":{"node":28,"path":"rotation"}},{"sampler":0,"target":{"node":29,"path":"rotation"}},{"sampler":0,"target":{"node":30,"path":"rotation"}},{"sampler":0,"target":{"node":31,"path":"rotation"}},{"sampler":0,"target":{"node":32,"path":"rotation"}},{"sampler":0,"target":{"node":33,"path":"rotation"}},{"sampler":0,"target":{"node":34,"path":"rotation"}},{"sampler":0,"target":{"node":35,"path":"rotation"}},{"sampler":0,"target":{"node":36,"path":"rotation"}},{"sampler":0,"target":{"node":37,"path":"rotation"}},{"sampler":0,"target":{"node":38,"path":"rotation"}},{"sampler":0,"target":{"node":39,"path":"rotation"}},{"sampler":0,"target":{"node":40,"path":"rotation"}},{"sampler":0,"target":{"node":41,"path":"rotation"}},{"sampler":0,"target":{"node":42,"path":"rotation"}},{"sampler":0,"target":{"node":43,"path":"rotation"}},{"sampler":0,"target":{"node":44,"path":"rotation"}},{"sampler":0,"target":{"node":45,"path":"rotation"}},{"sampler":0,"target":{"node":46,"path":"rotation"}},{"sampler":0,"target":{"node":47,"path":"rotation"}},{"sampler":0,"target":{"node":48,"path":"rotation"}},{"sampler":0,"target":{"node":49,"path":"rotation"}},{"sampler":0,"target":{"node":50,"path":"rotation"}},{"sampler":0,"target":{"node":51,"path":"rotation"}},{"sampler":0,"target":{"node":52,"path":"rotation"}},{"sampler":0,"target":{"node":53,"path":"rotation"}},{"sampler":0,"target":{"node":54,"path":"rotation"}},{"sampler":0,"target":{"node":55,"path":"rotation"}},{"sampler":0,"target":{"node":56,"path":"rotation"}},{"sampler":0,"target":{"node":57,"path":"rotation"}},{"sampler":0,"target":{"node":58,"path":"rotation"}},{"sampler":0,"target":{"node":59,"path":"rotation"}},{"sampler":0,"target":{"node":60,"path":"rotation"}},{"sampler":0,"target":{"node":61,"path":"rotation"}},{"sampler":0,"target":{"node":62,"path":"rotation"}},{"sampler":0,"target":{"node":63,"path":"rotation"}},{"sampler":0,"target":{"node":64,"path":"rotation"}}]}]}
+```
+
+</details>
+
+<details><summary>Healthy probe (must PASS): gesund: Skin (glTF)</summary>
+
+`assets/figure.gltf`
+
+```text
+{"asset":{"version":"2.0"},"nodes":[{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0},{"mesh":0,"skin":0}],"animations":[{"channels":[{"sampler":0,"target":{"node":0,"path":"rotation"}},{"sampler":0,"target":{"node":1,"path":"rotation"}},{"sampler":0,"target":{"node":2,"path":"rotation"}},{"sampler":0,"target":{"node":3,"path":"rotation"}},{"sampler":0,"target":{"node":4,"path":"rotation"}},{"sampler":0,"target":{"node":5,"path":"rotation"}},{"sampler":0,"target":{"node":6,"path":"rotation"}},{"sampler":0,"target":{"node":7,"path":"rotation"}},{"sampler":0,"target":{"node":8,"path":"rotation"}},{"sampler":0,"target":{"node":9,"path":"rotation"}},{"sampler":0,"target":{"node":10,"path":"rotation"}},{"sampler":0,"target":{"node":11,"path":"rotation"}},{"sampler":0,"target":{"node":12,"path":"rotation"}},{"sampler":0,"target":{"node":13,"path":"rotation"}},{"sampler":0,"target":{"node":14,"path":"rotation"}},{"sampler":0,"target":{"node":15,"path":"rotation"}},{"sampler":0,"target":{"node":16,"path":"rotation"}},{"sampler":0,"target":{"node":17,"path":"rotation"}},{"sampler":0,"target":{"node":18,"path":"rotation"}},{"sampler":0,"target":{"node":19,"path":"rotation"}},{"sampler":0,"target":{"node":20,"path":"rotation"}},{"sampler":0,"target":{"node":21,"path":"rotation"}},{"sampler":0,"target":{"node":22,"path":"rotation"}},{"sampler":0,"target":{"node":23,"path":"rotation"}},{"sampler":0,"target":{"node":24,"path":"rotation"}},{"sampler":0,"target":{"node":25,"path":"rotation"}},{"sampler":0,"target":{"node":26,"path":"rotation"}},{"sampler":0,"target":{"node":27,"path":"rotation"}},{"sampler":0,"target":{"node":28,"path":"rotation"}},{"sampler":0,"target":{"node":29,"path":"rotation"}},{"sampler":0,"target":{"node":30,"path":"rotation"}},{"sampler":0,"target":{"node":31,"path":"rotation"}},{"sampler":0,"target":{"node":32,"path":"rotation"}},{"sampler":0,"target":{"node":33,"path":"rotation"}},{"sampler":0,"target":{"node":34,"path":"rotation"}},{"sampler":0,"target":{"node":35,"path":"rotation"}},{"sampler":0,"target":{"node":36,"path":"rotation"}},{"sampler":0,"target":{"node":37,"path":"rotation"}},{"sampler":0,"target":{"node":38,"path":"rotation"}},{"sampler":0,"target":{"node":39,"path":"rotation"}},{"sampler":0,"target":{"node":40,"path":"rotation"}},{"sampler":0,"target":{"node":41,"path":"rotation"}},{"sampler":0,"target":{"node":42,"path":"rotation"}},{"sampler":0,"target":{"node":43,"path":"rotation"}},{"sampler":0,"target":{"node":44,"path":"rotation"}},{"sampler":0,"target":{"node":45,"path":"rotation"}},{"sampler":0,"target":{"node":46,"path":"rotation"}},{"sampler":0,"target":{"node":47,"path":"rotation"}},{"sampler":0,"target":{"node":48,"path":"rotation"}},{"sampler":0,"target":{"node":49,"path":"rotation"}},{"sampler":0,"target":{"node":50,"path":"rotation"}},{"sampler":0,"target":{"node":51,"path":"rotation"}},{"sampler":0,"target":{"node":52,"path":"rotation"}},{"sampler":0,"target":{"node":53,"path":"rotation"}},{"sampler":0,"target":{"node":54,"path":"rotation"}},{"sampler":0,"target":{"node":55,"path":"rotation"}},{"sampler":0,"target":{"node":56,"path":"rotation"}},{"sampler":0,"target":{"node":57,"path":"rotation"}},{"sampler":0,"target":{"node":58,"path":"rotation"}},{"sampler":0,"target":{"node":59,"path":"rotation"}},{"sampler":0,"target":{"node":60,"path":"rotation"}},{"sampler":0,"target":{"node":61,"path":"rotation"}},{"sampler":0,"target":{"node":62,"path":"rotation"}},{"sampler":0,"target":{"node":63,"path":"rotation"}},{"sampler":0,"target":{"node":64,"path":"rotation"}}]}]}
 ```
 
 </details>

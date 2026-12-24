@@ -1052,6 +1052,19 @@ the application was listening. Wait for a successful read-only readiness probe
 before running API/browser gates; do not classify that initial transport failure
 as a provider, feed or application-contract failure.
 
+<a id="animated-glb-models"></a>
+## Animated GLB models
+
+A generator wrote every rigid sheet of a figure as its own mesh node: 303
+animated mesh nodes and 668 draw calls for one model. One skinned mesh with one
+joint per rigid part (weight 1) and one primitive per material drew the same
+triangles in 9 calls. `assets.glb_animated_unskinned_parts` reports a GLB with
+more than 64 animated mesh nodes without a skin. Static scenes are not reported.
+A moving parent with many static mesh children is not covered.
+
+Move a constant animation track into the rest pose only if it exists in every
+clip with the same value. Otherwise the old pose remains after a clip change.
+
 <a id="linux-host-preflight"></a>
 ## Linux host preflight
 

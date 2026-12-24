@@ -22,6 +22,8 @@ GUIDELINE_FAMILIES: list[tuple[str, str, str]] = [
      "A physical safe-area inset needs one spacing owner; margin plus padding can add it twice."),
     ("docs/GUIDELINES.md § Local Swift package prerequisites", "local-swift-package-prerequisites",
      "Literal local Swift package paths need Package.swift before Xcode resolves dependencies."),
+    ("GUIDELINES.md § Animated GLB models", "animated-glb-models",
+     "One skinned mesh instead of hundreds of animated mesh nodes keeps draw calls low."),
     ("GUIDELINES.md § Linux host preflight", "linux-host-preflight",
      "Explicit host snapshots separate a reproduced tzdata defect from live VPS capabilities."),
     ("docs/GUIDELINES.md § Browser-Supabase im Remote-Dev-Modus", "browser-supabase-remote-dev",
