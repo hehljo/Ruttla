@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import sys
 import tempfile
@@ -242,6 +243,52 @@ class LifecycleTests(StatsCase):
         self.assertTrue(stats.db_path().exists())
         self.assertEqual(run_cli("stats", "delete", "--yes")[0], 0)
         self.assertFalse(stats.db_path().exists())
+
+
+class ExportContractTests(StatsCase):
+    """Export-Vertrag ``ruttla-stats/1`` (K3), docs/CONTRACTS.md „Stats export“.
+
+    Bewusst geändert:  RUTTLA_UPDATE_REPORTS=1 python3 -m unittest discover -s tests -p test_stats.py
+    Felder entfernen oder umdeuten braucht einen neuen Formatnamen, Anhängen nicht.
+    """
+
+    maxDiff = None
+    GOLDEN = REPO / "tests" / "golden" / "stats_export.json"
+
+    def test_export_matches_golden(self) -> None:
+        run_cli("stats", "enable")
+        self.scan()
+        self.scan()
+        self.write("src/a.ts", "export const ok = 1;\n")
+        self.scan()
+        out_dir = Path(self.tmp.name) / "export"
+        self.assertEqual(run_cli("stats", "export", "--period", "30", "--output-dir", str(out_dir))[0], 0)
+        self.assertEqual({p.name for p in out_dir.iterdir()},
+                         {"ruttla-stats.json", "ruttla-stats.md", stats.BADGE_NAME})
+        text = (out_dir / "ruttla-stats.json").read_text(encoding="utf-8")
+        text = re.sub(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", "<TIME>", text)
+        text = re.sub(r'"project": "[0-9a-f]{16}"', '"project": "<PROJECT>"', text)
+        if os.environ.get("RUTTLA_UPDATE_REPORTS") == "1":
+            self.GOLDEN.write_text(text, encoding="utf-8", newline="\n")
+        self.assertEqual(text, self.GOLDEN.read_text(encoding="utf-8"))
+        data = json.loads(text)
+        # Leere Listen und Nullen belegen kein Format.
+        for group in ("by_project", "by_platform", "by_error_class", "by_rule"):
+            self.assertTrue(data[group], group)
+        self.assertEqual([data["totals"][k] for k in ("new", "persisting", "fixed")], [1, 1, 1])
+
+    def test_every_field_is_documented(self) -> None:
+        doc = (REPO / "docs" / "CONTRACTS.md").read_text(encoding="utf-8")
+        section = doc.split("## Stats export\n", 1)[1].split("\n## ", 1)[0]
+
+        def keys(node: object) -> set[str]:
+            if isinstance(node, dict):
+                return {k for k in node if not k.isdigit() and k != "all"}.union(*map(keys, node.values()))
+            return set().union(*map(keys, node)) if isinstance(node, list) else set()
+
+        names = keys(json.loads(self.GOLDEN.read_text(encoding="utf-8")))
+        self.assertGreater(len(names), 40)
+        self.assertEqual(sorted(k for k in names if f"`{k}`" not in section), [])
 
 
 class LifetimeTests(StatsCase):

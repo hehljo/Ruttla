@@ -13,8 +13,15 @@ stable ID + `introduced_in` / lifecycle.
 | JSON report | `schemas/report.schema.json`, `schema_version` 1.1; consumers ignore unknown fields; `tool` stays `master_quality_gate` for 1.x (deprecated, removal not before 2.0), `tool_name` = `ruttla`. Example: `tests/golden/json_report.json` | schema major |
 | Agent format | tab-separated; new header keys and trailing fields are only appended; every field is one line; see “Agent format” | schema major |
 | SARIF | 2.1.0, `ruleId` = check ID, every result has a location, `partialFingerprints["ruttla/v1"]`. Example: `tests/golden/sarif_report.json` | major |
+| Rule format | `ruttla-rule/1`, `schemas/rule-1.schema.json`; reference: `docs/RULE_FORMAT.md`. A published format is closed; an unknown version is rejected with exit 3; see “Rule format”. Example: `tests/golden/rule_format_1.toml` | new format name, old one stays readable for the major |
+| Self-test export | `--export-self-tests DIR`, `ruttla-selftests/1`, `schemas/selftests.schema.json`; see “Self-test export” | new schema name |
+| Stats export | `ruttla stats export`, `ruttla-stats/1`; fields are only appended; see “Stats export”. Example: `tests/golden/stats_export.json` | new format name |
 | Baseline | `.ruttla/baseline.toml`, `ruttla-baseline/1`; see “Baseline”. Frozen in `tests/golden/baseline.toml` | new schema name, old one stays readable for the major |
 | Encoding | all output UTF-8 on every OS; paths `/`-separated, relative to the scan root | major |
+
+Not frozen yet, may still change within 1.x: `ruttla-hub-package/0`,
+`ruttla-hub-index/0`, `ruttla-hub-lock/0` and `ruttla-rulekit/0`
+(`ruttla rule test --format json`).
 
 ## Profile (`.ruttla.toml`)
 
@@ -58,6 +65,57 @@ required, unknown keys are errors (exit 3).
 | `reason` | non-empty text |
 | `added` | TOML date |
 | `expires` | TOML date, at most 366 days after `added`; afterwards the finding counts again |
+
+## Rule format
+
+`ruttla-rule/1` is the current format (ADR-0012). `ruttla-rule/0` has the same
+keys, defaults and meaning under the old name. It is deprecated: 1.x reads it,
+`ruttla rule test` prints a hint, removal not before 2.0. New hub submissions
+need `/1`; published packages keep their text, because hash and signature cover it.
+
+A new key, a new enum value or a changed default needs a new format version.
+Clearer error texts and faster execution do not. The pattern syntax of the Rust
+`regex` crate is part of the contract.
+
+A rule with a missing or unknown version, from any source, ends the run with
+exit 3 and names the file, its version and the readable versions. It is never
+skipped, because a skipped rule would look like a passed one.
+
+## Self-test export
+
+`ruttla --export-self-tests DIR` writes one JSON file per check (`CHECK_ID.json`)
+and `index.json` with the number of probes. A probe holds `name`, `files` (path →
+content), `expect` and `expect_finding_contains`. `expect_findings` of a
+declarative rule is not exported; the rule file keeps it.
+
+## Stats export
+
+`ruttla stats export` writes `ruttla-stats.json` (contract), `ruttla-stats.md`
+(for people, no contract) and `ruttla-stats-badge.json` (shields.io endpoint
+schema 1; the message text may change). It contains no paths, no repository
+names and no source text. Ignore fields you do not know.
+
+| Field | Value |
+|---|---|
+| `format` | `ruttla-stats/1` |
+| `generated`, `since`, `enabled_at` | UTC time `YYYY-MM-DDTHH:MM:SSZ`; `since` is null for `--period all` |
+| `period_days` | 7, 30, 90 or null for `all` |
+| `enabled` | boolean; recording is on |
+| `scans_by_period` | scans per period `7`, `30`, `90`, `all` |
+| `totals`, `local`, `ci` | sums for the period; all runs, runs outside CI, runs in CI |
+| `open_fingerprints` | findings open now, independent of the period |
+| `by_project`, `by_platform`, `by_error_class`, `by_rule` | lists; `project` is a random local ID, the others carry `name` |
+| `lifetime` | distinct problems over all recorded runs |
+| `top` | number of rows the text output shows; the lists here are complete |
+| `notes` | explanations for people, no contract |
+
+Counters: `scans`, `files_scanned`, `checks_run`, `projects`, `crashed_scans`,
+`measured_runs` (runs in which the rule passed or failed), `error`, `warning`,
+`info`, `findings` (their sum), `blocking`. Life cycle of a finding: `new`,
+`persisting`, `reappeared`, `fixed`, `indeterminate` (rule or file was not
+measured in this run). In `lifetime`: `days`, `projects_with_findings`,
+`rules_with_findings`, `found`, `open`, `regressions`, `scans_blocking`,
+`found_by_period`, `fixed_percent` (null without findings).
 
 ## Agent format
 
