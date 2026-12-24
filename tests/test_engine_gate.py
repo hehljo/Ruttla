@@ -6,11 +6,16 @@ A missing or too old toolchain is *not measured* — never green — and in CI
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from _support import REPO
 
@@ -46,6 +51,48 @@ class ToolchainState(unittest.TestCase):
         out = ("test result: ok. 2 passed; 0 failed; 0 ignored\n"
                "test result: FAILED. 1 passed; 1 failed; 0 ignored\n")
         self.assertEqual(engine_gate.count_tests(out), (3, 1))
+
+
+class VersionPair(unittest.TestCase):
+    """__version__ and engine/Cargo.toml carry the same X.Y.Z (R3-3)."""
+
+    def _state(self, package: str, engine: str) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            init, cargo = Path(tmp) / "__init__.py", Path(tmp) / "Cargo.toml"
+            init.write_text(package, encoding="utf-8")
+            cargo.write_text(f'[package]\nname = "x"\n{engine}\n[dependencies]\n'
+                             'serde = { version = "9.9.9" }\n', encoding="utf-8")
+            return engine_gate.version_state(init, cargo)
+
+    def test_repository_is_in_step(self) -> None:
+        code, why = engine_gate.version_state()
+        self.assertEqual(code, engine_gate.EXIT_OK, why)
+
+    def test_same_release_passes_with_and_without_prerelease(self) -> None:
+        for package, engine in (("1.2.3", "1.2.3"), ("1.2.3.dev0", "1.2.3"),
+                                ("1.2.3rc1", "1.2.3-rc.1")):
+            code, why = self._state(f'__version__ = "{package}"\n', f'version = "{engine}"')
+            self.assertEqual(code, engine_gate.EXIT_OK, why)
+
+    def test_any_differing_part_fails(self) -> None:
+        for engine in ("2.2.3", "1.3.3", "1.2.4", "1.2.30"):
+            code, why = self._state('__version__ = "1.2.3"\n', f'version = "{engine}"')
+            self.assertEqual(code, engine_gate.EXIT_FAILED, why)
+            self.assertIn("weichen ab", why)
+
+    def test_unreadable_version_fails(self) -> None:
+        for package, engine in (("", 'version = "1.2.3"'), ('__version__ = "1.2.3"\n', "")):
+            code, why = self._state(package, engine)
+            self.assertEqual(code, engine_gate.EXIT_FAILED, why)
+            self.assertIn("nicht lesbar", why)
+
+    def test_mismatch_is_red_even_without_toolchain(self) -> None:
+        out = io.StringIO()
+        with mock.patch.object(engine_gate, "version_state", return_value=(1, "weichen ab")), \
+                mock.patch.object(engine_gate, "_rustc_output", return_value=None), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(engine_gate.main([]), engine_gate.EXIT_FAILED)
+        self.assertIn("DURCHGEFALLEN: weichen ab", out.getvalue())
 
 
 class GateWithoutToolchain(unittest.TestCase):

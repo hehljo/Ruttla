@@ -235,7 +235,8 @@ def run_checks(ctx: Context, *, only_platform: str | None,
     engine_ids = [c.id for c in selected if c.engine]
     engine_results: dict[str, CheckResult] = {}
     engine_crash: str | None = None
-    if engine_ids and engine_mode() == "required" and find_engine() is None:
+    # Außerhalb des try: eine fremde Hauptversion beendet den Lauf (EngineError).
+    if engine_ids and find_engine() is None and engine_mode() == "required":
         raise EngineError("ruttla-engine fehlt, aber --engine required gesetzt.")
     try:
         engine_results = run_engine_rules(ctx.unscoped(), engine_ids, view="scoped")

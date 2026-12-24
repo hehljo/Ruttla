@@ -17,6 +17,7 @@ stable ID + `introduced_in` / lifecycle.
 | Self-test export | `--export-self-tests DIR`, `ruttla-selftests/1`, `schemas/selftests.schema.json`; see “Self-test export” | new schema name |
 | Stats export | `ruttla stats export`, `ruttla-stats/1`; fields are only appended; see “Stats export”. Example: `tests/golden/stats_export.json` | new format name |
 | Baseline | `.ruttla/baseline.toml`, `ruttla-baseline/1`; see “Baseline”. Frozen in `tests/golden/baseline.toml` | new schema name, old one stays readable for the major |
+| Engine version | `ruttla-engine --version` prints `ruttla-engine X.Y.Z`; the package runs only an engine of its own major version, otherwise exit 3 | major |
 | Encoding | all output UTF-8 on every OS; paths `/`-separated, relative to the scan root | major |
 
 Not frozen yet, may still change within 1.x: `ruttla-hub-package/0`,

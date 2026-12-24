@@ -16,14 +16,17 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sysconfig
 import tempfile
 import tomllib
+from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from . import __version__
 from .models import CheckResult, Finding, GateInputError, SelfTestCase, Severity, Status
 from .registry import BASELINE_VERSION, REGISTRY, Check
 
@@ -36,6 +39,8 @@ RULE_FORMATS = ("ruttla-rule/0", "ruttla-rule/1")
 RULE_FORMAT = RULE_FORMATS[-1]
 ENGINE_MODES = ("auto", "off", "required")
 ENGINE_TIMEOUT_S = 900
+ENGINE_VERSION_TIMEOUT_S = 30
+_ENGINE_VERSION = re.compile(r"ruttla-engine (\d+)\.\d+\.\d+(?:[-+]\S+)?")
 # Exit 3 der Engine: Fehlbedienung oder ungültige Regeln/Manifest.
 ENGINE_USAGE_EXIT = 3
 
@@ -48,7 +53,7 @@ _mode = os.environ.get("RUTTLA_ENGINE", "auto")
 
 
 class EngineError(RuntimeError):
-    """Engine required but missing, or the engine rejected its input."""
+    """Engine required but missing, of a foreign version, or it rejected its input."""
 
 
 def set_engine_mode(mode: str) -> None:
@@ -66,7 +71,50 @@ def rules_dir() -> Path:
     return Path(str(resources.files(__package__).joinpath("rules")))
 
 
+@lru_cache(maxsize=None)
+def _reported_version(binary: str, mtime_ns: int) -> str:
+    """First line of ``ruttla-engine --version``; one start per binary and build."""
+    # Datei statt Pipe, aus demselben Grund wie in ``run_engine_rules``.
+    with tempfile.TemporaryFile() as out:
+        try:
+            proc = subprocess.run([binary, "--version"], stdin=subprocess.DEVNULL, stdout=out,
+                                  stderr=subprocess.DEVNULL, timeout=ENGINE_VERSION_TIMEOUT_S)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise EngineError(f"ruttla-engine startet nicht ({binary}): {exc}") from exc
+        out.seek(0)
+        lines = out.read(4096).decode("utf-8", "replace").splitlines()
+    if proc.returncode != 0:
+        raise EngineError(f"ruttla-engine --version: Exit {proc.returncode} ({binary})")
+    return lines[0].strip() if lines else ""
+
+
+def version_problem(reported: str, package: str = __version__) -> str | None:
+    """Text for an unreadable or foreign major version, else ``None``."""
+    m = _ENGINE_VERSION.fullmatch(reported)
+    if m is None:
+        return f"Engine meldet keine lesbare Version: {reported[:80]!r}"
+    if int(m.group(1)) != int(package.split(".", 1)[0]):
+        return f"{reported} passt nicht zu ruttla {package} (andere Hauptversion)"
+    return None
+
+
 def find_engine() -> Path | None:
+    """The engine binary, or ``None`` if there is none.
+
+    Raises ``EngineError`` for a binary of another major version: it was found,
+    so "not measured" would hide a broken installation. The check sits here so
+    that no caller can run an unchecked binary.
+    """
+    binary = _locate_engine()
+    if binary is not None:
+        problem = version_problem(_reported_version(str(binary), binary.stat().st_mtime_ns))
+        if problem:
+            raise EngineError(f"{problem}: {binary} — `ruttla update` ausführen, die Engine neu "
+                              "bauen oder RUTTLA_ENGINE_BIN korrigieren.")
+    return binary
+
+
+def _locate_engine() -> Path | None:
     """RUTTLA_ENGINE_BIN · Skriptordner dieses Interpreters · Build im eigenen Checkout.
 
     Bewusst KEINE Suche über PATH oder das aktuelle Verzeichnis: Ruttla läuft

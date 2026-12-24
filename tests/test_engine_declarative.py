@@ -14,12 +14,14 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from _support import cli, ensure_checks_loaded, require_engine
 
 ensure_checks_loaded()
 
-from ruttla.declarative import SHADOWED, read_rules, rules_dir  # noqa: E402
+from ruttla import __version__  # noqa: E402
+from ruttla.declarative import SHADOWED, read_rules, rules_dir, version_problem  # noqa: E402
 from ruttla.registry import REGISTRY  # noqa: E402
 
 RULE = '''format = "ruttla-rule/1"
@@ -178,6 +180,49 @@ class EngineLookup(unittest.TestCase):
                 if old_bin is not None:
                     os.environ["RUTTLA_ENGINE_BIN"] = old_bin
             self.assertTrue(found is None or Path(hostile) not in found.parents, found)
+
+
+class EngineVersion(unittest.TestCase):
+    """A binary of another major version is rejected, never run or skipped."""
+
+    def test_version_problem(self) -> None:
+        for reported, package in (("ruttla-engine 1.4.0", "1.0.2"), ("ruttla-engine 0.1.0", "0.1.0.dev0"),
+                                  ("ruttla-engine 1.0.0-rc.1", "1.0.0")):
+            self.assertIsNone(version_problem(reported, package), reported)
+        for reported, package in (("ruttla-engine 2.0.0", "1.9.9"), ("ruttla-engine 1.0.0", "0.1.0.dev0"),
+                                  ("ruttla-engine 10.0.0", "1.0.0")):
+            self.assertIn("andere Hauptversion", version_problem(reported, package) or "", reported)
+        for reported in ("", "ruttla-engine", "other-tool 0.1.0"):
+            self.assertIn("keine lesbare Version", version_problem(reported, "0.1.0") or "", reported)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in engine is a shell script")
+    def test_cli_with_foreign_and_matching_major(self) -> None:
+        real = require_engine(self)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            (root / "ai.ts").write_text("const k = 1\n", encoding="utf-8")
+            fake = Path(tmp) / "fake-engine"
+            scan = (str(root), "--check", "web.secret_reaches_browser", "--format", "agent")
+            commands = (scan, ("--self-test",),
+                        ("rule", "test", str(rules_dir() / "web" / "web.secret_reaches_browser.toml")))
+
+            def run(version: str, args: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
+                fake.write_text(f'#!/bin/sh\n[ "$1" = --version ] && echo "ruttla-engine {version}" '
+                                f'&& exit 0\nexec "{real}" "$@"\n', encoding="utf-8")
+                fake.chmod(0o755)
+                with mock.patch.dict(os.environ, {"RUTTLA_ENGINE_BIN": str(fake)}):
+                    return cli(*args)
+
+            for args in commands:
+                proc = run("99.0.0", args)
+                output = proc.stdout + proc.stderr
+                self.assertEqual(proc.returncode, 3, output)
+                self.assertIn("andere Hauptversion", output)
+                self.assertNotIn("Traceback", output)
+            major = __version__.split(".", 1)[0]
+            proc = run(f"{major}.99.0", scan)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
 
 class CliEngineModes(unittest.TestCase):

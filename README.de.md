@@ -118,7 +118,8 @@ und Laufzeitbudget ([docs/RULE_FORMAT.md](docs/RULE_FORMAT.md)).
 
 Ein Checkout findet sein eigenes Build ohne Variable. Auf `PATH` oder im
 geprüften Ordner wird die Engine nie gesucht. `--engine required` macht eine
-fehlende Engine zum Runner-Fehler (Exit 3) — so gehört es in die CI.
+fehlende Engine zum Runner-Fehler (Exit 3) — so gehört es in die CI. Eine Engine
+mit anderer Hauptversion als das Paket wird immer mit Exit 3 abgelehnt.
 
 ## Aufruf
 

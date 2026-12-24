@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Umgebungs- und Testgate der Rust-Engine (ADR-0011, P11-T001) — tokenfrei.
 
+Vergleicht zuerst die Version des Python-Pakets mit der in engine/Cargo.toml
+(R3-3; braucht keine Toolchain, eine Abweichung ist immer rot).
+
 Prüft, ob die Toolchain die gemessene ``rust-version`` aus engine/Cargo.toml
 erreicht, lässt dann ``cargo test --locked`` laufen und danach die
 Python-Differenztests (``tests/test_engine_*.py``) gegen das gebaute Binary —
@@ -28,12 +31,15 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 ENGINE = REPO / "engine"
+INIT = REPO / "src" / "ruttla" / "__init__.py"
 
 EXIT_OK, EXIT_FAILED, EXIT_UNMEASURED = 0, 1, 2
 # Ein hängender Testprozess darf den Lauf nicht offen halten; die Ausgabe geht
 # deshalb in eine Datei, nie in eine Pipe.
 CARGO_TIMEOUT_S = 900
 
+_PACKAGE_VERSION = re.compile(r'^__version__\s*=\s*"([^"]+)"', re.M)
+_RELEASE = re.compile(r"\d+\.\d+\.\d+(?![\d])")
 _VERSION = re.compile(r"\brustc (\d+)\.(\d+)(?:\.(\d+))?")
 _RESULT = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed", re.M)
 
@@ -42,6 +48,24 @@ def msrv(cargo_toml: Path = ENGINE / "Cargo.toml") -> tuple[int, ...]:
     data = tomllib.loads(cargo_toml.read_text(encoding="utf-8"))
     raw = data["package"]["rust-version"]
     return tuple(int(p) for p in raw.split("."))
+
+
+def version_state(init: Path = INIT, cargo_toml: Path = ENGINE / "Cargo.toml") -> tuple[int, str]:
+    """(Exit, Grund): X.Y.Z von Paket und Engine müssen gleich sein.
+
+    Vorabkennungen zählen nicht: PEP 440 (``1.0.0.dev0``) und SemVer
+    (``1.0.0-dev.0``) schreiben sie verschieden.
+    """
+    m = _PACKAGE_VERSION.search(init.read_text(encoding="utf-8"))
+    package = m.group(1) if m else ""
+    engine = str(tomllib.loads(cargo_toml.read_text(encoding="utf-8"))["package"].get("version", ""))
+    releases = [_RELEASE.match(v) for v in (package, engine)]
+    text = f"__version__ {package or '?'}, engine/Cargo.toml {engine or '?'}"
+    if None in releases:
+        return EXIT_FAILED, f"Version nicht lesbar: {text}"
+    if releases[0].group() != releases[1].group():
+        return EXIT_FAILED, f"Versionen weichen ab: {text}"
+    return EXIT_OK, f"Versionen gleich: {text}"
 
 
 def parse_rustc_version(text: str) -> tuple[int, ...] | None:
@@ -143,15 +167,17 @@ def main(argv: list[str] | None = None) -> int:
                     help="fehlende Toolchain = durchgefallen statt nicht gemessen")
     args = ap.parse_args(argv)
 
+    worst, why = version_state()
+    print(f"engine-gate: {'BESTANDEN' if worst == EXIT_OK else 'DURCHGEFALLEN'}: {why}")
+
     code, why = toolchain_state(_rustc_output(), msrv())
     if code != EXIT_OK:
         label = "DURCHGEFALLEN" if args.require else "NICHT GEMESSEN"
         print(f"engine-gate: {label}: {why}")
-        return EXIT_FAILED if args.require else code
+        return EXIT_FAILED if args.require or worst == EXIT_FAILED else code
     print(f"engine-gate: Toolchain {why}")
 
-    # Beide Stufen laufen immer; eine rote erste Stufe verdeckt die zweite nicht.
-    worst = EXIT_OK
+    # Alle Stufen laufen immer; eine rote erste Stufe verdeckt die nächste nicht.
     for step in (run_cargo_tests, run_differential_tests):
         code, why = step()
         print(f"engine-gate: {'BESTANDEN' if code == EXIT_OK else 'DURCHGEFALLEN'}: {why}")

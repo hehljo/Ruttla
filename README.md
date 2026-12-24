@@ -36,7 +36,7 @@ never executed. Network access happens only when explicitly running `ruttla upda
 
 > Status: 0.1.0.dev0, public preview. German version: [README.de.md](README.de.md).
 <!-- ruttla:counts:begin -->
-> Zählwerte (generiert): 222 Regeln in 8 Packs · 1125/1125 Sabotage-Proben · 618 Tests gesammelt
+> Zählwerte (generiert): 222 Regeln in 8 Packs · 1125/1125 Sabotage-Proben · 625 Tests gesammelt
 <!-- ruttla:counts:end -->
 
 ## Built for Coding Agents & LLMs
@@ -111,7 +111,8 @@ PR that makes them available to everyone
 
 A checkout finds its own build without the variable. The engine is never
 looked up on `PATH` or in the scanned directory. `--engine required` turns a
-missing engine into a runner error (exit 3) — use it in CI.
+missing engine into a runner error (exit 3) — use it in CI. An engine of another
+major version than the package is always rejected with exit 3.
 
 ## Updating
 

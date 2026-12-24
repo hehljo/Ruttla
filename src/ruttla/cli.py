@@ -428,6 +428,9 @@ def run(argv: list[str] | None = None, prog: str = "ruttla") -> int:
     _utf8_streams()
     try:
         return main(argv, prog=prog)
+    except EngineError as exc:  # Selbsttest, rule, hub: ohne Scan-Report
+        print(str(exc), file=sys.stderr)
+        return EXIT_CRASH
     except KeyboardInterrupt:
         return EXIT_CRASH
     except BrokenPipeError:

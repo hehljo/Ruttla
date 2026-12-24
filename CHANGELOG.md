@@ -1,5 +1,12 @@
 # Changelog
 
+## Package and engine versions stay in step (2026-12-24)
+
+- `scripts/engine_gate.py` fails when `X.Y.Z` of `__version__` and `engine/Cargo.toml` differ,
+  also without a Rust toolchain. Pre-release suffixes are ignored.
+- Ruttla reads `ruttla-engine --version` before using a binary. Another major version, or a binary
+  that reports none, ends the run with exit 3 instead of running it. `--engine off` still works.
+
 ## Verified installer bootstrap (2026-12-24)
 
 - Both standalone installers verify the release manifest against `SHA256SUMS`
