@@ -31,12 +31,14 @@ python3 -m ruttla --explain CHECK_ID
 
 python3 -m ruttla . --strict --format agent                   # Selbstscan wie in der CI
 ruff check .
-python3 scripts/engine_gate.py --require                      # Rust: Toolchain und cargo test
+python3 scripts/engine_gate.py --require                      # Rust: Toolchain, Platz, cargo test, Differenz-Gate
 ```
 
 Die Suite dauert seriell mehrere Minuten. Module lassen sich parallel starten;
 `test_engine_declarative` und `test_rulekit` enthalten Zeitgrenzen von 10 s und
 werden unter Last rot. So ein Befund zählt erst, wenn er allein wiederholt rot ist.
+`test_rulekit` braucht mit dem Debug-Build bis 5,6 s Rechenzeit je Scan, mit dem Release-Build 0,7 s: unter Last
+`RUTTLA_ENGINE_BIN=$PWD/engine/target/release/ruttla-engine` setzen.
 
 Pre-Commit-Hook einmal je Klon einschalten: `git config core.hooksPath .githooks`. Er prüft
 Selbsttest, Zählwerte und die Zulassung geänderter deklarativer Regeln.
@@ -83,6 +85,7 @@ oder ein eigenes `--check`.
 | `tests/golden/check_ids.txt` | ID sortiert eintragen. Entfernte IDs nach `check_ids_removed.txt` |
 | `guideline` der Regel | Muss auf eine Familie in `catalog.py` (`GUIDELINE_FAMILIES`) passen, deren Anker in `docs/GUIDELINES.md` existiert |
 | `docs/RULES.md` | `python3 scripts/gen_rule_docs.py`, nie von Hand |
+| `tests/golden/engine_corpus.json` | Nur deklarative Regeln: `python3 scripts/diff_corpus.py --write`, auch nach geänderten Mustern oder Proben. Den Diff lesen, er zeigt jede geänderte Fundstelle |
 | Zählwerte in README, STATUS, `docs/` | `python3 scripts/gen_counts.py`, danach `--check`. Prüft der Pre-Commit-Hook, nicht die CI |
 | Jeder `[[match.exclude]]` | Braucht eine PASS-Probe, die ohne ihn rot wird, sonst lehnt `ruttla rule test` die Regel ab |
 | `CHANGELOG.md` | Eintrag |

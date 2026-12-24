@@ -1,0 +1,4698 @@
+{
+ "detect": {
+  "cases/flutter": {
+   "platforms": [
+    "universal"
+   ],
+   "roots": []
+  },
+  "cases/godot_ios_export": {
+   "platforms": [
+    "apple",
+    "godot",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "project.godot",
+     "path": ".",
+     "platform": "godot"
+    },
+    {
+     "marker": "ios/Game.xcodeproj/project.pbxproj",
+     "path": "ios",
+     "platform": "apple"
+    }
+   ]
+  },
+  "cases/godot_unreal_unity": {
+   "platforms": [
+    "godot",
+    "unity",
+    "universal",
+    "unreal"
+   ],
+   "roots": [
+    {
+     "marker": "gd/project.godot",
+     "path": "gd",
+     "platform": "godot"
+    },
+    {
+     "marker": "ue/Shooter.uproject",
+     "path": "ue",
+     "platform": "unreal"
+    },
+    {
+     "marker": "un/ProjectSettings/ProjectVersion.txt",
+     "path": "un",
+     "platform": "unity"
+    }
+   ]
+  },
+  "cases/python_raspberry": {
+   "platforms": [
+    "python",
+    "raspberry",
+    "universal"
+   ],
+   "roots": []
+  },
+  "cases/swift_python_tools": {
+   "platforms": [
+    "apple",
+    "python",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "App.xcodeproj/project.pbxproj",
+     "path": ".",
+     "platform": "apple"
+    }
+   ]
+  },
+  "cases/web_supabase": {
+   "platforms": [
+    "universal",
+    "web"
+   ],
+   "roots": [
+    {
+     "marker": "package.json",
+     "path": ".",
+     "platform": "web"
+    }
+   ]
+  },
+  "packs/apple/broken": {
+   "platforms": [
+    "apple",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "apple.api_availability_unguarded/P.xcodeproj/project.pbxproj",
+     "path": "apple.api_availability_unguarded",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.bundle_id_mismatch/P.xcodeproj/project.pbxproj",
+     "path": "apple.bundle_id_mismatch",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.project_settings/P.xcodeproj/project.pbxproj",
+     "path": "apple.project_settings",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.app_category_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.app_category_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.app_sandbox_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.app_sandbox_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.archive_action/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.archive_action",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.display_name_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.display_name_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.scheme_target_reference/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.scheme_target_reference",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.shared_scheme_present/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.shared_scheme_present",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.shared_scheme_xml/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.shared_scheme_xml",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.signing_team_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.signing_team_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.xcstrings_incomplete/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.xcstrings_incomplete",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.unguarded_module_import/P.xcodeproj/project.pbxproj",
+     "path": "apple.unguarded_module_import",
+     "platform": "apple"
+    }
+   ]
+  },
+  "packs/apple/healthy": {
+   "platforms": [
+    "apple",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "apple.api_availability_unguarded/P.xcodeproj/project.pbxproj",
+     "path": "apple.api_availability_unguarded",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.bundle_id_mismatch/P.xcodeproj/project.pbxproj",
+     "path": "apple.bundle_id_mismatch",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.bundle_module_outside_spm_resources/Package.swift",
+     "path": "apple.bundle_module_outside_spm_resources",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.project_settings/P.xcodeproj/project.pbxproj",
+     "path": "apple.project_settings",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.app_category_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.app_category_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.app_sandbox_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.app_sandbox_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.archive_action/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.archive_action",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.display_name_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.display_name_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.scheme_target_reference/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.scheme_target_reference",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.shared_scheme_present/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.shared_scheme_present",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.shared_scheme_xml/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.shared_scheme_xml",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.signing_team_missing/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.signing_team_missing",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.release.xcstrings_incomplete/P.xcodeproj/project.pbxproj",
+     "path": "apple.release.xcstrings_incomplete",
+     "platform": "apple"
+    },
+    {
+     "marker": "apple.unguarded_module_import/P.xcodeproj/project.pbxproj",
+     "path": "apple.unguarded_module_import",
+     "platform": "apple"
+    }
+   ]
+  },
+  "packs/godot/broken": {
+   "platforms": [
+    "godot",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "godot.missing_main_scene/project.godot",
+     "path": "godot.missing_main_scene",
+     "platform": "godot"
+    }
+   ]
+  },
+  "packs/godot/healthy": {
+   "platforms": [
+    "godot",
+    "universal"
+   ],
+   "roots": [
+    {
+     "marker": "godot.missing_main_scene/project.godot",
+     "path": "godot.missing_main_scene",
+     "platform": "godot"
+    }
+   ]
+  },
+  "packs/python/broken": {
+   "platforms": [
+    "python",
+    "universal"
+   ],
+   "roots": []
+  },
+  "packs/python/healthy": {
+   "platforms": [
+    "python",
+    "universal"
+   ],
+   "roots": []
+  },
+  "packs/raspberry/broken": {
+   "platforms": [
+    "python",
+    "raspberry",
+    "universal"
+   ],
+   "roots": []
+  },
+  "packs/raspberry/healthy": {
+   "platforms": [
+    "python",
+    "raspberry",
+    "universal"
+   ],
+   "roots": []
+  },
+  "packs/universal/broken": {
+   "platforms": [
+    "python",
+    "universal",
+    "web"
+   ],
+   "roots": [
+    {
+     "marker": "brand.derived_asset_named_after_brand/package.json",
+     "path": "brand.derived_asset_named_after_brand",
+     "platform": "web"
+    },
+    {
+     "marker": "brand.hardcoded_in_display/package.json",
+     "path": "brand.hardcoded_in_display",
+     "platform": "web"
+    }
+   ]
+  },
+  "packs/universal/healthy": {
+   "platforms": [
+    "python",
+    "universal",
+    "web"
+   ],
+   "roots": [
+    {
+     "marker": "brand.derived_asset_named_after_brand/package.json",
+     "path": "brand.derived_asset_named_after_brand",
+     "platform": "web"
+    },
+    {
+     "marker": "brand.hardcoded_in_display/package.json",
+     "path": "brand.hardcoded_in_display",
+     "platform": "web"
+    }
+   ]
+  },
+  "packs/unreal/broken": {
+   "platforms": [
+    "universal",
+    "unreal"
+   ],
+   "roots": []
+  },
+  "packs/unreal/healthy": {
+   "platforms": [
+    "universal",
+    "unreal"
+   ],
+   "roots": []
+  },
+  "packs/web/broken": {
+   "platforms": [
+    "universal",
+    "web"
+   ],
+   "roots": [
+    {
+     "marker": "web.legal_pages_missing/package.json",
+     "path": "web.legal_pages_missing",
+     "platform": "web"
+    },
+    {
+     "marker": "web.secret_reaches_browser/package.json",
+     "path": "web.secret_reaches_browser",
+     "platform": "web"
+    }
+   ]
+  },
+  "packs/web/healthy": {
+   "platforms": [
+    "universal",
+    "web"
+   ],
+   "roots": [
+    {
+     "marker": "web.legal_pages_missing/package.json",
+     "path": "web.legal_pages_missing",
+     "platform": "web"
+    },
+    {
+     "marker": "web.secret_reaches_browser/package.json",
+     "path": "web.secret_reaches_browser",
+     "platform": "web"
+    }
+   ]
+  }
+ },
+ "findings": {
+  "apple.credential_in_url_query": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/apple.credential_in_url_query/00": {
+    "findings": [
+     "error Sources/Client.swift:3"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.credential_in_url_query/01": {
+    "findings": [
+     "error Sources/Client.swift:1"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.credential_in_url_query/02": {
+    "findings": [
+     "error Sources/Client.swift:1"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.credential_in_url_query/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/apple.credential_in_url_query/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/apple.credential_in_url_query/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/apple.credential_in_url_query/06": {
+    "findings": [
+     "error Sources/Client.swift:2"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.credential_in_url_query/07": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "apple.store_export_cloud_signing": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/apple.store_export_cloud_signing/00": {
+    "findings": [
+     "warning scripts/upload.py:3"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.store_export_cloud_signing/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/apple.store_export_cloud_signing/02": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "apple.swiftui_empty_localized_label": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/apple.swiftui_empty_localized_label/00": {
+    "findings": [
+     "warning Sources/App/MainView.swift:2",
+     "warning Sources/App/MainView.swift:4"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.swiftui_empty_localized_label/01": {
+    "findings": [
+     "warning Sources/App/A.swift:1"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.swiftui_empty_localized_label/02": {
+    "findings": [
+     "warning Sources/App/B.swift:1"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.swiftui_empty_localized_label/03": {
+    "findings": [
+     "warning Sources/App/C.swift:2"
+    ],
+    "status": "fail"
+   },
+   "rules/apple.swiftui_empty_localized_label/04": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "brand.manual_derivation_comment": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/broken": {
+    "findings": [
+     "warning brand.manual_derivation_comment/src/gen.ts:1"
+    ],
+    "status": "fail"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/brand.manual_derivation_comment/00": {
+    "findings": [
+     "warning src/gen.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/brand.manual_derivation_comment/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/brand.manual_derivation_comment/02": {
+    "findings": [
+     "warning src/gen.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/brand.manual_derivation_comment/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/brand.manual_derivation_comment/04": {
+    "findings": [
+     "warning src/gen.ts:2"
+    ],
+    "status": "fail"
+   },
+   "rules/brand.manual_derivation_comment/05": {
+    "findings": [
+     "warning src/gen.ts:1"
+    ],
+    "status": "fail"
+   }
+  },
+  "ci.action_node20_runtime": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/ci.action_node20_runtime/00": {
+    "findings": [
+     "warning .github/workflows/ci.yml:4",
+     "warning .github/workflows/ci.yml:6"
+    ],
+    "status": "fail"
+   },
+   "rules/ci.action_node20_runtime/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "docs.blank_lines_at_eof": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/docs.blank_lines_at_eof/00": {
+    "findings": [
+     "warning docs/test.md:3"
+    ],
+    "status": "fail"
+   },
+   "rules/docs.blank_lines_at_eof/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "docs.trailing_whitespace": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [
+     "warning docs.trailing_whitespace/docs/test.md:2"
+    ],
+    "status": "fail"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/docs.trailing_whitespace/00": {
+    "findings": [
+     "warning docs/test.md:2"
+    ],
+    "status": "fail"
+   },
+   "rules/docs.trailing_whitespace/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/docs.trailing_whitespace/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/docs.trailing_whitespace/03": {
+    "findings": [
+     "warning docs/test.md:1",
+     "warning docs/test.md:2",
+     "warning docs/test.md:3"
+    ],
+    "status": "fail"
+   },
+   "rules/docs.trailing_whitespace/04": {
+    "findings": [
+     "warning docs/test.md:1"
+    ],
+    "status": "fail"
+   },
+   "rules/docs.trailing_whitespace/05": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "dotnet.wpf_window_max_size_work_area": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/dotnet.wpf_window_max_size_work_area/00": {
+    "findings": [
+     "warning MainWindow.xaml.cs:4"
+    ],
+    "status": "fail"
+   },
+   "rules/dotnet.wpf_window_max_size_work_area/01": {
+    "findings": [
+     "warning WindowLayout.cs:2",
+     "warning WindowLayout.cs:3"
+    ],
+    "status": "fail"
+   },
+   "rules/dotnet.wpf_window_max_size_work_area/02": {
+    "findings": [
+     "warning MainWindow.xaml:1"
+    ],
+    "status": "fail"
+   },
+   "rules/dotnet.wpf_window_max_size_work_area/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/dotnet.wpf_window_max_size_work_area/04": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "gate.rg_absence_check": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/gate.rg_absence_check/00": {
+    "findings": [
+     "warning tools/run_all_gates.sh:1"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.rg_absence_check/01": {
+    "findings": [
+     "warning check.sh:1",
+     "warning check.sh:2",
+     "warning check.sh:3"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.rg_absence_check/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.rg_absence_check/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.rg_absence_check/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.rg_absence_check/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.rg_absence_check/06": {
+    "findings": [
+     "warning a.sh:1"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.rg_absence_check/07": {
+    "findings": [
+     "warning b.sh:3"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.rg_absence_check/08": {
+    "findings": [
+     "warning c.sh:1"
+    ],
+    "status": "fail"
+   }
+  },
+  "gate.unmeasured_without_cause": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.unmeasured_without_cause/00": {
+    "findings": [
+     "warning scripts/pruefstand/connect-edge.mjs:3"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.unmeasured_without_cause/01": {
+    "findings": [
+     "warning checks/probe.py:4"
+    ],
+    "status": "fail"
+   },
+   "rules/gate.unmeasured_without_cause/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.unmeasured_without_cause/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/gate.unmeasured_without_cause/04": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.fixed_wait_instead_of_state": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [
+     "warning godot.fixed_wait_instead_of_state/src/a.gd:3"
+    ],
+    "status": "fail"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.fixed_wait_instead_of_state/00": {
+    "findings": [
+     "warning src/a.gd:3"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.fixed_wait_instead_of_state/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.fragile_node_path": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [
+     "warning godot.fragile_node_path/src/a.gd:3"
+    ],
+    "status": "fail"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.fragile_node_path/00": {
+    "findings": [
+     "warning src/a.gd:3"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.fragile_node_path/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.ios_tracking_usage_in_preset": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.ios_tracking_usage_in_preset/00": {
+    "findings": [
+     "error export_presets.cfg:6",
+     "error export_presets.cfg:7"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.ios_tracking_usage_in_preset/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.multiplayer_peer_null": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.multiplayer_peer_null/00": {
+    "findings": [
+     "warning scripts/app.gd:4"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.multiplayer_peer_null/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.number_in_catalog_text": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.number_in_catalog_text/00": {
+    "findings": [
+     "info localization/ui.csv:2"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.number_in_catalog_text/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/godot.number_in_catalog_text/02": {
+    "findings": [
+     "info localization/ui.csv:2"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.number_in_catalog_text/03": {
+    "findings": [
+     "info localization/ui.csv:2",
+     "info localization/ui.csv:3"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.number_in_catalog_text/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/godot.number_in_catalog_text/05": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.number_in_catalog_text/06": {
+    "findings": [
+     "info localization/ui.csv:2"
+    ],
+    "status": "fail"
+   }
+  },
+  "godot.private_call_on_other_object": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.private_call_on_other_object/00": {
+    "findings": [
+     "warning scripts/worker.gd:4",
+     "warning scripts/worker.gd:5"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.private_call_on_other_object/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/godot.private_call_on_other_object/02": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.save_per_booking": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.save_per_booking/00": {
+    "findings": [
+     "warning scripts/save_service.gd:2",
+     "warning scripts/save_service.gd:6"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.save_per_booking/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.skeleton_modifier_scale_compounding": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.skeleton_modifier_scale_compounding/00": {
+    "findings": [
+     "warning src/modifier.gd:4"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.skeleton_modifier_scale_compounding/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "godot.typed_lambda_on_freed_objects": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/godot.typed_lambda_on_freed_objects/00": {
+    "findings": [
+     "error scripts/bar.gd:4"
+    ],
+    "status": "fail"
+   },
+   "rules/godot.typed_lambda_on_freed_objects/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "powershell.readonly_automatic_variable": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/powershell.readonly_automatic_variable/00": {
+    "findings": [
+     "error tools/play.ps1:2",
+     "error tools/play.ps1:5"
+    ],
+    "status": "fail"
+   },
+   "rules/powershell.readonly_automatic_variable/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/powershell.readonly_automatic_variable/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/powershell.readonly_automatic_variable/03": {
+    "findings": [
+     "error a.ps1:1",
+     "error a.ps1:2",
+     "error a.ps1:4",
+     "error a.ps1:5",
+     "error a.ps1:7"
+    ],
+    "status": "fail"
+   },
+   "rules/powershell.readonly_automatic_variable/04": {
+    "findings": [
+     "error a.ps1:2"
+    ],
+    "status": "fail"
+   },
+   "rules/powershell.readonly_automatic_variable/05": {
+    "findings": [
+     "error a.ps1:1"
+    ],
+    "status": "fail"
+   },
+   "rules/powershell.readonly_automatic_variable/06": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "quality.assistant_trace": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/broken": {
+    "findings": [
+     "warning quality.assistant_trace/src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.assistant_trace/00": {
+    "findings": [
+     "warning src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/quality.assistant_trace/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.assistant_trace/02": {
+    "findings": [
+     "warning src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/quality.assistant_trace/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.assistant_trace/04": {
+    "findings": [
+     "warning src/a.ts:2"
+    ],
+    "status": "fail"
+   }
+  },
+  "quality.child_output_head_truncated": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.child_output_head_truncated/00": {
+    "findings": [
+     "warning scripts/run.mjs:2"
+    ],
+    "status": "fail"
+   },
+   "rules/quality.child_output_head_truncated/01": {
+    "findings": [
+     "warning tools/run.py:3"
+    ],
+    "status": "fail"
+   },
+   "rules/quality.child_output_head_truncated/02": {
+    "findings": [
+     "warning a.js:1"
+    ],
+    "status": "fail"
+   },
+   "rules/quality.child_output_head_truncated/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.child_output_head_truncated/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.child_output_head_truncated/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.child_output_head_truncated/06": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "secrets.credential_in_url": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "pass"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/secrets.credential_in_url/00": {
+    "findings": [
+     "error Sources/Api.swift:1"
+    ],
+    "status": "fail"
+   },
+   "rules/secrets.credential_in_url/01": {
+    "findings": [
+     "error src/api.ts:1",
+     "error tool/login.py:1"
+    ],
+    "status": "fail"
+   },
+   "rules/secrets.credential_in_url/02": {
+    "findings": [
+     "error src/a.js:1"
+    ],
+    "status": "fail"
+   },
+   "rules/secrets.credential_in_url/03": {
+    "findings": [
+     "error src/b.js:2"
+    ],
+    "status": "fail"
+   },
+   "rules/secrets.credential_in_url/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/secrets.credential_in_url/05": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "shell.xdg_home_relative": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/shell.xdg_home_relative/00": {
+    "findings": [
+     "error tools/capture.sh:1",
+     "error tools/capture.sh:2",
+     "error tools/capture.sh:3"
+    ],
+    "status": "fail"
+   },
+   "rules/shell.xdg_home_relative/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/shell.xdg_home_relative/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/shell.xdg_home_relative/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/shell.xdg_home_relative/04": {
+    "findings": [
+     "error a.sh:1"
+    ],
+    "status": "fail"
+   },
+   "rules/shell.xdg_home_relative/05": {
+    "findings": [
+     "error a.sh:2"
+    ],
+    "status": "fail"
+   },
+   "rules/shell.xdg_home_relative/06": {
+    "findings": [
+     "error a.sh:1"
+    ],
+    "status": "fail"
+   },
+   "rules/shell.xdg_home_relative/07": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "sql.trigger_skip_if_row_exists": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/sql.trigger_skip_if_row_exists/00": {
+    "findings": [
+     "warning migrations/135.sql:4"
+    ],
+    "status": "fail"
+   },
+   "rules/sql.trigger_skip_if_row_exists/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.anonymous_testimonial": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.anonymous_testimonial/00": {
+    "findings": [
+     "warning src/components/LandingPage.tsx:3"
+    ],
+    "status": "fail"
+   },
+   "rules/web.anonymous_testimonial/01": {
+    "findings": [
+     "warning src/lib/locales/de.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.anonymous_testimonial/02": {
+    "findings": [
+     "warning src/Quote.jsx:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.anonymous_testimonial/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.anonymous_testimonial/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.anonymous_testimonial/05": {
+    "findings": [
+     "warning src/a.tsx:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.anonymous_testimonial/06": {
+    "findings": [
+     "warning src/a.tsx:1",
+     "warning src/a.tsx:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.anonymous_testimonial/07": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.bottom_bar_full_safe_area_padding": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.bottom_bar_full_safe_area_padding/00": {
+    "findings": [
+     "warning src/styles/app.css:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.bottom_bar_full_safe_area_padding/01": {
+    "findings": [
+     "warning src/components/TabBar.vue:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.bottom_bar_full_safe_area_padding/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.bottom_bar_full_safe_area_padding/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.bottom_bar_full_safe_area_padding/04": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.capacitor_app_start_path_spa_route": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/00": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/06": {
+    "findings": [
+     "error capacitor.config.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/07": {
+    "findings": [
+     "error capacitor.config.js:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/08": {
+    "findings": [
+     "error capacitor.config.mjs:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/09": {
+    "findings": [
+     "error ios/App/App/capacitor.config.json:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/10": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_app_start_path_spa_route/11": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "web.capacitor_keyboard_native_resize": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.capacitor_keyboard_native_resize/00": {
+    "findings": [
+     "warning capacitor.config.ts:3"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_keyboard_native_resize/01": {
+    "findings": [
+     "warning capacitor.config.ts:1",
+     "warning ios/App/App/capacitor.config.json:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_keyboard_native_resize/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_keyboard_native_resize/03": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.capacitor_plugin_resolved_from_promise": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/00": {
+    "findings": [
+     "warning src/data.js:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/01": {
+    "findings": [
+     "warning src/plugins.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/02": {
+    "findings": [
+     "warning src/storage.ts:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/03": {
+    "findings": [
+     "warning src/browser.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_plugin_resolved_from_promise/06": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.capacitor_remote_server_url": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.capacitor_remote_server_url/00": {
+    "findings": [
+     "error capacitor.config.json:4"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_remote_server_url/01": {
+    "findings": [
+     "error capacitor.config.ts:4"
+    ],
+    "status": "fail"
+   },
+   "rules/web.capacitor_remote_server_url/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.capacitor_remote_server_url/03": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "web.emoji_in_display_text": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.emoji_in_display_text/00": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.emoji_in_display_text/01": {
+    "findings": [
+     "warning src/components/AppShell.vue:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.emoji_in_display_text/02": {
+    "findings": [
+     "warning src/i18n/de.json:2",
+     "warning src/i18n/de.json:3"
+    ],
+    "status": "fail"
+   },
+   "rules/web.emoji_in_display_text/03": {
+    "findings": [
+     "warning src/App.tsx:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.emoji_in_display_text/04": {
+    "findings": [
+     "warning src/App.tsx:1",
+     "warning src/App.tsx:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.emoji_in_display_text/05": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.emoji_in_display_text/06": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.grid_overlay_without_column": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.grid_overlay_without_column/00": {
+    "findings": [
+     "warning styles/app.css:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.grid_overlay_without_column/01": {
+    "findings": [
+     "warning overlay.scss:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.grid_overlay_without_column/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.grid_overlay_without_column/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.grid_overlay_without_column/04": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.hardcoded_endpoint": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [
+     "warning web.hardcoded_endpoint/src/api.ts:1"
+    ],
+    "status": "fail"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/00": {
+    "findings": [
+     "warning src/api.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.hardcoded_endpoint/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/05": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.ios_input_font_below_16px": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.ios_input_font_below_16px/00": {
+    "findings": [
+     "warning src/views/LoginView.vue:2",
+     "warning src/views/LoginView.vue:7"
+    ],
+    "status": "fail"
+   },
+   "rules/web.ios_input_font_below_16px/01": {
+    "findings": [
+     "warning src/Filter.tsx:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.ios_input_font_below_16px/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.ios_input_font_below_16px/03": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.ios_push_prompt_on_mount": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.ios_push_prompt_on_mount/00": {
+    "findings": [
+     "error src/App.vue:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.ios_push_prompt_on_mount/01": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.path_normalize_keeps_double_slash": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.path_normalize_keeps_double_slash/00": {
+    "findings": [
+     "warning src/lib/localePath.ts:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.path_normalize_keeps_double_slash/01": {
+    "findings": [
+     "warning src/next.js:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.path_normalize_keeps_double_slash/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.path_normalize_keeps_double_slash/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.path_normalize_keeps_double_slash/04": {
+    "findings": [
+     "warning src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.path_normalize_keeps_double_slash/05": {
+    "findings": [
+     "warning src/a.ts:1",
+     "warning src/a.ts:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.path_normalize_keeps_double_slash/06": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.secret_reaches_browser": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [
+     "error web.secret_reaches_browser/src/ai.ts:1"
+    ],
+    "status": "fail"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.secret_reaches_browser/00": {
+    "findings": [
+     "error src/ai.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.secret_reaches_browser/01": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.secret_reaches_browser/02": {
+    "findings": [],
+    "status": "pass"
+   }
+  },
+  "web.vite_define_secret": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "rules/web.vite_define_secret/00": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.vite_define_secret/01": {
+    "findings": [
+     "error vite.config.ts:3"
+    ],
+    "status": "fail"
+   },
+   "rules/web.vite_define_secret/02": {
+    "findings": [
+     "error vite.config.mjs:3"
+    ],
+    "status": "fail"
+   },
+   "rules/web.vite_define_secret/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.vite_define_secret/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.vite_define_secret/05": {
+    "findings": [],
+    "status": "unmeasured"
+   }
+  },
+  "web.wasm_view_before_growing_call": {
+   "cases/flutter": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_ios_export": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/godot_unreal_unity": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/python_raspberry": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/swift_python_tools": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "cases/web_supabase": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/apple/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/apple/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/godot/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/python/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/raspberry/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/universal/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/universal/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/unreal/broken": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/unreal/healthy": {
+    "findings": [],
+    "status": "unmeasured"
+   },
+   "packs/web/broken": {
+    "findings": [],
+    "status": "pass"
+   },
+   "packs/web/healthy": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.wasm_view_before_growing_call/00": {
+    "findings": [
+     "error src/kern/netz_kern_wasm.ts:2",
+     "error src/kern/netz_kern_wasm.ts:4"
+    ],
+    "status": "fail"
+   },
+   "rules/web.wasm_view_before_growing_call/01": {
+    "findings": [
+     "error tools/kern.mjs:1",
+     "error tools/kern.mjs:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.wasm_view_before_growing_call/02": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.wasm_view_before_growing_call/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.wasm_view_before_growing_call/04": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.wasm_view_before_growing_call/05": {
+    "findings": [
+     "error src/a.ts:1",
+     "error src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.wasm_view_before_growing_call/06": {
+    "findings": [
+     "error src/a.ts:1"
+    ],
+    "status": "fail"
+   },
+   "rules/web.wasm_view_before_growing_call/07": {
+    "findings": [],
+    "status": "pass"
+   }
+  }
+ }
+}

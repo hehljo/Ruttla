@@ -1,5 +1,14 @@
 # Changelog
 
+## Difference gate over a public corpus (2026-12-24)
+
+- `scripts/diff_corpus.py` compares file inventory and platform detection between Python and the Rust
+  engine, and the findings of every declarative rule with `tests/golden/engine_corpus.json`. The corpus
+  consists of the fixture packs, six mixed projects and the rules' own probes.
+- `scripts/engine_gate.py` runs it as its last step, also in CI. The gate measures free disk space before
+  building (`--min-free-gb`, default 2) and always removes the corpus work folder.
+- `scripts/release_gate.py` uses it for K4. The previous call failed whenever no port was in progress.
+
 ## False positives fixed, severities and thresholds explained (2026-12-24)
 
 - `gate.pipe_swallows_exit_status` honours an earlier `set -o pipefail` (until `set +o pipefail` or the

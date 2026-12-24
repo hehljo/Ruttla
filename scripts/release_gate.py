@@ -294,13 +294,13 @@ def k4(ctx: Ctx) -> list[Part]:
         elif not re.search(r"sha256|Get-FileHash", text, re.IGNORECASE):
             parts.append((FAIL, f"{name} prüft keine Prüfsumme"))
     parts.append(engine_selftest(ctx))
-    rc, out = ctx.run([sys.executable, "scripts/engine_diff.py", "findings"], ctx.root)
+    rc, out = ctx.run([sys.executable, "scripts/diff_corpus.py", "--check"], ctx.root)
     if rc == 0:
         parts.append((PASS, "Differenz-Gate Korpus identisch"))
     elif rc == 1:
         parts.append((FAIL, "Differenz-Gate: Python und Engine weichen ab"))
     else:
-        parts.append((UNMEASURED, "Differenz-Gate nicht gemessen (kein Binary oder Korpus)"))
+        parts.append((UNMEASURED, "Differenz-Gate nicht gemessen (kein Binary)"))
     return parts
 
 

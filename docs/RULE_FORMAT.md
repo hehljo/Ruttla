@@ -79,7 +79,8 @@ the pattern's shape.
 5. Delete the Python check (decorator, function, now unused helpers/imports).
 6. `ruttla rule test src/ruttla/rules/<platform>/CHECK_ID.toml` — accepted;
    `python3 master_gate.py --self-test` — probe count unchanged, green;
-   `python3 scripts/engine_gate.py`; `python3 -m unittest discover -s tests`;
+   `python3 scripts/diff_corpus.py --write`, then read the diff of
+   `tests/golden/engine_corpus.json`; `python3 scripts/engine_gate.py`; `python3 -m unittest discover -s tests`;
    `python3 scripts/gen_rule_docs.py --check`.
 
 Never commit a state where a rule and a Python check share an ID

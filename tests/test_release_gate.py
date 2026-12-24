@@ -107,7 +107,7 @@ class Fake:
             return self.rc["selftest"], ""
         if cmd[1].endswith("gen_rule_docs.py"):
             return self.rc["docs"], ""
-        if cmd[1].endswith("engine_diff.py"):
+        if cmd[1].endswith("diff_corpus.py"):
             return self.rc["diff"], ""
         if "--strict" in cmd:
             return self.rc["scan"], ""

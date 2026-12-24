@@ -8,10 +8,14 @@ Prüft, ob die Toolchain die gemessene ``rust-version`` aus engine/Cargo.toml
 erreicht, lässt dann ``cargo test --locked`` laufen und danach die
 Python-Differenztests (``tests/test_engine_*.py``) gegen das gebaute Binary —
 mit ``RUTTLA_ENGINE_REQUIRED=1``, damit ein fehlendes Binary dort rot wird
-statt als übersprungener Test durchzurutschen.
+statt als übersprungener Test durchzurutschen. Letzter Schritt ist das
+Differenz-Gate über den öffentlichen Korpus (``scripts/diff_corpus.py``, R3-4).
+
+Vor dem Bauen wird der freie Platz gemessen. Der Arbeitsordner des Korpus wird
+immer entfernt, auch nach Abbruch; ``engine/target`` bleibt als Build-Cache.
 
 Exit 0 = bestanden · 1 = durchgefallen · 2 = nicht gemessen (Toolchain fehlt
-oder ist älter als die MSRV). ``--require`` macht aus "nicht gemessen" ein
+oder ist älter als die MSRV, oder zu wenig Platz). ``--require`` macht aus "nicht gemessen" ein
 Durchfallen — für CI, wo die Toolchain installiert sein MUSS.
 
 "Null Tests gelaufen" ist rot, nicht grün: ein Runner, der nur den Exit-Code
@@ -37,6 +41,9 @@ EXIT_OK, EXIT_FAILED, EXIT_UNMEASURED = 0, 1, 2
 # Ein hängender Testprozess darf den Lauf nicht offen halten; die Ausgabe geht
 # deshalb in eine Datei, nie in eine Pipe.
 CARGO_TIMEOUT_S = 900
+CORPUS_TIMEOUT_S = 300
+# engine/target belegt nach Debug- und Release-Build 460 MB (24.12.2026).
+MIN_FREE_GB = 2.0
 
 _PACKAGE_VERSION = re.compile(r'^__version__\s*=\s*"([^"]+)"', re.M)
 _RELEASE = re.compile(r"\d+\.\d+\.\d+(?![\d])")
@@ -161,10 +168,46 @@ def run_differential_tests() -> tuple[int, str]:
     return EXIT_OK, f"Differenztests: {count} Tests bestanden"
 
 
+def space_state(paths: list[Path], min_gb: float) -> tuple[int, str]:
+    """(Exit, Grund): jeder Ort, an den der Lauf schreibt, braucht ``min_gb``."""
+    free = {p: shutil.disk_usage(p).free / 1024 ** 3 for p in paths}
+    tight = [f"{p}: {gb:.1f} GB" for p, gb in free.items() if gb < min_gb]
+    if tight:
+        return EXIT_UNMEASURED, f"zu wenig Platz (mindestens {min_gb:g} GB) — {', '.join(tight)}"
+    return EXIT_OK, f"{min(free.values()):.1f} GB frei"
+
+
+def run_corpus_diff() -> tuple[int, str]:
+    env = dict(os.environ, RUTTLA_ENGINE_BIN=str(
+        ENGINE / "target" / "debug" / ("ruttla-engine.exe" if os.name == "nt" else "ruttla-engine")))
+    # Der Ordner gehört diesem Prozess: nach einem Timeout könnte das
+    # abgebrochene Kind ihn nicht mehr selbst entfernen.
+    work = tempfile.mkdtemp(prefix="ruttla-korpus-")
+    try:
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as log:
+            try:
+                code = subprocess.run(
+                    [sys.executable, str(REPO / "scripts" / "diff_corpus.py"), "--check", "--work", work],
+                    cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=CORPUS_TIMEOUT_S,
+                ).returncode
+            except subprocess.TimeoutExpired:
+                return EXIT_FAILED, f"Differenz-Gate nach {CORPUS_TIMEOUT_S}s abgebrochen"
+            log.seek(0)
+            lines = log.read().splitlines()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if code != 0:
+        # Das Binary wurde eben gebaut: auch "nicht gemessen" ist hier ein Fehler.
+        return EXIT_FAILED, f"Differenz-Gate (Exit {code}):\n" + "\n".join(lines[-30:])
+    return EXIT_OK, f"Differenz-Gate: {lines[-1] if lines else 'ohne Ausgabe'}"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--require", action="store_true",
                     help="fehlende Toolchain = durchgefallen statt nicht gemessen")
+    ap.add_argument("--min-free-gb", type=float, default=MIN_FREE_GB,
+                    help="Platzgrenze vor dem Bauen (Standard %(default)s)")
     args = ap.parse_args(argv)
 
     worst, why = version_state()
@@ -177,8 +220,14 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_FAILED if args.require or worst == EXIT_FAILED else code
     print(f"engine-gate: Toolchain {why}")
 
+    code, why = space_state([ENGINE, Path(tempfile.gettempdir())], args.min_free_gb)
+    if code != EXIT_OK:
+        print(f"engine-gate: {'DURCHGEFALLEN' if args.require else 'NICHT GEMESSEN'}: {why}")
+        return EXIT_FAILED if args.require or worst == EXIT_FAILED else code
+    print(f"engine-gate: Platz {why}")
+
     # Alle Stufen laufen immer; eine rote erste Stufe verdeckt die nächste nicht.
-    for step in (run_cargo_tests, run_differential_tests):
+    for step in (run_cargo_tests, run_differential_tests, run_corpus_diff):
         code, why = step()
         print(f"engine-gate: {'BESTANDEN' if code == EXIT_OK else 'DURCHGEFALLEN'}: {why}")
         worst = max(worst, code)

@@ -201,7 +201,7 @@ jobs:
         run: |
           rustup toolchain install "${{ matrix.rust }}" --profile minimal
           rustup default "${{ matrix.rust }}"
-      - name: Engine gate (toolchain ≥ MSRV, cargo test --locked)
+      - name: Engine gate (toolchain ≥ MSRV, free space, cargo test --locked, Python/Rust corpus diff)
         run: python scripts/engine_gate.py --require
 
   coverage:

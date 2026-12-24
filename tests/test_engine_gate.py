@@ -95,6 +95,48 @@ class VersionPair(unittest.TestCase):
         self.assertIn("DURCHGEFALLEN: weichen ab", out.getvalue())
 
 
+class SpaceAndCleanup(unittest.TestCase):
+    def test_space_limit_both_directions(self) -> None:
+        here = [REPO]
+        self.assertEqual(engine_gate.space_state(here, 0)[0], engine_gate.EXIT_OK)
+        code, why = engine_gate.space_state(here, 10 ** 9)
+        self.assertEqual(code, engine_gate.EXIT_UNMEASURED)
+        self.assertIn("zu wenig Platz", why)
+
+    def _main(self, *args: str) -> int:
+        def forbidden() -> tuple[int, str]:
+            self.fail("Schritt lief trotz Platzmangel")
+
+        with mock.patch.object(engine_gate, "toolchain_state", return_value=(0, "ok")), \
+                mock.patch.object(engine_gate, "_rustc_output", return_value=""), \
+                mock.patch.object(engine_gate, "run_cargo_tests", forbidden), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return engine_gate.main(["--min-free-gb", "1e9", *args])
+
+    def test_low_space_stops_before_the_build(self) -> None:
+        self.assertEqual(self._main(), engine_gate.EXIT_UNMEASURED)
+        self.assertEqual(self._main("--require"), engine_gate.EXIT_FAILED)
+
+    def test_work_folder_is_removed_after_success_failure_and_timeout(self) -> None:
+        seen: list[Path] = []
+
+        def fake(outcome):
+            def run(cmd, **_):
+                seen.append(Path(cmd[-1]))
+                (seen[-1] / "rest.txt").write_text("x", encoding="utf-8")
+                if outcome is None:
+                    raise subprocess.TimeoutExpired(cmd, 1)
+                return subprocess.CompletedProcess(cmd, outcome)
+            return run
+
+        for outcome, want in ((0, 0), (1, 1), (2, 1), (None, 1)):
+            with self.subTest(outcome=outcome), \
+                    mock.patch.object(engine_gate.subprocess, "run", fake(outcome)):
+                self.assertEqual(engine_gate.run_corpus_diff()[0], want)
+                self.assertFalse(seen[-1].exists())
+        self.assertEqual(len(seen), 4)
+
+
 class GateWithoutToolchain(unittest.TestCase):
     """End to end: an empty PATH hides cargo/rustc."""
 
