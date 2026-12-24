@@ -318,7 +318,6 @@ def check_mainactor_static_getter_from_enum(ctx: Context) -> CheckResult:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="guides/swift-concurrency.md",
-    safe_by_default=True,
     self_tests=[
         SelfTestCase(
             name="negativ: @Observable ohne MainActor setzt nach await",

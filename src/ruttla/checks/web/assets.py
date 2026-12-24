@@ -59,7 +59,6 @@ def _candidates(root: str, file_rel: str, ref: str) -> list[str]:
     "Verweis auf ein Bild, Symbol oder eine Schrift, die es nicht gibt",
     platform=PLATFORM,
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="CODE_QUALITY_GUIDELINES_WEB.md § 6n — Symbole aus einer Quelle",
     rationale=(
         "Wer ein Symbol ersetzt oder eine Datei löscht, lässt leicht einen Verweis "

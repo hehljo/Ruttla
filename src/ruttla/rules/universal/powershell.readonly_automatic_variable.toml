@@ -17,7 +17,6 @@ Schalter für die Host-Rolle hieß zuerst `[switch]$Host`; umbenannt in
 `-AsHost`."""
 references = ["https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables"]
 tags = ["powershell", "windows"]
-safe_by_default = true
 introduced_in = "0.1.0"
 
 [scope]

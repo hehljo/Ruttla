@@ -239,7 +239,6 @@ def _trademark_result(ctx: Context, check_id: str, title: str,
     ),
     # Hart ohne Profil: belegte Ablehnung, und ein Apple-Produktname im
     # Namen, Untertitel oder Schlüsselwort ist nie zulässig.
-    safe_by_default=True,
     self_tests=[
         SelfTestCase(
             # Gesund-Referenz: „Finder“ als Schlüsselwort (App B (macOS) so

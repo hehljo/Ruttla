@@ -298,6 +298,9 @@ def check_navdest(ctx: Context) -> CheckResult:
                       measured, "Swift-Dateien mit navigationDestination", PLATFORM)
 
 
+_OWN_SYSTEM_FONT = re.compile(r"\bfunc\s+system\s*\([^)]*\brelativeTo\b")
+
+
 @register(
     "apple.system_font_relative_to",
     "Font.system mit nicht existentem relativeTo",
@@ -306,7 +309,8 @@ def check_navdest(ctx: Context) -> CheckResult:
     guideline="swiftui_multiplatform_guideline.md",
     # Hart, auch ohne Profil: das ist kein Stilurteil, sondern ein
     # Compilerfehler — der Code uebersetzt nachweislich nicht. Ein
-    # falsch-positiver Fall ist ausgeschlossen, weil die API nicht existiert.
+    # falsch-positiver Fall ist ausgeschlossen, weil die API nicht existiert
+    # und eine eigene Überladung im Projekt den Check auf UNMEASURED stellt.
     safe_by_default=True,
     self_tests=[
         SelfTestCase(
@@ -314,6 +318,12 @@ def check_navdest(ctx: Context) -> CheckResult:
             files={"App/V.swift": "import SwiftUI\nstruct V: View { var body: some View { Image(systemName: \"x\").font(.system(size: 48, relativeTo: .largeTitle)) } }\n"},
             expect=Status.FAIL,
             expect_finding_contains="relativeTo",
+        ),
+        SelfTestCase(
+            name="eigene Überladung im Projekt: der Aufruf übersetzt",
+            files={"App/F.swift": "import SwiftUI\nextension Font {\n  static func system(size: CGFloat, relativeTo style: Font.TextStyle) -> Font { .custom(\"Inter\", size: size, relativeTo: style) }\n}\n",
+                   "App/V.swift": "import SwiftUI\nstruct V: View { var body: some View { Text(\"x\").font(.system(size: 20, relativeTo: .body)) } }\n"},
+            expect=Status.UNMEASURED,
         ),
         SelfTestCase(
             name="system ueber mehrere Zeilen",
@@ -360,8 +370,11 @@ def check_system_font_relative_to(ctx: Context) -> CheckResult:
                           "Keine Swift-Dateien gefunden.", PLATFORM)
 
     findings: list[Finding] = []
-    for sf in swift:
-        text = strip_comments(sf.text, sf.ext)
+    sources = [(sf, strip_comments(sf.text, sf.ext)) for sf in swift]
+    if any(_OWN_SYSTEM_FONT.search(text) for _, text in sources):
+        return unmeasured("apple.system_font_relative_to", title,
+                          "Projekt definiert ein eigenes system(…relativeTo:).", PLATFORM)
+    for sf, text in sources:
         # Auf die Verwendung ankern, nicht auf den Namen: gesucht ist der
         # Aufruf '.system(' und dann sein EIGENER Argumentbereich bis zur
         # passenden schliessenden Klammer. Ein Suchfenster fester Zeichenzahl
@@ -582,7 +595,6 @@ def check_splitview_detail_title(ctx: Context) -> CheckResult:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="IOS_DEBUGGING_GUIDELINES.md § macOS SplitView / AutoLayout Constraint-Loops",
-    safe_by_default=True,
     self_tests=[
         SelfTestCase(
             name="ScrollView mit idealWidth und minWidth/maxWidth",
@@ -678,7 +690,6 @@ def check_splitview_inner_width_conflict(ctx: Context) -> CheckResult:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="CLAUDE.md § Lokalisierung",
-    safe_by_default=True,
     self_tests=[
         SelfTestCase(
             name="String(localized:) in SwiftUI View",

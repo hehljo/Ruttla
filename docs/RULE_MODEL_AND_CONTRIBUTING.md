@@ -17,7 +17,7 @@ Der Katalog ist das Produkt. Öffentliche Skalierung funktioniert nur, wenn neue
 - False-Positive-Analyse
 - Fix-Richtung
 - Severity-Begründung
-- `safe_by_default` nur mit besonders hoher Sicherheit
+- `safe_by_default` nur, wenn ein falsch-positiver Fall ausgeschlossen ist; Begründung in `docs/audits/hard-rules.tsv`
 
 ### Rejected by default
 

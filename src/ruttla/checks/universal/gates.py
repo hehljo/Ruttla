@@ -105,7 +105,6 @@ def _mask_argument_pipes(text: str) -> str:
     "Exit-Status wird durch eine Pipe verfälscht",
     severity=Severity.ERROR,
     guideline="CLAUDE.md § Gates — 'Ein tail vor der Statusprüfung verschluckt die Gegenprobe'",
-    safe_by_default=True,
     self_tests=[
         SelfTestCase(
             name="Pipe vor Statusprüfung",

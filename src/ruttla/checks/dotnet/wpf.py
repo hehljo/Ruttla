@@ -236,8 +236,10 @@ def check_commandparameter_value_type(ctx: Context) -> CheckResult:
 # § 3.2 Style doppelt gesetzt
 # ---------------------------------------------------------------------------
 
+# Attribut für Attribut gelesen: "Style=" innerhalb eines Werts ist kein Attribut.
+_ATTR = r"(?:\s+[\w:.]+\s*=\s*(?:\"[^\"]*\"|'[^']*'))"
 _OPEN_WITH_STYLE = re.compile(
-    r"<([A-Za-z][\w:]*)\b(?=[^>]*?\sStyle\s*=)[^>]*?(/?)>", re.DOTALL)
+    r"<([A-Za-z][\w:]*)(?=" + _ATTR + r"*?\s+Style\s*=)" + _ATTR + r"+\s*(/?)>")
 
 
 def _style_property_element_inside(text: str, name: str, start: int) -> int | None:
@@ -266,6 +268,8 @@ def _style_property_element_inside(text: str, name: str, start: int) -> int | No
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline=f"{GUIDE} § 3.2",
+    # Hart: der Markup-Compiler lehnt die doppelte Eigenschaft immer ab.
+    safe_by_default=True,
     rationale=(
         "Eine Eigenschaft darf in XAML nur einmal gesetzt werden. "
         "Style=\"{StaticResource …}\" plus <Button.Style> bricht den "
@@ -280,6 +284,14 @@ def _style_property_element_inside(text: str, name: str, start: int) -> int | No
                    + '  <Button.Style><Style TargetType="Button"/></Button.Style>\n'
                    + '</Button>\n' + _WPF_XAML_TAIL},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Style= nur im Text eines anderen Attributs",
+            files={"Views/A.xaml": _WPF_XAML_HEAD
+                   + '<Button ToolTip="Setzt Style=Foo">\n'
+                   + '  <Button.Style><Style TargetType="Button"/></Button.Style>\n'
+                   + '</Button>\n<Button Style="{StaticResource Foo}"/>\n' + _WPF_XAML_TAIL},
+            expect=Status.PASS,
         ),
         SelfTestCase(
             name="nur eins von beiden, verschachtelter Button mit eigenem Style",
@@ -324,6 +336,10 @@ def check_style_twice(ctx: Context) -> CheckResult:
 # § 3.1 Thickness mit zwei Argumenten
 # ---------------------------------------------------------------------------
 
+# Anderes Framework, Alias, eigener Typ oder bedingte Übersetzung: Typ nicht sicher.
+_THICKNESS_UNCLEAR = re.compile(
+    r"\busing\s+(?:Avalonia|Microsoft\.(?:Maui|UI))\b|\busing\s+Thickness\s*=|"
+    r"\b(?:class|struct|record)\s+Thickness\b|^[ \t]*#if\b", re.MULTILINE)
 _NEW_THICKNESS = re.compile(r"\bnew\s+(?:System\.Windows\.)?Thickness\s*\(")
 
 
@@ -354,6 +370,8 @@ def _top_level_args(text: str, open_pos: int) -> int | None:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline=f"{GUIDE} § 3.1",
+    # Hart: CS1729. Gezählt wird nur, wo Thickness sicher der WPF-Typ ist.
+    safe_by_default=True,
     rationale=(
         "System.Windows.Thickness hat Konstruktoren mit 1 und 4 Argumenten. "
         "Zwei Argumente sind CS1729 ('Thickness' does not contain a constructor "
@@ -366,6 +384,24 @@ def _top_level_args(text: str, open_pos: int) -> int | None:
             files={"Views/A.cs": ("using System.Windows;\n"
                                   "class A { object M() => new Thickness(0, 10); }\n")},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="nicht sicher WPF: ICommand-Import, #if, Alias, Zeichenkette",
+            files={
+                "A.cs": ("using System.Windows.Input;\n"
+                         "class A { object M() => new Thickness(0, 10); }\n"),
+                "B.cs": ("#if AVALONIA\nusing Avalonia;\n#else\nusing System.Windows;\n#endif\n"
+                         "class B { object M() => new Thickness(0, 10); }\n"),
+                "C.cs": ("using System.Windows;\nusing Thickness = My.Thickness;\n"
+                         "class C { object M() => new Thickness(0, 10); }\n"),
+                "D.cs": ("using System.Windows;\n"
+                         "class D { string M() => \"new Thickness(0, 10)\"; }\n"),
+                "E.cs": ("using System.Windows;\n"
+                         "class E { object M() => new Thickness(Get<int, int>()); }\n"),
+                "F.cs": ("using System.Windows;\n"
+                         "class F { object M() => new Thickness(0, 0, 0, 4); }\n"),
+            },
+            expect=Status.PASS,
         ),
         SelfTestCase(
             name="WPF mit 1/4 Argumenten, Avalonia mit 2",
@@ -389,13 +425,15 @@ def check_thickness_args(ctx: Context) -> CheckResult:
         if "Thickness" not in sf.text:
             continue
         text = strip_comments(sf.text, sf.ext)
-        if not re.search(r"\busing\s+System\.Windows\b|System\.Windows\.Thickness", text):
+        if not re.search(r"\busing\s+System\.Windows\s*;|System\.Windows\.Thickness", text):
             continue
-        if re.search(r"\busing\s+(?:Avalonia|Microsoft\.Maui)\b", text):
+        if _THICKNESS_UNCLEAR.search(text):
             continue
+        # Zeichenketten leeren, damit Beispielcode darin nicht zählt.
+        text = re.sub(r'"(?:\\.|[^"\\\n])*"', lambda s: '"' + "_" * (len(s[0]) - 2) + '"', text)
         for m in _NEW_THICKNESS.finditer(text):
             units += 1
-            if _top_level_args(text, m.end() - 1) != 2:
+            if _top_level_args(text, m.end() - 1) != 2 or "<" in text[m.end():text.find(";", m.end())]:
                 continue
             line = _line_of(text, m.start())
             findings.append(Finding(

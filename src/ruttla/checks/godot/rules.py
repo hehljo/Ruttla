@@ -836,11 +836,20 @@ def check_hardcoded_ui_text(ctx: Context) -> CheckResult:
                       "UI-Text-Zuweisungen", PLATFORM)
 
 
+_GD_STRING = re.compile(
+    r'"""[\s\S]*?"""|'
+    r"'''[\s\S]*?'''|"
+    r'"(?:\\.|[^"\\])*"|'
+    r"'(?:\\.|[^'\\])*'")
+
+
 @register(
     "godot.theme_override_slash_syntax",
     "Zuweisung an theme_override_*/property mit Schrägstrich statt add_theme_*_override()",
     platform=PLATFORM,
     severity=Severity.ERROR,
+    # Hart: Parse-Fehler. Zeichenketten und Vergleiche sind ausgenommen.
+    safe_by_default=True,
     guideline="CODE_QUALITY_GUIDELINES_GAMEDEV.md § UI & Control-Nodes",
     self_tests=[
         SelfTestCase(
@@ -850,6 +859,21 @@ def check_hardcoded_ui_text(ctx: Context) -> CheckResult:
             },
             expect=Status.FAIL,
             expect_finding_contains="theme_override",
+        ),
+        SelfTestCase(
+            name="Szenentext in Zeichenkette und Vergleich sind gültiges GDScript",
+            files={
+                "scripts/gen.gd": "extends Node\nvar tscn := \"\"\"\ntheme_override_font_sizes/font_size = 28\n\"\"\"\n"
+                                  "var theme_override_sum := 4.0\nvar parts := 2.0\nvar half := theme_override_sum/parts == 2.0\n"
+            },
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Zuweisung nach einem Knotenpfad in Anführungszeichen",
+            files={
+                "scripts/ui.gd": "extends Control\nfunc _ready():\n\t$\"Box/Label\".theme_override_colors/font_color = Color.RED\n"
+            },
+            expect=Status.FAIL,
         ),
         SelfTestCase(
             name="add_theme_font_size_override Aufruf",
@@ -872,12 +896,13 @@ def check_theme_override_slash_syntax(ctx: Context) -> CheckResult:
         return unmeasured("godot.theme_override_slash_syntax", title,
                           "Keine GDScript-Dateien gefunden.", PLATFORM)
 
-    pat = re.compile(r"\btheme_override_\w+/\w+\s*=")
+    pat = re.compile(r"\btheme_override_\w+/\w+\s*=(?!=)")
     findings: list[Finding] = []
     measured = 0
 
     for sf in files:
-        body = strip_comments(sf.text, sf.ext)
+        body = _GD_STRING.sub(lambda m: re.sub(r"[^\n]", " ", m[0]),
+                              strip_comments(sf.text, sf.ext))
         lines = body.splitlines()
         for idx, line in enumerate(lines, start=1):
             if "theme_" not in line and "theme_override_" not in line:

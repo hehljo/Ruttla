@@ -30,7 +30,6 @@ from ._common import _argument_blocks, _NOBROWSE, _SMBFS_BIN, PLATFORM
     "mount_smbfs ohne -o nobrowse — Volume erscheint in der Systemübersicht",
     platform=PLATFORM,
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="IOS_DEBUGGING_GUIDELINES.md § Dateisystem & Logging",
     self_tests=[
         SelfTestCase(

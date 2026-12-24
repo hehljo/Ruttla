@@ -16,7 +16,7 @@ def source(annotation):
 class MethodIsolationTests(unittest.TestCase):
     def scan(self, text):
         with make_tree({"App/Store.swift": text}) as root:
-            return cli_json(root, "--check", CID)
+            return cli_json(root, "--check", CID, "--strict")
 
     def test_healthy_method_then_removed_attribute(self):
         for annotation in (" @MainActor\n", " @MainActor public ",

@@ -3073,7 +3073,7 @@
   "verdict": "green"
  },
  "web/broken": {
-  "exit_code": 1,
+  "exit_code": 0,
   "platforms_detected": [
    "universal",
    "web"
@@ -3346,7 +3346,7 @@
     "status": "fail"
    }
   ],
-  "verdict": "failed"
+  "verdict": "green"
  },
  "web/healthy": {
   "exit_code": 0,

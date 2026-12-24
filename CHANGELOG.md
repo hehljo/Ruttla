@@ -1,5 +1,17 @@
 # Changelog
 
+## Fewer rules block without a profile (2026-12-24)
+
+- **Behaviour change:** 20 rules no longer block a project without a profile, because a legitimate
+  counterexample exists for each. They still report `error` and still block with a profile or `--strict`.
+- Three rules now block without a profile, because the code cannot build or parse:
+  `dotnet.wpf_thickness_two_args`, `dotnet.wpf_style_set_twice`, `godot.theme_override_slash_syntax`.
+  Their matching was narrowed first (strings, comparisons, other UI frameworks, conditional code).
+- `apple.system_font_relative_to` is not measured when the project defines its own overload;
+  `sql.plpgsql_outside_block` skips Oracle scripts next to PostgreSQL files.
+- `docs/audits/hard-rules.tsv` records the verdict and reason per rule; `tests/test_hard_rules.py` fails
+  when a rule becomes blocking without an entry.
+
 ## Fix hints checked against vendor documentation (2026-12-24)
 
 - `docs/audits/fix-sources.tsv` lists every rule whose fix hint names an API, command or option, with

@@ -10,6 +10,8 @@ from ruttla.core import (
 
 _DOLLAR_TAG = re.compile(r"\$([A-Za-z_]\w*)?\$")
 _EXCEPTION = re.compile(r"\bexception\s+when\b", re.IGNORECASE)
+# Oracle-Skript neben PostgreSQL-Dateien: dort ist der nackte Block gültig.
+_ORACLE = re.compile(r"^[ \t]*/[ \t]*$|\bvarchar2\b|\bdbms_\w+", re.IGNORECASE | re.MULTILINE)
 
 
 def _mask_sql(text: str) -> str:
@@ -112,6 +114,13 @@ def _mask_sql(text: str) -> str:
             expect=Status.UNMEASURED,
         ),
         SelfTestCase(
+            name="gesund: Oracle-Skript neben PostgreSQL-Migration",
+            files={"oracle/proc.sql":
+                   "BEGIN\n  UPDATE t SET a = 1;\nEXCEPTION WHEN OTHERS THEN\n  NULL;\nEND;\n/\n",
+                   "pg/001.sql": "do $$ begin perform 1; end $$;\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
             name="gesund: derselbe Versuch im DO-Block",
             files={"tests/umgehung.sql":
                    "begin;\n  do $$\n  begin\n    update t set a = 1;\n"
@@ -149,6 +158,8 @@ def check_plpgsql_outside_block(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     for sf in files:
         masked = _mask_sql(sf.text)
+        if _ORACLE.search(masked):
+            continue
         for m in _EXCEPTION.finditer(masked):
             line = sf.line_of(m.start())
             findings.append(Finding(
@@ -183,7 +194,6 @@ def _migration_files(ctx: Context):
     "sql.migration_transaction_control",
     "Supabase-Migration steuert die Transaktion selbst",
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="~/.claude/guides/supabase-deploy.md § Handgepflegte Kette auf die CLI umstellen",
     rationale=(
         "supabase db reset/push fasst jede Migrationsdatei in EINE Transaktion "
@@ -258,7 +268,6 @@ def check_migration_transaction_control(ctx: Context) -> CheckResult:
     "sql.migration_name_not_cli",
     "Supabase-Migration wird von der CLI übersprungen oder kollidiert",
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="~/.claude/guides/supabase-deploy.md § Handgepflegte Kette auf die CLI umstellen",
     rationale=(
         "Die Supabase-CLI nimmt nur <ziffern>_name.sql; alles andere (048b_…, "

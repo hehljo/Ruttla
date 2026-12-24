@@ -330,8 +330,8 @@ wertet „null Module geladen" ausdrücklich als Fehler.
 6. Versionsschwellen als benannte Konstante mit ihrer Messung im Kommentar,
    nie als getippte Zahl im Vergleich.
 7. `safe_by_default=True` nur, wenn ein falsch-positiver Fall ausgeschlossen
-   ist — etwa weil die verwendete API nicht existiert. Sonst meldet das Gate
-   rote Befunde und trotzdem Exit 0.
+   ist — etwa weil die verwendete API nicht existiert. Die Begründung gehört in
+   `docs/audits/hard-rules.tsv` (Test: `tests/test_hard_rules.py`).
 
 ## Apple: Store-Pflichtangaben im App-Target
 
@@ -340,10 +340,10 @@ Fünf Checks aus einem einzigen belegten Upload nach App Store Connect
 fehlerfrei durch und fallen erst bei Apple auf:
 
 - `apple.release.app_category_missing` — kein `LSApplicationCategoryType`
-  (hart ohne Profil; ASC lehnt den Upload ab)
+  (Pflicht im Mac App Store; ohne Profil nur Hinweis)
 - `apple.release.app_sandbox_missing` — `com.apple.security.app-sandbox`
-  fehlt oder steht auf `false` (hart; App Review verlangt sie für jede
-  Mac-App-Store-App)
+  fehlt oder steht auf `false` (App Review verlangt sie für jede
+  Mac-App-Store-App; ohne Profil nur Hinweis)
 - `apple.release.signing_team_missing` — `DEVELOPMENT_TEAM` fehlt oder ist
   leer **im App-Target**
 - `apple.release.display_name_missing` — kein `CFBundleDisplayName`
@@ -373,10 +373,9 @@ Maßgeblich ist das SDK, gegen das gebaut wird. Gegengeprobt an vier realen
 Projekten: die macOS-App rot, zwei iOS-Apps (eine davon final im App Store)
 grün beziehungsweise ehrlich `UNMEASURED`.
 
-**Zwei Checks stehen hart ohne Profil** (`safe_by_default=True`), weil ein
-falsch-positiver Fall ausgeschlossen ist: beide zulässigen Bauformen werden
-geprüft (Plist-Key **und** `INFOPLIST_KEY_*`), und ein nicht auflösbares
-Target liefert `UNMEASURED` statt `FAIL`.
+**Ohne Profil sind diese Checks Hinweise.** Kategorie und Sandbox sind nur im Mac
+App Store Pflicht; eine per Developer ID verteilte App braucht beides nicht. Welche
+Regeln ohne Profil blockieren und warum, steht in `docs/audits/hard-rules.tsv`.
 
 ## Medien-Pipelines
 

@@ -229,7 +229,7 @@ class CapacitorStartPath(unittest.TestCase):
         proc = cli("rule", "test", str(REPO / "src/ruttla/rules/web/web.capacitor_app_start_path_spa_route.toml"), "--format", "json")
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_named_scope_counts_only_actual_configs_and_blocks_without_profile(self):
+    def test_named_scope_counts_only_actual_configs_and_advises_without_profile(self):
         require_engine(self)
         check = "web.capacitor_app_start_path_spa_route"
         shape = 'export default {server: {appStartPath: "/radar"}};'
@@ -240,6 +240,7 @@ class CapacitorStartPath(unittest.TestCase):
             self.assertEqual(cli(root, "--check", check).returncode, 0)
             Path(root, "capacitor.config.ts").write_text(shape)
             proc = cli(root, "--check", check, "--format", "json")
-            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual(cli(root, "--check", check, "--strict").returncode, 1)
             result = json.loads(proc.stdout)["results"][0]
             self.assertEqual((result["units_examined"], len(result["findings"])), (1, 1))

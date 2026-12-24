@@ -39,7 +39,7 @@ def _probe(mode: str, path: str = ".husky/pre-commit", hooks_path: str | None = 
 
 
 @register(
-    CHECK_ID, TITLE, severity=Severity.ERROR, safe_by_default=True,
+    CHECK_ID, TITLE, severity=Severity.ERROR,
     guideline=GUIDELINE, tags=("git", "hooks", "index-mode"),
     references=("https://git-scm.com/docs/githooks",
                 "https://git-scm.com/docs/git-ls-files",

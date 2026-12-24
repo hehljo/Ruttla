@@ -110,7 +110,6 @@ def _blank(text: str, pattern: re.Pattern) -> str:
     "Pflichtseite mit unausgefülltem Platzhalter",
     platform=PLATFORM,
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="CLAUDE.md § Rechtliche Blocker und Pflichtangaben",
     rationale=(
         "`web.legal_pages_missing` misst, ob Impressum und Datenschutz "

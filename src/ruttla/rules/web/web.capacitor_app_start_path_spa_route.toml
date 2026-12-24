@@ -3,7 +3,6 @@ id = "web.capacitor_app_start_path_spa_route"
 title = "Capacitor-Startpfad verweist auf eine SPA-Route"
 platform = "web"
 severity = "error"
-safe_by_default = true
 guideline = "CODE_QUALITY_GUIDELINES_WEB.md § Web-App als native Hülle"
 tags = ["capacitor", "ios", "startup"]
 references = ["https://capacitorjs.com/docs/config", "https://github.com/ionic-team/capacitor/blob/main/ios/Capacitor/Capacitor/CAPBridgeViewController.swift"]

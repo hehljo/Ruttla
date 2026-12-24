@@ -16,7 +16,6 @@ Belegt am 20.12.2026 (1MillionBeer): ein Xvfb-Probelauf mit relativem
 des VPS. Absolut setzen (`"$PWD/build/…"`, `"$(mktemp -d)"`)."""
 references = ["https://specifications.freedesktop.org/basedir-spec/latest/"]
 tags = ["shell", "test", "spielstand"]
-safe_by_default = true
 introduced_in = "0.1.0"
 
 [scope]

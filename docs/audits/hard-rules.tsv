@@ -1,0 +1,40 @@
+# check_id	urteil (hart | ausnahme | weich)	Grund: warum ein Fehlalarm ausgeschlossen ist, sonst das Gegenbeispiel
+apple.release.shared_scheme_xml	hart	Nicht wohlgeformtes XML oder ein fremdes Wurzelelement kann kein Xcode-Scheme sein.
+apple.system_font_relative_to	hart	Compilerfehler, die API gibt es nicht. Eine eigene Überladung im Projekt ergibt „nicht gemessen“.
+dotnet.wpf_style_set_twice	hart	Der Markup-Compiler lehnt eine doppelt gesetzte Eigenschaft ab. Attribute werden einzeln gelesen, Text in Attributwerten zählt nicht.
+dotnet.wpf_thickness_two_args	hart	CS1729. Dateien mit anderem Framework, Alias, eigenem Typ oder #if zählen nicht, Zeichenketten auch nicht.
+godot.theme_override_slash_syntax	hart	Parse-Fehler in GDScript: links vom Gleichheitszeichen steht eine Division. Zeichenketten und Vergleiche zählen nicht.
+quality.contract_expressions	hart	Das Projekt erklärt Sollwerte selbst; ohne Vertragsdatei nicht gemessen.
+quality.contract_runtime_evidence	hart	Das Projekt erklärt die Nachweise selbst; ohne Vertragsdatei nicht gemessen.
+sql.plpgsql_outside_block	hart	Syntaxfehler in PostgreSQL. Oracle-Skripte im selben Repository zählen nicht.
+secrets.hardcoded_credential	ausnahme	Falsch-positive Fälle gibt es (erfundene Token in Tests, PEM-Vorlagen ohne Schlüssel). Bleibt hart, weil ein übersehenes echtes Geheimnis mehr kostet als eine Unterdrückung.
+apple.observable_state_mutated_off_main	weich	SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor isoliert die Klasse ohne Attribut.
+apple.release.app_category_missing	weich	iOS-Apps und per Developer ID verteilte Mac-Apps brauchen den Schlüssel nicht.
+apple.release.app_sandbox_missing	weich	Per Developer ID notarisierte Mac-Apps dürfen ohne Sandbox ausgeliefert werden.
+apple.release.scheme_target_reference	weich	Ein erzeugtes, von Git ignoriertes Projekt (Pods.xcodeproj) fehlt im frischen Checkout.
+apple.smb_mount_without_nobrowse	weich	Ein im Finder sichtbares Volume kann gewollt sein.
+apple.splitview_inner_width_conflict	weich	Heuristik über Textnähe; trifft auch eine ScrollView in einem Popover.
+apple.string_localized_in_swiftui	weich	Schnittstellen mit String-Parameter (Zwischenablage, Mitteilungen) brauchen String(localized:).
+apple.tracking_manifest_contradicts_att	weich	Der ATT-Text kann aus einer .xcconfig kommen, die der Check nicht liest.
+gate.pipe_swallows_exit_status	weich	set -o pipefail weiter oben im Skript macht $? nach der Pipe richtig.
+godot.ios_tracking_usage_in_preset	weich	Ein EditorExportPlugin darf eigene Exportoptionen mit diesem Namen anlegen.
+powershell.readonly_automatic_variable	weich	[string]$PID ist als Umwandlung im Ausdruck gültig.
+repo.git_hook_not_executable	weich	Husky 9 startet die Datei über sh, der Ausführungsmodus ist dort nicht nötig.
+shell.xdg_home_relative	weich	Trifft auch Hilfetext in echo und die Befehlsersetzung mit Backticks.
+sql.migration_name_not_cli	weich	Archivierte Dateien in Unterordnern von supabase/migrations sind Absicht.
+sql.migration_transaction_control	weich	begin … commit um die ganze Datei läuft durch.
+store.apple_trademark_in_metadata	weich	Verweisender Gebrauch („Fernbedienung für iPhone“) wird auch freigegeben; Ermessen der Prüfer.
+web.capacitor_app_start_path_spa_route	weich	Eine gebündelte Startdatei ohne Endung ist zulässig.
+web.legal_placeholder	weich	„info [at] example.org“ sieht aus wie ein Platzhalter.
+web.local_asset_missing	weich	Symbole können erst im Build entstehen und von Git ignoriert sein.
+web.secret_reaches_browser	weich	Der Name allein beweist nichts: öffentliche Karten-Token heißen auch TOKEN.
+apple.bundle_module_outside_spm_resources	weich	Eine eigene Erweiterung Bundle.module übersetzt.
+apple.mainactor_static_getter_from_enum	weich	Hängt an Sprachmodus und Isolationsvorgabe des Targets.
+apple.platform_conditional_type_used_unguarded	weich	Plattformen werden über alle Targets vereinigt; die Datei kann nur zu einem gehören.
+apple.release.asset_contents_json	weich	Ungültiges JSON steht fest, ein Buildabbruch durch actool ist nicht belegt.
+apple.release.plist_syntax	weich	plistlib liest das ältere ASCII-Format nicht, Apples Werkzeuge schon.
+apple.release.xcstrings_json	weich	Ungültiges JSON steht fest, ein Buildabbruch durch Xcode ist nicht belegt.
+apple.unguarded_module_import	weich	Das Modul kann aus einem Swift-Paket kommen.
+dotnet.wpf_commandparameter_literal_to_value_type	weich	Laufzeitfehler; der Befehlsname kann zu einem anderen ViewModel gehören.
+dotnet.wpf_run_text_binding_without_mode	weich	Nur bei schreibgeschützter Quelle ein Fehler.
+godot.missing_main_scene	weich	Die Szene kann erzeugt oder von Git ignoriert sein.

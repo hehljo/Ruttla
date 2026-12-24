@@ -263,7 +263,7 @@ class CliEngineModes(unittest.TestCase):
 
     def test_auto_with_engine_finds_the_secret(self) -> None:
         require_engine(self)
-        code, report = self._report("--engine", "required")
+        code, report = self._report("--engine", "required", "--strict")
         self.assertEqual(code, 1, report)
         self.assertEqual(report["results"][0]["status"], "fail")
 

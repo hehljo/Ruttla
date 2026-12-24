@@ -134,7 +134,6 @@ def check_ad_sdk_without_att(ctx: Context) -> CheckResult:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline=GUIDELINE,
-    safe_by_default=True,
     rationale=("Meldet das App-Manifest Tracking, braucht die App den ATT-Text. Die Gegenrichtung (ATT-Text "
                "verlangt Manifest true) war falsch: AdMob deklariert sein Tracking im SDK-Manifest, true ohne "
                "Domains lehnte Apple ab (ITMS-91064, 03.11.2026)."),

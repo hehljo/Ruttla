@@ -52,11 +52,8 @@ from ._release_common import (
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="Apple: LSApplicationCategoryType (Information Property List)",
-    # Hart ohne Profil: App Store Connect lehnt den Upload ohne Kategorie ab.
-    # Ein falsch-positiver Fall ist ausgeschlossen, weil beide zulässigen
-    # Bauformen (Plist-Key und INFOPLIST_KEY_*) geprüft werden und ein nicht
-    # auflösbares Target UNMEASURED statt FAIL liefert.
-    safe_by_default=True,
+    # Weich ohne Profil: der Schlüssel ist nur für Mac-App-Store-Apps Pflicht.
+    # Eine iOS-App oder eine per Developer ID verteilte Mac-App braucht ihn nicht.
     self_tests=[
         SelfTestCase(
             name="gesund: Kategorie in der Info.plist",
@@ -313,10 +310,8 @@ def check_signing_team(ctx: Context) -> CheckResult:
     platform=PLATFORM,
     severity=Severity.ERROR,
     guideline="Apple: com.apple.security.app-sandbox (App Sandbox Entitlement)",
-    # Hart ohne Profil: App Review verlangt die Sandbox für jede
-    # Mac-App-Store-App. Der Check läuft nur auf macOS-Projekten mit
-    # auflösbarer Entitlements-Datei, sonst UNMEASURED.
-    safe_by_default=True,
+    # Weich ohne Profil: Pflicht ist die Sandbox nur im Mac App Store. Eine per
+    # Developer ID notarisierte App darf ohne sie ausgeliefert werden.
     self_tests=[
         SelfTestCase(
             name="gesund: Sandbox aktiviert",

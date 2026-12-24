@@ -3,7 +3,6 @@ id = "godot.ios_tracking_usage_in_preset"
 title = "ATT-Begründung als Godot-Exportoption — Godot verwirft sie still"
 platform = "godot"
 severity = "error"
-safe_by_default = true
 guideline = "CODE_QUALITY_GUIDELINES_GAMEDEV.md § iOS: Werbung und App Tracking Transparency"
 rationale = "Belegt 14.10.2026 (Wiesn Survivors, Apple-Ablehnung 5.1.2(i)): `user_tracking/usage_description` im iOS-Preset; Godot 4.7.1 kennt für NSUserTrackingUsageDescription keine Exportoption (der Schlüssel steht nicht im Editor-Binary), die Zeile wurde ohne Meldung verworfen, die App zeigte keinen ATT-Dialog. Dieselbe erfundene Zeile stand in BrauhausTycoon, in TidyGrid als `privacy/tracking_usage_description`."
 references = ["https://developer.apple.com/documentation/bundleresources/information-property-list/nsusertrackingusagedescription"]

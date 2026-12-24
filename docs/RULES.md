@@ -7,14 +7,14 @@
 
 | Pack | Rules | Blocking without profile |
 |---|---:|---:|
-| apple | 54 | 10 |
-| dotnet | 13 | 0 |
+| apple | 54 | 2 |
+| dotnet | 13 | 2 |
 | godot | 42 | 1 |
 | python | 8 | 0 |
 | raspberry | 6 | 0 |
-| universal | 52 | 11 |
+| universal | 52 | 4 |
 | unreal | 6 | 0 |
-| web | 42 | 4 |
+| web | 42 | 0 |
 
 ## Pack `apple`
 
@@ -751,7 +751,7 @@ struct Root: View { var body: some View { NavigationStack { List {}.navigationDe
 
 **Beobachteter Zustand wird nach await außerhalb des Main Threads gesetzt**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: guides/swift-concurrency.md
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -1199,7 +1199,7 @@ DEVELOPMENT_TEAM = ABC;
 
 **App-Target ohne LSApplicationCategoryType**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: Apple: LSApplicationCategoryType (Information Property List)
 - Public rationale: [GUIDELINES.md › apple-platform-documentation](GUIDELINES.md#apple-platform-documentation)
@@ -1317,7 +1317,7 @@ objects = {
 
 **macOS-App ohne App-Sandbox-Entitlement**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: Apple: com.apple.security.app-sandbox (App Sandbox Entitlement)
 - Public rationale: [GUIDELINES.md › apple-platform-documentation](GUIDELINES.md#apple-platform-documentation)
@@ -1949,7 +1949,7 @@ objects = {
 
 **Shared Scheme verweist nicht auf ein vorhandenes Projekt-Target**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: Apple: Customizing the build schemes for a project
 - Public rationale: [GUIDELINES.md › apple-platform-documentation](GUIDELINES.md#apple-platform-documentation)
@@ -2726,7 +2726,7 @@ UserDefaults.standard
 
 **mount_smbfs ohne -o nobrowse — Volume erscheint in der Systemübersicht**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: IOS_DEBUGGING_GUIDELINES.md § Dateisystem & Logging
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -2825,7 +2825,7 @@ struct SettingsView: View {
 
 **Kollidierende Breiten-Modifier (idealWidth mit minWidth/maxWidth) an Inspector- oder Scroll-Inhalten**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: IOS_DEBUGGING_GUIDELINES.md § macOS SplitView / AutoLayout Constraint-Loops
 - Public rationale: [GUIDELINES.md › apple-build-and-debugging-guidelines](GUIDELINES.md#apple-build-and-debugging-guidelines)
@@ -2870,7 +2870,7 @@ struct InspectorView: View {
 
 **String(localized:) in SwiftUI-View umgeht SwiftUI-Locale-Environment**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Lokalisierung
 - Public rationale: [GUIDELINES.md › principle-c-visible-text-lives-in-a-catalog](GUIDELINES.md#principle-c-visible-text-lives-in-a-catalog)
@@ -3219,7 +3219,7 @@ struct V: View { var body: some View { Text("x").font(.custom("Inter", size: 20,
 
 **Privacy-Manifest und ATT-Begründung widersprechen sich**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § iOS: Werbung und App Tracking Transparency
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -4043,7 +4043,7 @@ Run.Text hat BindsTwoWayByDefault=true, anders als TextBlock.Text. Zeigt die Que
 
 **Style als Attribut und als Property-Element gesetzt**
 
-- Default severity: `error`
+- Default severity: `error` — blocking without a profile (`safe_by_default`)
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WPF.md § 3.2
 - Public rationale: [GUIDELINES.md › wpf-desktop-guidelines](GUIDELINES.md#wpf-desktop-guidelines)
@@ -4071,17 +4071,15 @@ Eine Eigenschaft darf in XAML nur einmal gesetzt werden. Style="{StaticResource 
 
 </details>
 
-<details><summary>Healthy probe (must PASS): nur eins von beiden, verschachtelter Button mit eigenem Style</summary>
+<details><summary>Healthy probe (must PASS): Style= nur im Text eines anderen Attributs</summary>
 
 `Views/A.xaml`
 
 ```text
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-<Button Style="{StaticResource Foo}">
-  <Button Content="x">
-    <Button.Style><Style BasedOn="{StaticResource Foo}"/></Button.Style>
-  </Button>
+<Button ToolTip="Setzt Style=Foo">
+  <Button.Style><Style TargetType="Button"/></Button.Style>
 </Button>
 <Button Style="{StaticResource Foo}"/>
 </UserControl>
@@ -4093,7 +4091,7 @@ Eine Eigenschaft darf in XAML nur einmal gesetzt werden. Style="{StaticResource 
 
 **new Thickness(a, b) — WPF kennt nur 1 oder 4 Argumente**
 
-- Default severity: `error`
+- Default severity: `error` — blocking without a profile (`safe_by_default`)
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WPF.md § 3.1
 - Public rationale: [GUIDELINES.md › wpf-desktop-guidelines](GUIDELINES.md#wpf-desktop-guidelines)
@@ -4117,21 +4115,53 @@ class A { object M() => new Thickness(0, 10); }
 
 </details>
 
-<details><summary>Healthy probe (must PASS): WPF mit 1/4 Argumenten, Avalonia mit 2</summary>
+<details><summary>Healthy probe (must PASS): nicht sicher WPF: ICommand-Import, #if, Alias, Zeichenkette</summary>
 
-`Views/A.cs`
+`A.cs`
+
+```text
+using System.Windows.Input;
+class A { object M() => new Thickness(0, 10); }
+```
+
+`B.cs`
+
+```text
+#if AVALONIA
+using Avalonia;
+#else
+using System.Windows;
+#endif
+class B { object M() => new Thickness(0, 10); }
+```
+
+`C.cs`
 
 ```text
 using System.Windows;
-class A { object M() => new Thickness(Math.Max(0, 1), 10, 0, 10);
-  object N() => new Thickness(4); }
+using Thickness = My.Thickness;
+class C { object M() => new Thickness(0, 10); }
 ```
 
-`Views/B.cs`
+`D.cs`
 
 ```text
-using Avalonia;
-class B { object M() => new Thickness(0, 10); }
+using System.Windows;
+class D { string M() => "new Thickness(0, 10)"; }
+```
+
+`E.cs`
+
+```text
+using System.Windows;
+class E { object M() => new Thickness(Get<int, int>()); }
+```
+
+`F.cs`
+
+```text
+using System.Windows;
+class F { object M() => new Thickness(0, 0, 0, 4); }
 ```
 
 </details>
@@ -4786,7 +4816,7 @@ build/
 
 **ATT-Begründung als Godot-Exportoption — Godot verwirft sie still**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § iOS: Werbung und App Tracking Transparency
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -5773,7 +5803,7 @@ def main():
 
 **Zuweisung an theme_override_*/property mit Schrägstrich statt add_theme_*_override()**
 
-- Default severity: `error`
+- Default severity: `error` — blocking without a profile (`safe_by_default`)
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § UI & Control-Nodes
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -5802,14 +5832,18 @@ func _ready():
 
 </details>
 
-<details><summary>Healthy probe (must PASS): add_theme_font_size_override Aufruf</summary>
+<details><summary>Healthy probe (must PASS): Szenentext in Zeichenkette und Vergleich sind gültiges GDScript</summary>
 
-`scripts/ui.gd`
+`scripts/gen.gd`
 
 ```text
-extends Control
-func _ready():
-	$Label.add_theme_font_size_override("font_size", 28)
+extends Node
+var tscn := """
+theme_override_font_sizes/font_size = 28
+"""
+var theme_override_sum := 4.0
+var parts := 2.0
+var half := theme_override_sum/parts == 2.0
 ```
 
 </details>
@@ -7311,7 +7345,7 @@ docker run --rm -d --name $C postgres:17
 
 **Exit-Status wird durch eine Pipe verfälscht**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Gates — 'Ein tail vor der Statusprüfung verschluckt die Gegenprobe'
 - Public rationale: [GUIDELINES.md › gates-must-not-lie](GUIDELINES.md#gates-must-not-lie)
@@ -8074,7 +8108,7 @@ foreach ($argument in $Arguments) { [void]$info.ArgumentList.Add($argument) }
 
 **PowerShell: Parameter oder Variable überschreibt eine schreibgeschützte automatische Variable**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Koop-Handtest über zwei Rechner
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -8608,7 +8642,7 @@ const LEVELS = MODES;
 
 **Git-Hook ist im Index nicht ausführbar**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Gates — Git-Hooks brauchen den ausführbaren Indexmodus
 - Public rationale: [GUIDELINES.md › gates-must-not-lie](GUIDELINES.md#gates-must-not-lie)
@@ -8883,7 +8917,7 @@ SUPABASE_ANON_KEY=eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJpc3MiOiAic3VwYWJhc
 
 **Shell setzt XDG_*_HOME relativ — die Anwendung schreibt in den echten Benutzerordner**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Ein Test, der in echte Nutzerdaten schreibt, muss sie zurücksetzen
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -8937,7 +8971,7 @@ ssh host "cd x && XDG_DATA_HOME=\$HOME/coop-test/user-data godot --headless"
 
 **Supabase-Migration wird von der CLI übersprungen oder kollidiert**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: ~/.claude/guides/supabase-deploy.md § Handgepflegte Kette auf die CLI umstellen
 - Public rationale: [GUIDELINES.md › supabase-migrations-cli-chain](GUIDELINES.md#supabase-migrations-cli-chain)
@@ -8986,7 +9020,7 @@ select 1;
 
 **Supabase-Migration steuert die Transaktion selbst**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: ~/.claude/guides/supabase-deploy.md § Handgepflegte Kette auf die CLI umstellen
 - Public rationale: [GUIDELINES.md › supabase-migrations-cli-chain](GUIDELINES.md#supabase-migrations-cli-chain)
@@ -9065,19 +9099,23 @@ create function f() returns void language plpgsql as $$ begin end $$;
 
 </details>
 
-<details><summary>Healthy probe (must PASS): gesund: derselbe Versuch im DO-Block</summary>
+<details><summary>Healthy probe (must PASS): gesund: Oracle-Skript neben PostgreSQL-Migration</summary>
 
-`tests/umgehung.sql`
+`oracle/proc.sql`
 
 ```text
-begin;
-  do $$
-  begin
-    update t set a = 1;
-  exception when others then
-    null;
-  end $$;
-rollback;
+BEGIN
+  UPDATE t SET a = 1;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END;
+/
+```
+
+`pg/001.sql`
+
+```text
+do $$ begin perform 1; end $$;
 ```
 
 </details>
@@ -9266,7 +9304,7 @@ Beschreibung und ging durch.
 
 **Apple-Marke in Name, Untertitel oder Schlüsselwörtern**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: App Review Guidelines 5.2.5 / 2.3.7; Apple Trademark List
 - Public rationale: [GUIDELINES.md › app-store-review-metadata](GUIDELINES.md#app-store-review-metadata)
@@ -10002,7 +10040,7 @@ Eintragsabstand kann die volle Safe Area brauchen. Tailwind-Klassen
 
 **Capacitor-Startpfad verweist auf eine SPA-Route**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WEB.md § Web-App als native Hülle
 - Public rationale: [GUIDELINES.md › web-guidelines](GUIDELINES.md#web-guidelines)
@@ -10780,7 +10818,7 @@ export const A = () => <main><a href="/impressum">Impressum</a><a href="/datensc
 
 **Pflichtseite mit unausgefülltem Platzhalter**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Rechtliche Blocker und Pflichtangaben
 - Public rationale: [GUIDELINES.md › web-guidelines](GUIDELINES.md#web-guidelines)
@@ -10860,7 +10898,7 @@ const [isChecked, setIsChecked] = useState<boolean | null>(null);
 
 **Verweis auf ein Bild, Symbol oder eine Schrift, die es nicht gibt**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WEB.md § 6n — Symbole aus einer Quelle
 - Public rationale: [GUIDELINES.md › web-guidelines](GUIDELINES.md#web-guidelines)
@@ -11276,7 +11314,7 @@ export function Modal() {
 
 **API-Schlüssel erreicht den Browser**
 
-- Default severity: `error` — blocking without a profile (`safe_by_default`)
+- Default severity: `error`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WEB.md § 5b Regel 1
 - Public rationale: [GUIDELINES.md › web-guidelines](GUIDELINES.md#web-guidelines)

@@ -292,7 +292,6 @@ def check_shared_scheme_xml(ctx: Context) -> CheckResult:
     "Shared Scheme verweist nicht auf ein vorhandenes Projekt-Target",
     platform=PLATFORM,
     severity=Severity.ERROR,
-    safe_by_default=True,
     guideline="Apple: Customizing the build schemes for a project",
     self_tests=[
         SelfTestCase(
