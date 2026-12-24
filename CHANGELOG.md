@@ -1,5 +1,15 @@
 # Changelog
 
+## Documentation is checked against the code (2026-12-24)
+
+- `tests/test_docs_gate.py` compares both READMEs, `docs/CONTRACTS.md` and `docs/AGENT_SETUP.md` with the
+  real CLI and the file tree: commands, options and their fixed values, exit codes and their meaning,
+  file names, links and format names.
+- `README.de.md` corrected: untracked files ignored by Git are not scanned, exit 1 means a blocking
+  finding, `ruttla hub` and `--allow-network` also use the network, module paths.
+- `scripts/gen_counts.py` reports a test module that cannot be imported as not measured (exit 2)
+  instead of counting it as one test.
+
 ## Package and engine versions stay in step (2026-12-24)
 
 - `scripts/engine_gate.py` fails when `X.Y.Z` of `__version__` and `engine/Cargo.toml` differ,

@@ -111,9 +111,17 @@ def measure(root: Path = REPO) -> dict[str, int]:
     for entry in (str(tests_dir), src):
         if entry not in sys.path:
             sys.path.insert(0, entry)
-    suite = unittest.TestLoader().discover(str(tests_dir), top_level_dir=str(tests_dir))
-    counts["tests"] = _positive("Tests", suite.countTestCases())
+    counts["tests"] = count_tests(tests_dir)
     return counts
+
+
+def count_tests(tests_dir: Path) -> int:
+    """Gesammelte Tests. Ein nicht ladbares Modul zählte sonst als ein Test."""
+    loader = unittest.TestLoader()
+    suite = loader.discover(str(tests_dir), top_level_dir=str(tests_dir))
+    if loader.errors:
+        raise Unmeasured("Testmodul nicht ladbar: " + loader.errors[0].strip().splitlines()[-1])
+    return _positive("Tests", suite.countTestCases())
 
 
 def render(template: str, counts: dict[str, int]) -> str:

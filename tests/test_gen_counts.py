@@ -61,6 +61,17 @@ class GenCountsTest(unittest.TestCase):
         with self.assertRaises(gen_counts.Unmeasured):
             gen_counts._positive("Tests", 0)
 
+    def test_unloadable_test_module_is_unmeasured(self) -> None:
+        tests = self.root / "suite"
+        tests.mkdir()
+        (tests / "test_gc_ok.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n", encoding="utf-8")
+        self.addCleanup(lambda: sys.path.remove(str(tests)) if str(tests) in sys.path else None)
+        self.assertEqual(gen_counts.count_tests(tests), 1)
+        (tests / "test_gc_broken.py").write_text("import gibt_es_nicht\n", encoding="utf-8")
+        with self.assertRaises(gen_counts.Unmeasured):
+            gen_counts.count_tests(tests)
+
     def test_measure_failure_maps_to_exit_two(self) -> None:
         original = gen_counts.measure
 

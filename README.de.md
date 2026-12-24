@@ -38,7 +38,7 @@ Sekunden. Gedacht als Schritt **nach jedem Arbeitsblock**, in jeder CLI.
 Coding-Agents (Claude Code, Cursor, OpenAI Codex, GitHub Copilot, Aider, Windsurf) verbrennen tausende Token in Korrekturschleifen, wenn sie auf subtile Fallen stoßen. Ruttla liefert:
 
 - **Token-dichte Agent-Ausgabe (`--format agent`)**: Genau eine tabgetrennte Zeile je Befund mit Datei, Zeile, Schweregrad und einem fertigen, belegten Fix (`FIX: ...`).
-- **Null Token-Verbrauch**: Scans laufen offline und deterministisch; Netz gibt’s nur beim ausdrücklich gestarteten `ruttla update`.
+- **Null Token-Verbrauch**: Scans laufen offline und deterministisch; Netz gibt’s nur, wenn du es ausdrücklich startest: `ruttla update`, ein `ruttla hub`-Befehl, der lädt, oder ein Scan mit `--allow-network`.
 - **Agenten-Einrichtung zum Kopieren**: [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md) ist ein Prompt für jeden Coding-Agent — installieren, Gate am Ende jeder Aufgabe, gemeldeten Fehler als Projektregel einpflegen, und was nie ungefragt passiert.
 - **Echte CLI-Verträge**: Unterscheidet glasklar zwischen fehlerfrei (`0`), blockierenden Fehlern (`1`), ungemessenen Checks (`2`) und Laufzeitfehlern (`3`). Kein falsches Grün bei fehlenden Tests.
 
@@ -144,7 +144,7 @@ Ohne Installation direkt aus dem Checkout: `python3 master_gate.py …` (identis
 | Code | Bedeutung |
 |---|---|
 | `0` | grün: bestanden, soweit hier messbar |
-| `1` | Fehler gefunden (mindestens ein Befund auf `error`-Ebene) |
+| `1` | mindestens ein **blockierender** Befund |
 | `2` | **nicht gemessen** — kein Check konnte laufen. Kein Erfolg. |
 | `3` | Gate-Absturz oder Fehlbedienung |
 
@@ -212,12 +212,12 @@ auch `extracted/Some Vendor/web/index.html`.
 
 Eine Reihe Ordner ist **immer** ausgeschlossen, ohne Profil: `node_modules`,
 `.git`, `build`, `dist`, `DerivedData`, `Pods`, `.godot`, `vendor`, `venv`,
-`__pycache__` und weitere (`DEFAULT_EXCLUDE_DIRS` in `core.py`).
+`__pycache__` und weitere (`DEFAULT_EXCLUDE_DIRS` in `src/ruttla/discovery.py`).
 
-> **`.gitignore` wird NICHT gelesen** — bewusst. „Nicht versioniert" und
-> „nicht prüfenswert" sind zwei verschiedene Fragen: ein generierter Build
-> gehört geprüft, ein entpacktes Fremdarchiv nicht. Wer ignorierte Ordner
-> ausschließen will, schreibt sie hierher.
+> **Git-Ignore gilt mit:** Unversionierte Dateien, die Git ignoriert, prüft
+> Ruttla nicht. Versionierte Dateien prüft es immer, auch wenn ein Muster auf sie
+> passt. Ohne Git-Arbeitsbaum entfällt das; der Report sagt, ob Git-Ignore
+> angewendet wurde.
 
 **Warum das kein Schönheitsthema ist:** Belegt am 18.09.2026 (Fotobuch-App) —
 ein Lauf meldete **5825 Befunde**, davon **5812 (99,8 %)** aus `extracted/`,
@@ -292,7 +292,7 @@ Port-Ablauf in [docs/RULE_FORMAT.md](docs/RULE_FORMAT.md). Prüfen mit
 `engine/target/release/ruttla-engine selftest --rules src/ruttla/rules --rule ID`.
 
 **Nur wenn die Regel kein Muster ist** (Parsen, Zustand über mehrere Dateien,
-Lookaround) als Python-Check in `checks/<plattform>.py`:
+Lookaround) als Python-Check in `src/ruttla/checks/<plattform>/`:
 
 ```python
 @register(
@@ -380,7 +380,7 @@ Target liefert `UNMEASURED` statt `FAIL`.
 
 ## Medien-Pipelines
 
-`checks/media.py` fängt vier belegte Fehlerklassen statisch und ohne FFmpeg-,
+`src/ruttla/checks/universal/media.py` fängt vier belegte Fehlerklassen statisch und ohne FFmpeg-,
 GPU-, Netz- oder Modellstart ab:
 
 - `media.ffmpeg_limiter_auto_level`: `alimiter` ohne abgeschaltetes Auto-Level
@@ -394,7 +394,7 @@ Ausgabeprüfungen; Existenz eines Filters ist nicht seine Wirkung.
 
 ## Python-Dienste
 
-`checks/python_services.py` — fünf Fehlerklassen aus einem Live-Trading-Bot
+`src/ruttla/checks/python/services.py` — fünf Fehlerklassen aus einem Live-Trading-Bot
 (23.09.2026), alle code-technisch vermeidbar:
 
 - `python.apscheduler_misfire_default` (error): Scheduler ohne
@@ -416,7 +416,7 @@ Ausgabeprüfungen; Existenz eines Filters ist nicht seine Wirkung.
 **Nicht statisch prüfbar, deshalb kein Gate:** ob ein Signal vor der Order
 gegen einen Live-Kurs gehalten wird (Kurs-Schutz) und ob async-Jobs
 synchron blockieren — beides steht als Regel in den Projektregeln des Dienstes und ist
-im Projekt per Test (`tests/test_signal_freshness.py`) abgesichert.
+im Projekt per Test abgesichert.
 Dateirechte (`.env` weltlesbar) lassen sich im Selbsttest-Format nicht
 herstellen — ebenfalls kein Gate.
 

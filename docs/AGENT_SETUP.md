@@ -7,7 +7,7 @@ the block under **Project snippet** into that project's `AGENTS.md`,
 without the prompt.
 
 Every command and option in this file is checked against the real CLI by
-`tests/test_agent_setup.py`; a renamed option turns that test red instead of
+`tests/test_docs_gate.py`; a renamed option turns that test red instead of
 leaving a stale prompt behind.
 
 ## Prompt

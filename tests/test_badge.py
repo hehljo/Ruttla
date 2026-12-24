@@ -18,7 +18,7 @@ for extra in (REPO / "src", REPO / "tests"):
         sys.path.insert(0, str(extra))
 
 from ruttla import badge, cli, stats  # noqa: E402
-from test_agent_setup import commands, problems  # noqa: E402
+from _docs import commands, problems  # noqa: E402
 
 CHECK = "secrets.hardcoded_credential"
 # Zur Laufzeit zusammengesetzt, damit diese Datei selbst keinen Befund trägt.
