@@ -1,5 +1,12 @@
 # Changelog
 
+## Performance measured on real projects, budget test without a clock (2026-12-25)
+
+- `scripts/measure_repo.py` times full CLI scans with the release engine: warm-up, median of five runs, only
+  while other processes leave the machine quiet (otherwise exit 2, not measured).
+- `tests/test_performance.py` no longer measures elapsed time. It applies `python.regex_quadratic_line_start`
+  to every module under `src/ruttla`, including those a self-scan skips.
+
 ## Difference gate over a public corpus (2026-12-24)
 
 - `scripts/diff_corpus.py` compares file inventory and platform detection between Python and the Rust

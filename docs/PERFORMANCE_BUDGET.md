@@ -54,3 +54,26 @@ Root cause of the 277 s: MULTILINE `^\s*` patterns backtracking over stripped
 comment blocks (one rule: 98 s). Fixed and guarded by `tests/test_performance.py`.
 **Open (P03-T007):** re-run the 100 MB budget after the fix and profile the
 remaining top rules before accepting or changing the targets via ADR.
+
+## Measured on real projects — 2026-12-26 (R3-5)
+
+Machine: cloud VM, aarch64 (Neoverse-N1), 4 vCPUs, 23 GB RAM, Linux 6.17, Python 3.12.3 (not a
+GitHub runner). Ruttla at `3867be1`, release build of the engine, `--engine required`.
+`scripts/measure_repo.py SMALL LARGE`: one warm-up run, then the median of 5 runs. A run counted
+only while other processes used less than 0.4 cores on average (highest counted: 0.30); 10 runs
+were discarded.
+
+| Project | Files scanned | Wall, median (min–max) | CPU | Peak RSS |
+|---|---:|---:|---:|---:|
+| one text file (fixed cost) | 1 | 0.28 s (0.28–0.29) | 0.26 s | 28 MB |
+| small (web) | 80 | 5.36 s (5.34–5.37) | 5.63 s | 36 MB |
+| large (Godot, Python), 26× the files | 2,072 | 14.19 s (14.15–14.27) | 14.61 s | 74 MB |
+
+- Time does not follow the file count: 26× the files take 2.6× the time.
+- The small project misses the "1k files < 2 s" start budget with 80 files, so content matters more
+  than count. A profile of it shows about 20 checks costing roughly 0.4 s each; the shared step
+  behind that is not yet identified. Targets stay unchanged until it is (changing them needs an ADR).
+- Memory is far below the 512 MB budget. The synthetic 100 MB budget (P03-T007) was not re-run.
+
+`tests/test_performance.py` does not use a clock: it rejects the two backtracking shapes of
+`python.regex_quadratic_line_start` in every pattern written as a literal under `src/ruttla`.

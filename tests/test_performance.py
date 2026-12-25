@@ -10,23 +10,16 @@ the declaration. `^[ \\t]*` expresses the intent (indentation only).
 
 from __future__ import annotations
 
-import time
 import unittest
+from pathlib import Path
 
-from _support import cli_json, ensure_checks_loaded, make_tree
+from _support import cli_json, make_tree
 
-from ruttla.config import Config
-from ruttla.context import Context
-from ruttla.registry import REGISTRY
+from ruttla.checks.python.regex_redos import judged_calls
 
-AFFECTED = [
-    "apple.mainactor_missing_on_observable",
-    "godot.balance_value_in_code",
-    "python.telegram_token_log_leak",
-    "protocol.version_bump_without_fallback",
-    "protocol.ui_named_runtime_term",
-    "rpi.no_restart_policy",
-]
+REPO = Path(__file__).resolve().parents[1]
+# 668 literal patterns were judged on 2026-12-25; far fewer means the walk broke.
+MIN_JUDGED_PATTERNS = 500
 
 
 class CommentBlockTests(unittest.TestCase):
@@ -37,25 +30,21 @@ class CommentBlockTests(unittest.TestCase):
         finding = report["results"][0]["findings"][0]
         self.assertEqual(finding["line"], 33)
 
-    def test_large_comment_blocks_stay_linear(self) -> None:
-        ensure_checks_loaded()
-        block = "// " + "x" * 60 + "\n"
-        hash_block = "# " + "x" * 60 + "\n"
-        n = 6000  # ~400 KB per file; the quadratic version needed seconds per rule
-        files = {
-            "App/Big.swift": "import SwiftUI\n" + block * n + "struct A {}\n",
-            "game/big.gd": "extends Node\n" + hash_block * n + "var a := 1\n",
-            "svc/big.py": "import os\n" + hash_block * n + "x = 1\n",
-            "api/types.ts": "export type A = string;\n" + block * n,
-        }
-        with make_tree(files) as tmp:
-            ctx = Context(tmp, Config())
-            ctx.all_files()
-            for check_id in AFFECTED:
-                with self.subTest(check=check_id):
-                    start = time.perf_counter()
-                    REGISTRY[check_id].fn(ctx)
-                    self.assertLess(time.perf_counter() - start, 2.0)
+
+class BacktrackingShapeTests(unittest.TestCase):
+    """The budget guard reads patterns instead of timing them: no clock, no load."""
+
+    def test_no_shipped_pattern_has_a_backtracking_shape(self) -> None:
+        # Direct call, not a scan: the scan skips files that define rules and probes,
+        # which is where nearly every pattern of this repository lives.
+        judged, bad = 0, []
+        for path in sorted((REPO / "src" / "ruttla").rglob("*.py")):
+            for call, line_start, repeat in judged_calls(path.read_text(encoding="utf-8")):
+                judged += 1
+                if line_start or repeat:
+                    bad.append(f"{path.relative_to(REPO).as_posix()}:{call.lineno}")
+        self.assertGreater(judged, MIN_JUDGED_PATTERNS)
+        self.assertEqual(bad, [])
 
 
 if __name__ == "__main__":
