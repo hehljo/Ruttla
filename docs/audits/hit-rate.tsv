@@ -25,7 +25,7 @@ web.touch_target_too_small	88	10	4	39	10	9	korrigiert: Kontrollkästchen und Sch
 protocol.ui_named_runtime_term	85	10	1	8	8	7	korrigiert: ganzes Wort, ohne row/card/tile/panel
 apple.force_unwrap_or_try	84	10	5	53	6	6	korrigiert: Systemverzeichnisse, Fremdcode, Text, nil-Prüfung davor
 gate.reads_from_gitignored_artifact	74	10	3	38	10	2	korrigiert und auf Hinweis gesetzt: ob das Gate liest oder baut, zeigt die Zeile nicht
-secrets.hardcoded_credential	65	10	0	34	10	6	Ausnahme: meldet im Zweifel; reine Wörter nur noch als Warnung, Attrappen und PEM-Suchmuster gar nicht
+secrets.hardcoded_credential	65	10	0	37	10	5	Ausnahme: meldet im Zweifel; reine Wörter nur noch als Warnung, Attrappen und PEM-Suchmuster gar nicht
 ci.action_node20_runtime	63	10	10				unverändert
 godot.hardcoded_ui_text	63	10	4	45	10	9	korrigiert: Schlüssel mit Punkten, Symbole, Testdateien
 brand.manual_derivation_comment	62	10	1	15	10	8	korrigiert: verlangt Mitpflegen oder eine benannte zweite Stelle

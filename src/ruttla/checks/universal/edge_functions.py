@@ -124,8 +124,16 @@ def _signatur_kommt_an(start: str, name: str, koepfe: list[str]) -> bool:
     for kopf in koepfe:
         if name != "*" and re.search(r"\b" + re.escape(name) + r"\s*\([^;{}]*\b" + kopf + r"\b", start):
             return True
-        if name == "*" and re.search(r"[!=]==?\s*" + kopf + r"\b(?!\s*[.(])|\b" + kopf + r"\s*[!=]==?\s*[A-Za-z_]\w*(?<!null)(?<!undefined)\b"
-                                     r"|\b\w*[eE]qual\w*\s*\([^;{}]*\b" + kopf + r"\b", start):
+        if name != "*":
+            continue
+        # Verglichen werden muss mit einem berechneten Wert, auf welcher Seite er auch steht. Ein
+        # Vergleich mit null, undefined, einem Literal oder typeof prüft nur, ob etwas da ist.
+        gegenueber = [m.group(1) or m.group(2) for m in re.finditer(
+            r"(?<![\w$.\"'`])([A-Za-z_$][\w$]*)\s*[!=]==?\s*" + kopf + r"\b(?!\s*[.(\[])"
+            r"|(?<!typeof )(?<![\w$.])" + kopf + r"\s*[!=]==?\s*([A-Za-z_$][\w$]*)", start)]
+        if any(wert not in ("null", "undefined", "true", "false", "typeof") for wert in gegenueber):
+            return True
+        if re.search(r"\b\w*[eE]qual\w*\s*\([^;{}]*\b" + kopf + r"\b", start):
             return True
     return False
 
@@ -309,6 +317,39 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "  await fetch(ZIEL, { headers: { 'x-signature': await signiere(await req.text()) } });\n"
                        "  return new Response('ok');\n});\n"},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Signatur nur auf Vorhandensein geprüft (null links)",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())));\n"
+                       "  if (null === sig) return new Response('', { status: 401 });\n"
+                       "  return new Response(mac);\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Signatur nur gegen ein leeres Literal geprüft",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())));\n"
+                       "  if ('' === sig || sig === undefined) return new Response('', { status: 401 });\n"
+                       "  return new Response(mac);\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Berechneter Wert steht links im Vergleich",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())));\n"
+                       "  if (mac !== sig) return new Response('', { status: 401 });\n"
+                       "  return new Response(mac);\n});\n"},
+            expect=Status.PASS,
         ),
     ],
 )

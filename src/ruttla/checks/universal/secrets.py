@@ -103,6 +103,7 @@ _SEQUENCE = re.compile(r"0123456789(?:abcdef)?|ABCDEFGHIJKLMNOPQRSTUVWXYZ|abcdef
 _WORD = re.compile(r"(?:[a-z]+|[A-Z][a-z]+|[A-Z]+)\d{0,3}")
 # Längere Buchstabenfolgen sind eher Base64 als ein Wort; „nachbarschaftshilfe" hat 19.
 _LONGEST_WORD = 20
+_COUNTING_UUID = re.compile(r"\d{1,2}0{6,7}-0000-\d000-\d000-0{8,11}\d{1,4}")
 _DUMMY_WORD = re.compile(
     r"(?i)(?:^|[-_+])(?:test\w*|mock\w*|dummy|debug|probe|fixture|synthetic|invalid|seeded|gate|pr(?:ü|ue)fstand)(?=$|[-_+])")
 # Hinter diesen Namen ist eine Wortfolge oft der echte, selbst ausgedachte Wert.
@@ -113,7 +114,10 @@ def _word_value(name: str, assignment: str) -> str | None:
     """``"dummy"``: ausgewiesene Attrappe, ``"words"``: nur Wörter, ``None``: wie ein Geheimnis."""
     if _CHOSEN_BY_HAND.search(name):
         return None
-    value = re.split(r"[\"']", assignment)[1]
+    return _word_shape(re.split(r"[\"']", assignment)[1])
+
+
+def _word_shape(value: str) -> str | None:
     if len(re.split(r"[-_+=/]+", value)) < 2:
         return None  # „QWxhZGRpbjpvcGVu" besteht auch nur aus Buchstaben.
     parts = [p for p in re.split(r"[-_+=/]+", _SEQUENCE.sub("", value)) if p]
@@ -321,9 +325,12 @@ def _only_searched_for(raw: str, start: int, end: int) -> bool:
             expect=Status.PASS,
         ),
         SelfTestCase(
-            name="Erzeugter Wert im Test bleibt sichtbar",
-            files={"tests/a.test.ts": "const a = { clientSecret: 'q7Rk2" + "Zp9Lw4Xv8Tn' };\n"},
+            name="Erzeugter Wert im Test bleibt sichtbar, auch mit Attrappenwort oder Nullgruppe",
+            files={"tests/a.test.ts": "const a = { clientSecret: 'q7Rk2" + "Zp9Lw4Xv8Tn' };\n"
+                                      "const b = { token: 'test-q7Rk2" + "Zp9Lw4Xv8Tn' };\n"
+                                      "const c = { token: '7f3a91c2-0000-" + "4b1d-9e6f-2ac8d5071be4' };\n"},
             expect=Status.FAIL,
+            expect_findings=3,
         ),
     ],
 )
@@ -421,10 +428,10 @@ def check_secrets(ctx: Context) -> CheckResult:
                 if label == "Zugangsdaten im Klartext":
                     kinds = {_word_value(re.search(r"[\w-]*$", raw[:hit.start()]).group(0) + hit.group(1),
                                          hit.group(0)) for hit in pat.finditer(raw)}
-                    # In Tests weist schon das Wort die Attrappe aus; dazu Zähl-UUIDs und
-                    # Wiederholungen wie „abababab".
+                    # In Tests gilt die ausgewiesene Attrappe auch hinter `secret`; dazu
+                    # Zähl-UUIDs und Wiederholungen wie „abababab".
                     if kinds == {"dummy"} or (is_aux and all(
-                            _DUMMY_WORD.search(value) or "-0000-" in value or len(set(value)) <= 3
+                            _word_shape(value) == "dummy" or _COUNTING_UUID.fullmatch(value) or len(set(value)) <= 3
                             for value in (re.split(r"[\"']", hit.group(0))[1] for hit in pat.finditer(raw)))):
                         continue
                     words_only = None not in kinds

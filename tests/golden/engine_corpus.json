@@ -4510,7 +4510,8 @@
    },
    "rules/web.secret_reaches_browser/04": {
     "findings": [
-     "error src/karte.ts:1"
+     "error src/karte.ts:1",
+     "error src/karte.ts:2"
     ],
     "status": "fail"
    }
