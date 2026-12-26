@@ -118,15 +118,17 @@ def _ziel(rel: str, spez: str) -> str:
     return posixpath.normpath(posixpath.join(posixpath.dirname(rel), spez))
 
 
+TEXTE = re.compile(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", re.DOTALL)
+
+
 def _argumente(code: str, auf: int) -> set[str]:
-    """Bezeichner in den Argumenten des Aufrufs, dessen Klammer bei ``auf`` steht, ohne Texte. Ohne
-    schließende Klammer in Reichweite leer, also kein Nachweis."""
+    """Bezeichner in den Argumenten des Aufrufs, dessen Klammer bei ``auf`` steht. Ohne schließende
+    Klammer in Reichweite leer, also kein Nachweis. ``code`` trägt keine Texte mehr."""
     tiefe = 0
     for pos in range(auf, min(len(code), auf + 600)):
         tiefe += (code[pos] in "([{") - (code[pos] in ")]}")
         if tiefe == 0:
-            return set(BEZEICHNER.findall(re.sub(
-                r"'[^'\n]*'|\"[^\"\n]*\"|`[^`]*`", " ", code[auf + 1:pos])))
+            return set(BEZEICHNER.findall(code[auf + 1:pos]))
     return set()
 
 
@@ -139,6 +141,8 @@ def _signatur_kommt_an(start: str, name: str, koepfe: list[str]) -> bool:
     """
     if name == "*" or not koepfe:
         return False
+    # Texte samt `${…}` leeren: Ein Aufruf, der nur in einer Vorlage steht, bleibt unbelegt.
+    start = TEXTE.sub(lambda m: " " * len(m.group(0)), start)
     for m in re.finditer(r"(?<![\w$.])" + re.escape(name) + r"[ \t]{0,20}\(", start):
         deklaration = re.search(r"\bfunction\s{1,20}\*?$", start[max(0, m.start() - 30): m.start()])
         if not deklaration and _argumente(start, m.end() - 1) & set(koepfe):
@@ -346,6 +350,32 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "Deno.serve(async (req) => {\n"
                        "  const signature = req.headers.get('x-signature');\n"
                        "  await sende(await signiere(await req.text(), 'x-signature'), signature);\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Aufruf mit der Signatur steht nur in einem Text",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "async function signiere(text) {\n"
+                       "  return hex(await crypto.subtle.sign('HMAC', KEY, bytes(text)));\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  console.log('signiere(sig) entfällt');\n"
+                       "  await sende(await signiere(await req.text()));\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Klammer in einem Text verschiebt das Ende des Aufrufs nicht",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "async function signiere(text) {\n"
+                       "  return hex(await crypto.subtle.sign('HMAC', KEY, bytes(text)));\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  await sende(await signiere('(' + body), sig);\n"
+                       "  await sende(await signiere(await req.text()));\n"
                        "  return new Response('ok');\n});\n"},
             expect=Status.FAIL,
         ),
