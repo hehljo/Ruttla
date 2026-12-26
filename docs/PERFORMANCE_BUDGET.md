@@ -70,10 +70,22 @@ were discarded.
 | large (Godot, Python), 26× the files | 2,072 | 14.19 s (14.15–14.27) | 14.61 s | 74 MB |
 
 - Time does not follow the file count: 26× the files take 2.6× the time.
-- The small project misses the "1k files < 2 s" start budget with 80 files, so content matters more
-  than count. A profile of it shows about 20 checks costing roughly 0.4 s each; the shared step
-  behind that is not yet identified. Targets stay unchanged until it is (changing them needs an ADR).
+- The small project missed the "1k files < 2 s" start budget with 80 files. Cause and fix below.
 - Memory is far below the 512 MB budget. The synthetic 100 MB budget (P03-T007) was not re-run.
 
 `tests/test_performance.py` does not use a clock: it rejects the two backtracking shapes of
 `python.regex_quadratic_line_start` in every pattern written as a literal under `src/ruttla`.
+
+### Comment stripping cached (2026-12-26)
+
+A profile of the small project showed `discovery.strip_comments` taking 9.2 s of 11.3 s (under the
+profiler): 1,135 calls for 80 files, because every check stripped every file again. That was the
+shared step behind the checks at roughly 0.4 s each. It is now cached for the duration of a run.
+Same machine and script, before and after measured back to back:
+
+| Project | Wall before → after | CPU before → after | Peak RSS before → after |
+|---|---:|---:|---:|
+| small (80 files) | 5.38 s → 1.70 s | 5.66 s → 1.98 s | 36 → 36 MB |
+| large (2,072 files) | 14.22 s → 6.45 s | 14.66 s → 6.90 s | 73 → 75 MB |
+
+The JSON reports of both projects are identical before and after. Targets stay unchanged.

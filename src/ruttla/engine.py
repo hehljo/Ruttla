@@ -19,6 +19,7 @@ import traceback
 
 from .config import Config
 from .context import Context
+from .discovery import strip_comments
 from .models import CheckResult, Severity, Status
 from .registry import REGISTRY, Check
 
@@ -265,6 +266,7 @@ def run_checks(ctx: Context, *, only_platform: str | None,
                 res.status = Status.PASS
             res.findings = keep
         results.append(res)
+    strip_comments.cache_clear()  # Zwischenspeicher gilt nur für diesen Lauf.
     return results
 
 

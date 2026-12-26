@@ -11,6 +11,7 @@ import fnmatch
 import os
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from .models import GateInputError
@@ -147,11 +148,14 @@ _BLOCK_COMMENTS = {
 }
 
 
+@lru_cache(maxsize=None)  # run_checks leert den Speicher nach jedem Lauf.
 def strip_comments(text: str, ext: str) -> str:
     """Ersetzt Kommentarinhalt durch Leerzeichen — Zeilennummern bleiben gültig.
 
     Bewusst konservativ: Zeichenketten werden respektiert, damit ein "//" in
     einer URL nicht den Rest der Zeile verschluckt.
+
+    Zwischengespeichert: dutzende Checks fragen dieselbe Datei.
     """
     line_marker = _LINE_COMMENT.get(ext)
     blocks = _BLOCK_COMMENTS.get(ext, [])

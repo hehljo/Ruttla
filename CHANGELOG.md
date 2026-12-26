@@ -1,5 +1,11 @@
 # Changelog
 
+## Comments are stripped once per file and run (2026-12-26)
+
+- `discovery.strip_comments` is cached for the duration of a run. Before, every check stripped every file
+  again, which made up most of the run time of a small web project. Findings are unchanged.
+  Median of five runs: 80 files 5.38 s → 1.70 s, 2,072 files 14.22 s → 6.45 s.
+
 ## Performance measured on real projects, budget test without a clock (2026-12-25)
 
 - `scripts/measure_repo.py` times full CLI scans with the release engine: warm-up, median of five runs, only
