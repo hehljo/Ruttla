@@ -118,41 +118,105 @@ def _ziel(rel: str, spez: str) -> str:
     return posixpath.normpath(posixpath.join(posixpath.dirname(rel), spez))
 
 
+# Alle Wiederholungen sind begrenzt, auch der Einzug in der Vorschau.
 ZUWEISUNG = re.compile(
-    r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)[^=;\n]{0,80}=(?!=)([^;]{0,600}?)(?:;|\n(?=\s*(?:const|let|var|if|for|return|await|\}))|\Z)")
+    r"\b(?:const|let|var)[ \t]{1,20}([A-Za-z_$][\w$]*)[^=;\n]{0,80}=(?!=)([^;]{0,600}?)"
+    r"(?:;|\n(?=[ \t]{0,200}(?:const|let|var|if|for|return|await|\}))|\Z)")
 
 
-def _aus_hmac(text: str) -> set[str]:
-    """Variablen, deren Wert aus der HMAC-Berechnung stammt, auch über Zwischenschritte."""
-    zuweisungen = [(m.group(1), m.group(2)) for m in ZUWEISUNG.finditer(text)]
-    namen = {name for name, wert in zuweisungen if HMAC_NACHGERECHNET.search(wert)}
-    while True:
-        neu = {name for name, wert in zuweisungen
-               if name not in namen and namen & set(BEZEICHNER.findall(wert))}
-        if not neu:
-            return namen
-        namen |= neu
+def _ohne_texte(text: str) -> str:
+    """Gleich langer Text ohne Zeichenketteninhalt; Ausdrücke in `${…}` bleiben Code."""
+    aus = list(text)
+    offen: list[str] = []  # Anführungszeichen und die Klammern dazwischen
+    pos = 0
+    while pos < len(text):
+        zeichen = text[pos]
+        if offen and offen[-1] in "\"'`":
+            if zeichen == "\\":
+                aus[pos:pos + 2] = "  "[: len(text) - pos]
+                pos += 2
+                continue
+            if zeichen == offen[-1]:
+                offen.pop()
+            elif offen[-1] == "`" and text.startswith("${", pos):
+                offen.append("{")
+                pos += 2
+                continue
+            elif zeichen == "\n" and offen[-1] != "`":
+                offen.pop()  # Nicht geschlossen: die Zeile beendet den Text.
+            elif zeichen != "\n":
+                aus[pos] = " "
+        elif zeichen in "\"'`":
+            offen.append(zeichen)
+        elif offen and zeichen == "{":
+            offen.append("{")
+        elif offen and zeichen == "}":
+            offen.pop()
+        pos += 1
+    return "".join(aus)
+
+
+def _argumente(code: str, auf: int) -> list[set[str]]:
+    """Bezeichner je Argument des Aufrufs, dessen Klammer bei ``auf`` steht. Ohne schließende
+    Klammer in Reichweite leer, also kein Nachweis."""
+    tiefe, beginn, teile = 0, auf + 1, []
+    for pos in range(auf, min(len(code), auf + 600)):
+        zeichen = code[pos]
+        if zeichen in "([{":
+            tiefe += 1
+        elif zeichen in ")]}":
+            tiefe -= 1
+            if tiefe == 0:
+                return [set(BEZEICHNER.findall(teil)) for teil in [*teile, code[beginn:pos]]]
+        elif zeichen == "," and tiefe == 1:
+            teile.append(code[beginn:pos])
+            beginn = pos + 1
+    return []
+
+
+def _aus_hmac(text: str, code: str, koepfe: list[str]) -> set[str]:
+    """Variablen, deren Wert aus der HMAC-Berechnung stammt, auch über Zwischenschritte. Ein aus der
+    Anfrage gelesener Kopf gehört nie dazu."""
+    namen: set[str] = set()
+    folgt: dict[str, set[str]] = {}
+    for m in ZUWEISUNG.finditer(code):
+        ziel = m.group(1)
+        if ziel in koepfe or re.search(r"\bheaders\b", m.group(2)):
+            continue
+        if HMAC_NACHGERECHNET.search(text, m.start(2), m.end(2)):
+            namen.add(ziel)
+        for quelle in set(BEZEICHNER.findall(m.group(2))):
+            folgt.setdefault(quelle, set()).add(ziel)
+    offen = list(namen)
+    while offen:
+        for ziel in folgt.get(offen.pop(), set()) - namen:
+            namen.add(ziel)
+            offen.append(ziel)
+    return namen
 
 
 def _signatur_kommt_an(start: str, name: str, koepfe: list[str]) -> bool:
     """Geht die gelesene Signatur in die rechnende Funktion ``name`` (oder, wenn im Einstieg selbst
     gerechnet wird, in einen Vergleich)? Lesen und protokollieren genügt nicht."""
-    for kopf in koepfe:
-        if name != "*" and re.search(r"\b" + re.escape(name) + r"\s*\([^;{}]*\b" + kopf + r"\b", start):
+    if not koepfe:
+        return False
+    code = _ohne_texte(start)
+    if name != "*":
+        return any(set(koepfe) & argument for m in re.finditer(r"(?<![\w$.])" + re.escape(name) + r"[ \t]{0,20}\(", code)
+                   if not re.search(r"\bfunction\s{1,20}\*?$", code[max(0, m.start() - 30): m.start()])
+                   for argument in _argumente(code, m.end() - 1))
+    # Fail closed: Die Gegenseite muss aus dem HMAC stammen. Ein Vergleich mit null, void 0, einem
+    # Literal oder einer fremden Konstante prüft die Echtheit nicht.
+    berechnet = _aus_hmac(start, code, koepfe)
+    for m in re.finditer(r"(?<![\w$.])([A-Za-z_$][\w$]*)[ \t]{0,20}[!=]==?[ \t]{0,20}([A-Za-z_$][\w$]*)(?![\w$]|[ \t]{0,20}[.(\[])", code):
+        links, rechts = m.groups()
+        if (links in koepfe and rechts in berechnet) or (rechts in koepfe and links in berechnet):
             return True
-        if name != "*":
-            continue
-        # Fail closed: Die Gegenseite muss aus dem HMAC stammen. Ein Vergleich mit null, void 0,
-        # einem Literal oder einer fremden Konstante prüft die Echtheit nicht.
-        gegenueber = [m.group(1) or m.group(2) for m in re.finditer(
-            r"(?<![\w$.\"'`])([A-Za-z_$][\w$]*)\s*[!=]==?\s*" + kopf + r"\b(?!\s*[.(\[])"
-            r"|(?<!typeof )(?<![\w$.])" + kopf + r"\s*[!=]==?\s*([A-Za-z_$][\w$]*)", start)]
-        berechnet = _aus_hmac(start)
-        if berechnet & set(gegenueber):
-            return True
-        for m in re.finditer(r"\b\w*[eE]qual\w*\s*\(([^;{}]*)", start):
-            namen = set(BEZEICHNER.findall(m.group(1)))
-            if kopf in namen and namen & berechnet:
+    for m in re.finditer(r"\b\w{0,60}?[eE]qual\w{0,60}[ \t]{0,20}\(", code):
+        argumente = _argumente(code, m.end() - 1)
+        for i, argument in enumerate(argumente):
+            if argument & set(koepfe) and any(
+                    andere & berechnet for j, andere in enumerate(argumente) if j != i):
                 return True
     return False
 
@@ -404,6 +468,50 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "  const mac = hex(roh);\n"
                        "  if (!timingEqual(sig, mac)) return new Response('', { status: 401 });\n"
                        "  return new Response(mac);\n});\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Berechneter Wert erst hinter dem Vergleich",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const signature = req.headers.get('x-signature')\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())))\n"
+                       "  if (istEqual(signature, LEER)) return new Response(mac)\n"
+                       "  return new Response(mac)\n})\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Zwei Köpfe der Anfrage miteinander verglichen",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const signature = req.headers.get('x-signature')\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())))\n"
+                       "  const zweite = req.headers.get('x-mac')\n  if (zweite !== signature) return new Response('', { status: 401 })\n"
+                       "  return new Response(mac)\n})\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Name der Berechnung nur in einem Text",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const signature = req.headers.get('x-signature')\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())))\n"
+                       "  const LEER = 'mac'\n  if (LEER !== signature) return new Response('', { status: 401 })\n"
+                       "  return new Response(mac)\n})\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Vergleich ohne Semikolon mit Vorlage",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const signature = req.headers.get('x-signature')\n"
+                       "  const mac = hex(await crypto.subtle.sign('HMAC', KEY, bytes(await req.text())))\n"
+                       "  const soll = `v1=${mac}`\n  if (!timingEqual(bytes(signature), bytes(soll))) return new Response('', { status: 401 })\n"
+                       "  return new Response(mac)\n})\n"},
             expect=Status.PASS,
         ),
     ],
