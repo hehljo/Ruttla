@@ -35,14 +35,14 @@ FILES = {"json": "json_report.json", "agent": "report_agent.txt", "sarif": "sari
 RUNNER_STATE = "report_runner_state.json"
 
 SHELL = "```bash\n./app --join=<HOST_IP>\n```\n"
-CHECKS = ("docs.unquoted_shell_placeholder", "quality.display_text_as_anchor",
+CHECKS = ("docs.unquoted_shell_placeholder", "web.grid_fr_without_minmax",
           "python.regex_quadratic_line_start")
 EXPIRED = ('schema = "ruttla-baseline/1"\n[[accepted]]\nfingerprint = "0"\n'
-           'check = "quality.display_text_as_anchor"\nfile = "gate.ts"\ncount = 1\n'
+           'check = "web.grid_fr_without_minmax"\nfile = "grid.css"\ncount = 1\n'
            'reason = "Altlast"\nadded = 2020-01-01\nexpires = 2020-06-01\n')
 TREE = {
     "README.md": "# Demo\n\n" + SHELL + "\n" + SHELL,     # blockierend, einer davon gekürzt
-    "gate.ts": 'const pos = src.indexOf("Storyboard generieren");\n',   # beratend
+    "grid.css": ".a { grid-template-columns: 1fr 1fr; }\n",   # beratend
     "big.py": "x = 1\n" * 100,                            # übersprungen, daher nicht gemessen
     ".ruttla.toml": "config_version = 1\n[gate]\nmax_file_bytes = 500\n",
     ".ruttla/baseline.toml": EXPIRED,

@@ -52,6 +52,14 @@ from ._common import PLATFORM
             files={"App/VM.swift": "import SwiftUI\n@MainActor\nfinal class VM: ObservableObject {\n  @Published var x = 0\n}\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Sendable-Klasse mit eigener Sperre gehört nicht auf den Main Actor",
+            files={"Store.swift":
+                   "import Observation\nimport os\n@Observable\n"
+                   "final class Scheduler: @unchecked Sendable {\n"
+                   "  private let lock = OSAllocatedUnfairLock(initialState: 0)\n}\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_mainactor(ctx: Context) -> CheckResult:
@@ -77,7 +85,9 @@ def check_mainactor(ctx: Context) -> CheckResult:
         for m in decl.finditer(body):
             line_no = body.count("\n", 0, m.start()) + 1
             window = "\n".join(lines[max(0, line_no - 5): line_no])
-            if "@MainActor" in window:
+            # `Sendable` ist die ausdrückliche Entscheidung gegen den Main Actor; die
+            # Synchronisierung liegt dann im Typ.
+            if "@MainActor" in window or re.search(r"\bSendable\b", m.group(0)):
                 continue
             findings.append(Finding(
                 check_id="apple.mainactor_missing_on_observable",
@@ -92,7 +102,8 @@ def check_mainactor(ctx: Context) -> CheckResult:
             line_no = body.count("\n", 0, m.start()) + 1
             nxt = "\n".join(lines[line_no: line_no + 3])
             window = "\n".join(lines[max(0, line_no - 4): line_no])
-            if "class" not in nxt or "@MainActor" in window or "@MainActor" in nxt:
+            if ("class" not in nxt or "@MainActor" in window or "@MainActor" in nxt
+                    or re.search(r"\bclass\s+\w+\s*:[^{]*\bSendable\b", nxt)):
                 continue
             findings.append(Finding(
                 check_id="apple.mainactor_missing_on_observable",

@@ -23,7 +23,10 @@ skip_comments = false
 # Je Zeile wie im Python-Original: Zeile getrimmt (`str.strip` kennt auch
 # \x1f), muss mit einem Kommentarzeichen beginnen, dann `pat.search`.
 per_line = true
-pattern = '(?i)^[\s\x1f]*(?://|#|/\*|\*|<!--).*?(muss(\s+\w+){0,3}\s+(hier\s+)?mit(geändert|gepflegt|gezogen)?\b|hier\s+(auch\s+)?(mit)?ändern|keep\s+in\s+sync|must\s+match|remember\s+to\s+update|synchron\s+halten|gleichzeitig\s+ändern|dann\s+(auch\s+)?hier\s+anpassen)'
+# Gemessen am 26.12.2026: „must match" und „muss … mit" allein trafen in 9 von 10 Stichproben
+# gewöhnliche Sätze („Der Kampf muss mit echten Werten laufen"). Verlangt wird deshalb das
+# Mitpflegen selbst oder eine Datei als zweite Stelle.
+pattern = '(?i)^[\s\x1f]*(?://|#|/\*|\*|<!--).*?(\bmuss(\s+\w+){0,5}\s+mit(geändert|gepflegt|gezogen)\b|\bmuss(\s+\w+){0,2}\s+hier\s+mit\b|\bmuss\s+(synchron\s+|deckungsgleich\s+)?mit\b.*(\bsynchron\b|(ü|ue)bereinstimm|\.(ts|tsx|js|mjs|py|swift|kt|cs|gd|rs|json|sql|css)\b)|\bmuss\s+(synchron|deckungsgleich)\s+mit\b|hier\s+(auch\s+)?(mit)?ändern|keep\s+(this\s+|these\s+|them\s+)?in\s+sync|must\s+(exactly\s+)?match\b.*(\.(ts|tsx|js|mjs|py|swift|kt|cs|gd|rs|json|sql|css|toml|ya?ml)\b|App Store Connect)|remember\s+to\s+update|gleichzeitig\s+ändern|dann\s+(auch\s+)?hier\s+anpassen)'
 message = "Kommentar verlangt manuelles Mitpflegen — die Kopplung fehlt."
 fix = "Den Wert generieren oder aus der Quelle ableiten, statt ihn zu tippen. Und prüfen, dass der Verbraucher ihn benutzt."
 guideline = "CLAUDE.md § Grundsatz A"
@@ -81,3 +84,32 @@ expect = "fail"
 expect_finding_contains = "Kommentar verlangt manuelles Mitpflegen"
 [fixtures.files]
 "src/gen.ts" = "\u00a0// ändert sich der Zuschnitt dort, muss er hier mit\nconst R = 4.25;\n"
+
+[[fixtures]]
+name = "Gewöhnliche Sätze mit muss und must match"
+expect = "pass"
+[fixtures.files]
+"src/kampf.gd" = '''
+# Der Kampf muss mit den echten Werten laufen, nicht nur mit Testwerten.
+# Die Lizenz muss mit, die OFL verlangt sie beim Weitergeben.
+# All conditions must match
+'''
+"src/a.ts" = '''
+// Lengths must match first, timingSafeEqual throws on a length mismatch.
+// Eine Liste, die man synchron halten muss, ist die Gelegenheit für einen Fehler.
+const a = 1;
+'''
+
+[[fixtures]]
+name = "Zweite Stelle ist benannt"
+expect = "fail"
+expect_findings = 3
+[fixtures.files]
+"src/a.ts" = '''
+// Muss mit REQUIRED_KEYS in src/felder.ts uebereinstimmen
+const A = ["a"];
+// Product IDs (must match App Store Connect)
+const B = ["b"];
+// keep in sync with the server list
+const C = ["c"];
+'''

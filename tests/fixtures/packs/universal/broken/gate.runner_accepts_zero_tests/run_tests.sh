@@ -1,2 +1,2 @@
 #!/bin/bash
-pytest tests/
+cargo test --workspace

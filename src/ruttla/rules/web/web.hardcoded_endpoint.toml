@@ -11,20 +11,19 @@ unit_label = "Web-Dateien"
 no_files_reason = "Keine Web-Quelldateien gefunden."
 
 [match]
-# Das Python-Original schloss lokale Hosts per Lookahead aus; hier ist es ein
-# Ausschluss auf Gruppe 1 (ADR-0011: kein Lookaround).
-pattern = '''["'`](https?://[^"'`\s]{6,})["'`]'''
-message = "Feste Adresse '{1:60}' im Code."
+# Eine Adresse zählt, wenn der Code sie aufruft (fetch, axios, createClient …) oder ihre Form eine
+# Schnittstelle zeigt (api.-Host, /api/, /v1/, Supabase-Projekt). Gemessen am 26.12.2026: Jede
+# beliebige Adresse zu melden, traf in 6 von 10 Stichproben Verweise, die ein Mensch anklickt.
+pattern = '''(?:\b(?:fetch|axios(?:\.\w+)?|createClient|WebSocket|EventSource)\(\s*["'`]https?://[^"'`\s]{6,}["'`]|["'`]https?://(?:(?:api|graph|rest|gateway|functions|hooks)[\w-]*\.[^"'`\s]{4,}|[\w-]+\.supabase\.co[^"'`\s]*|[^"'`\s]+/(?:api|rest|graphql|functions|v\d+(?:beta\d*)?)(?:/[^"'`\s]*)?)["'`])'''
+message = "Feste Adresse eines Dienstes im Code."
 fix = "In die Endpunktliste (config.ts) legen — eine Liste, alles andere abgeleitet."
 
 [[match.exclude]]
-group = 1
-pattern = '^https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0)'
+pattern = 'https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0)'
 
 # Dokumentations-, Schema- und Standardadressen sind keine Endpunkte.
 [[match.exclude]]
-group = 1
-pattern = '(?i)(w3\.org|schema\.org|json-schema|xmlns|example\.(com|org)|github\.com|npmjs|mozilla\.org|creativecommons|purl\.org|fonts\.googleapis|fonts\.gstatic|\.svg$|\.png$|\.md$)'
+pattern = '(?i)(w3\.org|schema\.org|json-schema|xmlns|example\.(com|org)|github\.com|npmjs|mozilla\.org|creativecommons|purl\.org|fonts\.googleapis|fonts\.gstatic|\.(svg|png|md)["\x27`]$)'
 
 # Die Endpunktliste selbst darf Adressen tragen; die Datei zählt als geprüft.
 [[match.exclude]]
@@ -36,7 +35,26 @@ pattern = '(?i)(config|constants|endpoints|env)\.(ts|js)$'
 # Supabase-Adresse für den App-Build wurde als feste Adresse gemeldet.
 [[match.exclude]]
 on = "path"
-pattern = '(?i)((^|/)(tests?|__tests__)/|(^|/)test-[^/]*\.m?[jt]s$|\.(test|spec)\.m?[jt]sx?$)'
+pattern = '(?i)((^|/)(tests?|__tests__)/|(^|/)test-[^/]*\.m?[jt]s$|[._](test|spec)\.m?[jt]sx?$)'
+
+# Werkzeuge, Prüfskripte, Doku und Archiv liefert niemand aus.
+[[match.exclude]]
+on = "path"
+pattern = '(?i)(^|/)(scripts?|tools?|werkzeuge|gates?|docs?|archive?|archiv|_private)/|(^|/)[^/]*(selbsttest|pruef|gate)[^/]*$'
+
+# Ein Verweis im Markup führt einen Menschen, der Code ruft ihn nicht auf.
+[[match.exclude]]
+on = "line"
+pattern = '''(?i)\b(href|src|canonical)\s*[=:].{0,40}["'`]https?:'''
+
+# Ein Vergleich oder eine Prüfung gegen eine Adresse ruft sie nicht auf.
+[[match.exclude]]
+on = "line"
+pattern = '''(===?\s*["'`]https?:|\b(startsWith|includes|indexOf|assert\w*|eq|querySelector\w*)\(.*https?:)'''
+
+# Doku-Seite des Anbieters oder unausgefüllte Vorlage.
+[[match.exclude]]
+pattern = '(?i)(//(developers?|docs)\.|your[_-]project)'
 
 [[fixtures]]
 name = "feste Adresse"
@@ -71,6 +89,7 @@ expect = "pass"
 [fixtures.files]
 "src/schema.ts" = """
 const schema = { $schema: 'https://json-schema.org/draft-07/schema' };
+const muster = 'https://api.example.com/v1/items';
 """
 
 [[fixtures]]
@@ -85,6 +104,61 @@ export const ENDPOINTS = { items: 'https://api.meinedomain.de/v1/items' };
 name = "Prüfadresse in einer Testdatei"
 expect = "pass"
 [fixtures.files]
-"scripts/test-native.mjs" = """
+"src/test-native.mjs" = """
 const gesund = buildApp({ SUPABASE_URL: 'https://beispiel.supabase.co' });
+"""
+
+[[fixtures]]
+name = "Werkzeugskript wird nicht ausgeliefert"
+expect = "pass"
+[fixtures.files]
+"tools/lade.mjs" = '''
+const r = await fetch('https://api.meinedomain.de/v1/items');
+'''
+
+[[fixtures]]
+name = "Verweis, Bild und Modulimport sind keine Endpunkte"
+expect = "pass"
+[fixtures.files]
+"src/Fuss.tsx" = '''
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
+const F = () => <a href="https://www.meinedomain.de/api/hilfe">Hilfe</a>;
+const projekte = [{ id: "a", links: [{ type: "web", url: "https://www.meinedomain.de/a" }] }];
+'''
+
+[[fixtures]]
+name = "Vergleich gegen eine Adresse ist kein Aufruf"
+expect = "pass"
+[fixtures.files]
+"src/herkunft.ts" = '''
+const erlaubt = (origin) => origin === 'https://api.meinedomain.de' || origin.startsWith('https://vorschau.meinedomain.de/');
+'''
+
+[[fixtures]]
+name = "Teilen-Verweis, OAuth-Bereich und Platzhalterbild"
+expect = "pass"
+[fixtures.files]
+"src/teilen.ts" = '''
+window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`);
+const SCOPE = "https://www.googleapis.com/auth/calendar.events.owned";
+const bild = "https://placehold.co/600x400/png/a";
+'''
+
+[[fixtures]]
+name = "Fester Aufruf neben einem Verweis bleibt ein Befund"
+expect = "fail"
+expect_findings = 1
+[fixtures.files]
+"src/hoehe.js" = '''
+const mehr = <a href="https://www.meinedomain.de/hilfe">Hilfe</a>;
+const url = 'https://api.open-meteo.com/v1/elevation' + query;
+'''
+
+[[fixtures]]
+name = "Doku des Anbieters und unausgefüllte Vorlage"
+expect = "pass"
+[fixtures.files]
+"src/preis.ts" = """
+const quelle = 'https://developers.meinedomain.de/api/docs/pricing';
+const url = ENV_URL || 'https://YOUR_PROJECT_ID.supabase.co';
 """

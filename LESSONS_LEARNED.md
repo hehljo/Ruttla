@@ -170,3 +170,17 @@ Oberfläche mitgeprüft, zusammengesetzte Schlüssel nicht erkannt, gleichnamige
 Apps verglichen. Nach dem Schärfen dieselben Repositories erneut scannen und auch die
 WEGGEFALLENEN Befunde stichprobenartig lesen: der erste Entwurf der Markenregel verlor
 „A & B" für den Paketnamen „a-and-b" und die Kurzform langer Namen.
+
+## Trefferquote je Regel (2026-12-26)
+
+Von 84 beurteilten Regeln lagen 44 unter 80 % echter Befunde, zwölf davon bei null (auch kleine Stichproben gezählt). Alle hatten grüne Proben: Die
+FAIL-Probe zeigte den gemeinten Fehler, keine Probe zeigte den gewöhnlichen Code daneben. Wiederkehrende Ursachen:
+
+- Eine Regel urteilt an einer Datei über etwas, das in einer anderen steht (NavigationStack, Detailtitel, Paket-Target,
+  App-Ressourcen). Erst auflösen, dann melden.
+- `[^>]*>` ist kein Tag-Ende. In JSX beendet der Pfeil von `=>` das Muster, und alle Attribute dahinter fehlen.
+- Eine Aufzählung von Systemmodulen veraltet und meldet dann jedes fehlende als Fehler.
+- `ruttla --check ID` führt die Regel auch auf fremden Plattformen aus. Ein Vorher-Nachher-Vergleich mit `--check` zählt
+  sonst Befunde, die ein normaler Lauf nie meldet.
+- Eine Ausnahme in einer Sicherheitsregel ist zuerst eine Lücke. Der erste Entwurf ließ Schlüssel mit maskierten
+  Umbrüchen durch; seither gilt die Ausnahme nur für Formen, hinter denen kein Schlüssel stehen kann.

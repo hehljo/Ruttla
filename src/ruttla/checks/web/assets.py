@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 
+from ruttla.checks.universal._common import _is_git_ignored, NON_PRODUCT_PATH
 from ruttla.core import (
     Context, CheckResult, Finding, Severity, Status, SelfTestCase,
     register, result_for, snippet, strip_comments, unmeasured,
@@ -29,6 +30,8 @@ def _is_local_static(ref: str) -> bool:
     if "{" in ref or "$" in ref or "<" in ref:
         return False  # Vorlage, wird erst beim Ausliefern gefüllt
     path = ref.split("?")[0].split("#")[0]
+    if path.startswith("/api/"):
+        return False  # Antwort des eigenen Servers, keine Datei
     return path.lower().endswith(_STATIC_EXT)
 
 
@@ -110,6 +113,13 @@ def _candidates(root: str, file_rel: str, ref: str) -> list[str]:
             files={"public/styles/a.css": "@font-face{src:url('../fonts/weg.woff2')}\n"},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="gesund: Manifest entsteht im Build, Bild ist ignoriert",
+            files={"index.html": '<link rel="manifest" href="/manifest.webmanifest"><img src="help/step.webp" alt="">\n',
+                   ".gitignore": "*.webp\n",
+                   "vite.config.ts": "export default { plugins: [{ generateBundle() { this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source }) } }] }\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_local_asset_missing(ctx: Context) -> CheckResult:
@@ -120,7 +130,12 @@ def check_local_asset_missing(ctx: Context) -> CheckResult:
                           "Keine HTML-, CSS- oder Manifest-Dateien gefunden.", PLATFORM)
     findings: list[Finding] = []
     refs = 0
+    emitted = {name for cf in ctx.all_files()
+               if re.match(r"(?:vite|webpack|rollup|astro|next|nuxt)\.config\.", os.path.basename(cf.rel))
+               for name in re.findall(r"([\w.-]+\.(?:webmanifest|svg|png|ico|webp|woff2?))", cf.text)}
     for sf in sources:
+        if NON_PRODUCT_PATH.search(sf.rel):
+            continue
         if sf.ext == ".css":
             text, pattern = strip_comments(sf.text, sf.ext), _CSS_REF
         elif sf.ext == ".webmanifest":
@@ -134,7 +149,14 @@ def check_local_asset_missing(ctx: Context) -> CheckResult:
             if not _is_local_static(ref):
                 continue
             refs += 1
-            if any(os.path.isfile(p) for p in _candidates(ctx.root, sf.rel, ref)):
+            candidates = _candidates(ctx.root, sf.rel, ref)
+            if any(os.path.isfile(p) for p in candidates):
+                continue
+            # Ignorierte und vom Build erzeugte Dateien fehlen in jedem frischen Klon. Ob es sie
+            # gibt, entscheidet der Build, nicht diese Quelle (4 von 6 Stichproben, 26.12.2026).
+            name = os.path.basename(ref.split("?")[0].split("#")[0])
+            if name in emitted or any(
+                    _is_git_ignored(ctx, os.path.relpath(p, ctx.root).replace(os.sep, "/")) for p in candidates):
                 continue
             line = sf.line_of(m.start())
             findings.append(Finding(

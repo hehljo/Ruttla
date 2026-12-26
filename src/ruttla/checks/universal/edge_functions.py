@@ -38,6 +38,11 @@ PRUEFUNG = re.compile(
     # Einmal-State; ohne diese Form war das ein falsch-positiver ERROR.
     r"\.auth\.getUser\s*\(|\.auth\.getClaims\s*\("
 )
+# Selbst nachgerechneter HMAC ist die zweite gängige Bauform (alle drei Stripe-Webhooks der
+# Stichprobe vom 26.12.2026). `sign` allein signiert auch Ausgehendes. Deshalb zählt es nur, wenn die
+# Signatur aus dem Kopf der Anfrage bei der rechnenden Funktion oder in einem Vergleich ankommt.
+HMAC_NACHGERECHNET = re.compile(r"crypto\.subtle\.sign\s*\(\s*[\"']HMAC[\"']|createHmac\s*\(")
+SIGNATURKOPF = re.compile(r"\b(?:const|let|var)\s+(\w+)\s*=\s*[\w.]*\bheaders\.get\s*\(\s*[\"'][\w-]*signature[\w-]*[\"']", re.IGNORECASE)
 
 # Lokale Importe (Adapter → `_shared/...`). Verfolgt werden nur die importierten
 # NAMEN bis zu ihrer Deklaration — ein Prüfaufruf in einem fremden Export desselben
@@ -113,10 +118,24 @@ def _ziel(rel: str, spez: str) -> str:
     return posixpath.normpath(posixpath.join(posixpath.dirname(rel), spez))
 
 
+def _signatur_kommt_an(start: str, name: str, koepfe: list[str]) -> bool:
+    """Geht die gelesene Signatur in die rechnende Funktion ``name`` (oder, wenn im Einstieg selbst
+    gerechnet wird, in einen Vergleich)? Lesen und protokollieren genügt nicht."""
+    for kopf in koepfe:
+        if name != "*" and re.search(r"\b" + re.escape(name) + r"\s*\([^;{}]*\b" + kopf + r"\b", start):
+            return True
+        if name == "*" and re.search(r"[!=]==?\s*" + kopf + r"\b(?!\s*[.(])|\b" + kopf + r"\s*[!=]==?\s*[A-Za-z_]\w*(?<!null)(?<!undefined)\b"
+                                     r"|\b\w*[eE]qual\w*\s*\([^;{}]*\b" + kopf + r"\b", start):
+            return True
+    return False
+
+
 def _geprueft(einstieg, alle: dict) -> bool:
     """Erreicht der Einstieg über benutzte Namen einen Prüfaufruf?"""
     module: dict[str, dict] = {}
     gesehen: set[tuple[str, str]] = set()
+    start = _modul(alle[einstieg.rel])["text"] if einstieg.rel in alle else ""
+    koepfe = [m.group(1) for m in SIGNATURKOPF.finditer(start)]
     offen = [(einstieg.rel, "*")]
     while offen:
         rel, name = offen.pop()
@@ -132,7 +151,8 @@ def _geprueft(einstieg, alle: dict) -> bool:
                 if wort == "export" and not nur_typ and klausel.startswith("{"):
                     offen.extend((_ziel(rel, spez), orig) for orig, lokal in _namen(klausel) if lokal == name)
             continue
-        if PRUEFUNG.search(stueck):
+        if PRUEFUNG.search(stueck) or (
+                HMAC_NACHGERECHNET.search(stueck) and _signatur_kommt_an(start, name, koepfe)):
             return True
         benutzt = set(BEZEICHNER.findall(stueck))
         for wort, nur_typ, klausel, spez in mod["anw"]:
@@ -253,6 +273,42 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
             files={"supabase/config.toml": "[functions.intern]\nverify_jwt = true\n",
                    "supabase/functions/intern/index.ts": "Deno.serve(() => new Response('ok'));\n"},
             expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="HMAC selbst nachgerechnet und mit dem Signaturkopf verglichen",
+            files={"supabase/config.toml": "[functions.stripe-webhook]\nverify_jwt = false\n",
+                   "supabase/functions/stripe-webhook/index.ts":
+                       "async function pruefe(text, sig, key) {\n"
+                       "  const mac = await crypto.subtle.sign('HMAC', key, bytes(text));\n"
+                       "  return gleich(hex(mac), sig);\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('stripe-signature');\n"
+                       "  if (!(await pruefe(await req.text(), sig, KEY))) return new Response('', { status: 401 });\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="HMAC nur für Ausgehendes prüft den Absender nicht",
+            files={"supabase/config.toml": "[functions.melden]\nverify_jwt = false\n",
+                   "supabase/functions/melden/index.ts":
+                       "Deno.serve(async (req) => {\n"
+                       "  const mac = await crypto.subtle.sign('HMAC', KEY, bytes(await req.text()));\n"
+                       "  await fetch(ZIEL, { headers: { 'x-signature': hex(mac) } });\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Signaturkopf nur protokolliert, HMAC für Ausgehendes",
+            files={"supabase/config.toml": "[functions.melden]\nverify_jwt = false\n",
+                   "supabase/functions/melden/index.ts":
+                       "async function signiere(text) {\n"
+                       "  return hex(await crypto.subtle.sign('HMAC', KEY, bytes(text)));\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  if (sig === null) console.log('ohne', sig);\n"
+                       "  await fetch(ZIEL, { headers: { 'x-signature': await signiere(await req.text()) } });\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
         ),
     ],
 )

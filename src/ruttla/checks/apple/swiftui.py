@@ -242,6 +242,28 @@ def check_swiftui_async_data_focus_write(ctx: Context) -> CheckResult:
 # SwiftUI Multiplattform
 # ===========================================================================
 
+def _files_reached_from_a_stack(swift: list) -> set[str]:
+    """Dateien mit NavigationStack/-SplitView und alle, deren Ansichten von dort aus erzeugt werden.
+
+    Der Stack steht meist in der App- oder Tab-Datei und die Ansicht daneben; an der eigenen Datei
+    gemessen war jeder Befund der Stichprobe vom 26.12.2026 falsch.
+    """
+    bodies = {sf.rel: strip_comments(sf.text, sf.ext) for sf in swift}
+    declared: dict[str, set[str]] = {}
+    for rel, body in bodies.items():
+        for name in re.findall(r"\bstruct\s+(\w+)\s*(?:<[^{]*>)?\s*:[^{]*\bView\b", body):
+            declared.setdefault(name, set()).add(rel)
+    reached = {rel for rel, body in bodies.items()
+               if "NavigationStack" in body or "NavigationSplitView" in body}
+    todo = list(reached)
+    while todo:
+        for name in set(re.findall(r"\b([A-Z]\w*)\s*[({]", bodies[todo.pop()])):
+            for rel in declared.get(name, set()) - reached:
+                reached.add(rel)
+                todo.append(rel)
+    return reached
+
+
 @register(
     "apple.navigationdestination_not_at_root",
     ".navigationDestination steht nicht am NavigationStack-Root",
@@ -259,6 +281,20 @@ def check_swiftui_async_data_focus_write(ctx: Context) -> CheckResult:
             files={"App/Root.swift": "import SwiftUI\nstruct Root: View { var body: some View { NavigationStack { List {}.navigationDestination(for: Int.self) { _ in Text(\"d\") } } } }\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Stack in der App-Datei, Ziel in der erzeugten Ansicht",
+            files={"App.swift": "import SwiftUI\nstruct RootView: View { var body: some View { NavigationStack { AgentList() } } }\n",
+                   "AgentList.swift": "import SwiftUI\nstruct AgentList: View { var body: some View { List { Text(\"a\") }\n"
+                                      "  .navigationDestination(for: String.self) { Text($0) } } }\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Stack im Projekt, der diese Ansicht nie erzeugt",
+            files={"App.swift": "import SwiftUI\nstruct RootView: View { var body: some View { NavigationStack { Text(\"a\") } } }\n",
+                   "AgentList.swift": "import SwiftUI\nstruct AgentList: View { var body: some View { List { Text(\"a\") }\n"
+                                      "  .navigationDestination(for: String.self) { Text($0) } } }\n"},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_navdest(ctx: Context) -> CheckResult:
@@ -266,6 +302,7 @@ def check_navdest(ctx: Context) -> CheckResult:
     wird auf macOS nicht gefunden und der Push passiert nicht."""
     title = ".navigationDestination steht nicht am NavigationStack-Root"
     swift = ctx.files(".swift")
+    in_stack = _files_reached_from_a_stack(swift)
     if not swift:
         return unmeasured("apple.navigationdestination_not_at_root", title,
                           "Keine Swift-Dateien gefunden.", PLATFORM)
@@ -276,7 +313,7 @@ def check_navdest(ctx: Context) -> CheckResult:
         if ".navigationDestination" not in body:
             continue
         measured += 1
-        has_stack = "NavigationStack" in body or "NavigationSplitView" in body
+        has_stack = sf.rel in in_stack
         for m in re.finditer(r"\.navigationDestination", body):
             line_no = body.count("\n", 0, m.start()) + 1
             if has_stack:
@@ -285,7 +322,7 @@ def check_navdest(ctx: Context) -> CheckResult:
             findings.append(Finding(
                 check_id="apple.navigationdestination_not_at_root",
                 severity=Severity.ERROR,
-                message=".navigationDestination ohne NavigationStack in derselben Datei.",
+                message=".navigationDestination, aber kein NavigationStack führt zu dieser Ansicht.",
                 file=sf.rel, line=line_no, evidence=snippet(raw),
                 fix="An den NavigationStack-Root verschieben — in einer "
                     "Unteransicht findet macOS das Ziel nicht.",
@@ -424,6 +461,19 @@ def check_system_font_relative_to(ctx: Context) -> CheckResult:
                       len(swift), "Swift-Dateien", PLATFORM)
 
 
+# Ab dieser Größe ist ein SF Symbol ein Schmuckbild (leere Liste, Startbild) und kein Text. Gemessen
+# am 26.12.2026: Die großen Symbole der Stichprobe hatten 56, 60 und 70 pt, das bedienbare 13 pt.
+DECORATIVE_SYMBOL_PT = 40
+
+
+def _on_symbol_image(lines: list[str], line_no: int) -> bool:
+    """Hängt der Modifier dieser Zeile an `Image(systemName:)`? Geht die Modifier-Kette zurück."""
+    index = line_no - 1
+    while index > 0 and lines[index].strip().startswith("."):
+        index -= 1
+    return "Image(systemName:" in lines[index]
+
+
 @register(
     "apple.hardcoded_font_size",
     "Feste Schriftgröße statt Text-Style",
@@ -446,6 +496,17 @@ def check_system_font_relative_to(ctx: Context) -> CheckResult:
             files={"App/V.swift": "import SwiftUI\nstruct V: View { var body: some View { Text(\"x\").font(.custom(\"Inter\", size: 13, relativeTo: .body)) } }\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="großes Schmucksymbol ist kein Text",
+            files={"V.swift": 'Image(systemName: "skis")\n    .symbolRenderingMode(.hierarchical)\n    .font(.system(size: 60))\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="kleines Symbol und großer Text bleiben Befunde",
+            files={"V.swift": 'Image(systemName: "plus")\n    .font(.system(size: 13))\nText(title)\n    .font(.system(size: 60))\n'},
+            expect=Status.FAIL,
+            expect_findings=2,
+        ),
     ],
 )
 def check_font_sizes(ctx: Context) -> CheckResult:
@@ -462,6 +523,8 @@ def check_font_sizes(ctx: Context) -> CheckResult:
         for line_no, m, raw in iter_matches(sf, pat):
             if "relativeTo:" in raw and ".custom(" in raw:
                 continue  # .custom(_:size:relativeTo:) skaliert mit, ist richtig
+            if int(m.group(1)) >= DECORATIVE_SYMBOL_PT and _on_symbol_image(sf.lines, line_no):
+                continue
             findings.append(Finding(
                 check_id="apple.hardcoded_font_size", severity=Severity.WARNING,
                 message=f"Feste Schriftgröße {m.group(1)}pt ohne relativeTo.",
@@ -485,6 +548,23 @@ def check_font_sizes(ctx: Context) -> CheckResult:
 # überlagert den oberen Inhalt (Forms, ScrollViews, Eingabefelder).
 # Belegt: reale macOS-App, 19.09.2026 — Ein grauer Balken verdeckte Textfelder im Formular,
 # bis .navigationTitle(...) an der Detailansicht gesetzt wurde.
+
+def _sets_title(block: str, body: str, titled: set[str]) -> bool:
+    """Setzt der Detail-Bereich einen Titel: direkt, über eine eigene Ansicht oder über eine
+    Property/Funktion derselben Datei?"""
+    if ".navigationTitle(" in block:
+        return True
+    names = set(re.findall(r"\b[A-Za-z_]\w*\b", block))
+    if names & titled:
+        return True
+    for m in re.finditer(r"\b(?:var|func)\s+(\w+)\b[^{=]*\bsome\s+View\s*\{", body):
+        if m.group(1) not in names or m.group(1) == "body":
+            continue
+        inner = body[m.end():].split("\n    }\n")[0]
+        if ".navigationTitle(" in inner or set(re.findall(r"\b[A-Z]\w*\b", inner)) & titled:
+            return True
+    return False
+
 
 @register(
     "apple.splitview_detail_without_navigation_title",
@@ -525,6 +605,23 @@ def check_font_sizes(ctx: Context) -> CheckResult:
                    "}\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Titel steht in der eigenen Detail-Ansicht",
+            files={"Sources/App/SettingsView.swift":
+                   "import SwiftUI\n"
+                   "struct SettingsView: View {\n"
+                   "  var body: some View {\n"
+                   "    NavigationSplitView {\n"
+                   "      Text(\"Sidebar\")\n"
+                   "    } detail: {\n"
+                   "      ServerForm()\n"
+                   "    }\n"
+                   "  }\n"
+                   "}\n",
+                   "Sources/App/ServerForm.swift":
+                   "import SwiftUI\nstruct ServerForm: View { var body: some View { Form { Text(\"Inhalt\") }.navigationTitle(\"Server\") } }\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_splitview_detail_title(ctx: Context) -> CheckResult:
@@ -537,6 +634,8 @@ def check_splitview_detail_title(ctx: Context) -> CheckResult:
     callers = 0
     findings: list[Finding] = []
     pat = re.compile(r"\bNavigationSplitView\b\s*\{")
+    titled = {name for sf in swift if ".navigationTitle(" in sf.text
+              for name in re.findall(r"\bstruct\s+(\w+)", strip_comments(sf.text, sf.ext))}
     for sf in swift:
         body = strip_comments(sf.text, sf.ext)
         if not pat.search(body):
@@ -553,7 +652,7 @@ def check_splitview_detail_title(ctx: Context) -> CheckResult:
                     depth -= 1
                 i += 1
             block = body[m.end(): i - 1]
-            if ".navigationTitle(" not in block:
+            if not _sets_title(block + body[i: i + 400].split("\n    }\n")[0], body, titled):
                 line_no = body.count("\n", 0, m.start()) + 1
                 raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
                 findings.append(Finding(
@@ -699,7 +798,8 @@ def check_splitview_inner_width_conflict(ctx: Context) -> CheckResult:
                    "  var body: some View {\n"
                    "    Button(String(localized: \"Abmelden\")) { }\n"
                    "  }\n"
-                   "}\n"},
+                   "}\n",
+                   "App.swift": "import SwiftUI\nstruct R: View { var body: some View { SettingsView().environment(\\.locale, Locale(identifier: \"de\")) } }\n"},
             expect=Status.FAIL,
             expect_finding_contains="String(localized",
         ),
@@ -711,8 +811,14 @@ def check_splitview_inner_width_conflict(ctx: Context) -> CheckResult:
                    "  var body: some View {\n"
                    "    Button(\"Abmelden\") { }\n"
                    "  }\n"
-                   "}\n"},
+                   "}\n",
+                   "App.swift": "import SwiftUI\nstruct R: View { var body: some View { SettingsView().environment(\\.locale, Locale(identifier: \"de\")) } }\n"},
             expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="nicht gemessen: keine eigene Sprachwahl im Projekt",
+            files={"V.swift": "import SwiftUI\nstruct V: View { var body: some View { Text(String(localized: \"Abmelden\")) } }\n"},
+            expect=Status.UNMEASURED,
         ),
         SelfTestCase(
             name="Keine Swift-Dateien",
@@ -727,6 +833,13 @@ def check_string_localized_in_swiftui(ctx: Context) -> CheckResult:
     if not swift:
         return unmeasured("apple.string_localized_in_swiftui", title,
                           "Keine Swift-Dateien gefunden.", PLATFORM)
+
+    # Ohne gesetztes `\.locale` gibt es nichts zu umgehen: beide Wege lesen dann die
+    # Systemsprache (zwei von drei Projekten der Stichprobe vom 26.12.2026).
+    if not any(re.search(r"\.environment\(\s*\\\.locale\b", strip_comments(sf.text, sf.ext)) for sf in swift):
+        return unmeasured("apple.string_localized_in_swiftui", title,
+                          "Das Projekt setzt .environment(\\.locale, …) nirgends — keine eigene Sprachwahl.",
+                          PLATFORM)
 
     findings: list[Finding] = []
     pat = re.compile(r"String\s*\(\s*localized\s*:\s*(\"[^\"]*\")\s*\)")

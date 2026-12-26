@@ -22,6 +22,19 @@ from ruttla.core import (
     unmeasured,
 )
 
+from ._common import NON_PRODUCT_PATH
+
+
+def _attributes_above(body: str, start: int) -> str:
+    """Die Attribut- und Annotationszeilen direkt über einer Deklaration."""
+    kept: list[str] = []
+    for line in reversed(body[:start].splitlines()):
+        text = line.strip()
+        if not text or text[-1] in "{};":
+            break
+        kept.append(text)
+    return "\n".join(kept)
+
 
 @register(
     "protocol.version_bump_without_fallback",
@@ -84,6 +97,18 @@ from ruttla.core import (
                    '// extension Kind: Decodable {}\n'},
             expect=Status.UNMEASURED,
         ),
+        SelfTestCase(
+            name="Rust: Programmzustand neben serde ist kein Protokollwert",
+            files={"src/main.rs": "use serde::Deserialize;\n#[derive(Deserialize)]\nstruct Config { a: u8 }\n\n"
+                                  "#[derive(Clone, Copy)]\nenum Preview { Ready, Busy }\n"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="Rust: gelesenes Enum ohne Fallback",
+            files={"src/main.rs": "use serde::Deserialize;\n#[derive(Debug, Deserialize)]\n#[serde(rename_all = \"snake_case\")]\n"
+                                  "pub enum Event { Join, Leave }\n"},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_protocol_enum(ctx: Context) -> CheckResult:
@@ -102,7 +127,7 @@ def check_protocol_enum(ctx: Context) -> CheckResult:
         r"JSONDecoder|json\.loads|JSON\.parse|z\.enum|Protobuf|from_json|to_json)"
     )
     enum_decl = re.compile(
-        r"^[ \t]*((?:(?:public|export|internal|private|fileprivate|package)\s+)*)enum\s+(\w+)",
+        r"^[ \t]*((?:(?:public|export|internal|private|fileprivate|package|pub(?:\([^)]*\))?)\s+)*)enum\s+(?:class\s+)?(\w+)",
         re.MULTILINE,
     )
     fallback = re.compile(r"(?i)\b(unknown|unrecognized|other|default|fallback|future)\b")
@@ -125,6 +150,11 @@ def check_protocol_enum(ctx: Context) -> CheckResult:
                     r"\bextension\s+" + re.escape(m.group(2)) + conforms)
                 if not re.search(conforms, header) and not extension.search(body):
                     continue
+            # Rust und Kotlin schreiben die Serialisierung an das Enum selbst. Ohne sie ist es
+            # ein Programmzustand (4 von 10 Stichproben, 26.12.2026).
+            if sf.ext in (".rs", ".kt") and not re.search(
+                    r"\bDeserialize\b|@Serializable\b", _attributes_above(body, m.start())):
+                continue
             units += 1
             start = m.end()
             depth = 0
@@ -175,26 +205,38 @@ def check_protocol_enum(ctx: Context) -> CheckResult:
             files={"src/api/dto.ts": 'export interface Msg {\n  workspaceState: string;\n}\n'},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Sachbegriff und zufällige Buchstabenfolge",
+            files={"src/api/dto.ts": 'export interface Msg {\n  mixpanelToken: string;\n  rowid: number;\n  cardNumber: string;\n}\n'},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_ui_naming(ctx: Context) -> CheckResult:
     """Ein zweiter Client hat diese Oberfläche nicht — der Name lügt ab dem Tag,
     an dem er existiert."""
     title = "Geteilter Laufzeitbegriff ist nach der Oberfläche benannt"
-    ui_words = r"(sidebar|widget|card|row|panel|tooltip|popup|modal|badge|tile|drawer)"
+    # `row`, `card` und `tile` fehlen mit Absicht: Tabellenzeile, Chipkarte und Kartenkachel sind
+    # Sachbegriffe, `panel` ist auch ein Comicbild. Gesucht wird das ganze Wort, nicht die
+    # Buchstabenfolge (alle 10 Stichproben vom 26.12.2026 waren solche Treffer).
+    ui_words = r"(?:sidebar|widget|tooltip|popup|modal|badge|drawer)s?"
     # Gemessen wird am Protokoll-/API-Bereich, nicht an Komponenten.
     api_hint = re.compile(r"(?i)(api|rpc|proto|schema|dto|payload|message|event|command|server)")
     field_decl = re.compile(
-        r"(?i)^[ \t]*(\"?\w*" + ui_words + r"\w*\"?)\s*[:?]\s*\w", re.MULTILINE
+        r"^[ \t]*(?:(?:public|readonly|let|var|val|pub)\s+)*(\"?\w+\"?)\s*\??:\s*(?!(?:None|Some|true|false)\b)[\w\"'\[]", re.MULTILINE
     )
+    word = re.compile(ui_words, re.IGNORECASE)
     findings: list[Finding] = []
     units = 0
     for sf in ctx.files(".ts", ".swift", ".kt", ".cs", ".proto", ".rs", ".py"):
-        if not api_hint.search(sf.rel):
+        if not api_hint.search(sf.rel) or NON_PRODUCT_PATH.search(sf.rel):
             continue
         units += 1
         body = strip_comments(sf.text, sf.ext)
         for m in field_decl.finditer(body):
+            parts = re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", m.group(1))
+            if not any(word.fullmatch(part) for part in parts):
+                continue
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
             findings.append(Finding(

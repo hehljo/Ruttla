@@ -2897,6 +2897,13 @@ struct SettingsView: View {
 }
 ```
 
+`App.swift`
+
+```text
+import SwiftUI
+struct R: View { var body: some View { SettingsView().environment(\.locale, Locale(identifier: "de")) } }
+```
+
 </details>
 
 <details><summary>Healthy probe (must PASS): Native SwiftUI LocalizedStringKey</summary>
@@ -2910,6 +2917,13 @@ struct SettingsView: View {
     Button("Abmelden") { }
   }
 }
+```
+
+`App.swift`
+
+```text
+import SwiftUI
+struct R: View { var body: some View { SettingsView().environment(\.locale, Locale(identifier: "de")) } }
 ```
 
 </details>
@@ -3881,10 +3895,10 @@ Ein impliziter TextBlock-Stil mit TextWrapping=Wrap in den App-Ressourcen gilt a
 `Styles/S.xaml`
 
 ```text
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-<UserControl.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource Base}"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style TargetType="DataGridColumnHeader"><Setter Property="FontWeight" Value="Bold"/></Style></UserControl.Resources>
-</UserControl>
+<ResourceDictionary xmlns="schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Style TargetType="TextBlock" BasedOn="{StaticResource Base}"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style TargetType="DataGridColumnHeader"><Setter Property="FontWeight" Value="Bold"/></Style>
+</ResourceDictionary>
 ```
 
 `Views/V.xaml`
@@ -3903,10 +3917,10 @@ Ein impliziter TextBlock-Stil mit TextWrapping=Wrap in den App-Ressourcen gilt a
 `Styles/S.xaml`
 
 ```text
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-<UserControl.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style TargetType="DataGridColumnHeader"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></DataTemplate></Setter.Value></Setter></Style></UserControl.Resources>
-</UserControl>
+<ResourceDictionary xmlns="schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style><Style TargetType="DataGridColumnHeader"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></DataTemplate></Setter.Value></Setter></Style>
+</ResourceDictionary>
 ```
 
 `Views/V.xaml`
@@ -4258,6 +4272,17 @@ func spawn():
 	var p = SCENE.instantiate()
 	add_child(p)
 	p.marker_path = $Markers.get_path()
+```
+
+`src/marker.gd`
+
+```text
+extends Node3D
+var marker_path
+func _ready():
+	_setup()
+func _setup():
+	print(marker_path)
 ```
 
 </details>
@@ -6074,7 +6099,7 @@ func go() -> void:
 
 **Warnung/Ausgabe in _process/_physics_process — Lärm pro Frame**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_GAMEDEV.md § Lärm
 - Public rationale: [GUIDELINES.md › game-development-guidelines-godot](GUIDELINES.md#game-development-guidelines-godot)
@@ -6915,7 +6940,7 @@ Reproduced: a generated paper figure wrote every rigid sheet as its own mesh nod
 
 **Abgeleitete Datei trägt den Markennamen im Dateinamen**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Grundsatz A — abgeleitete Dateien generisch benennen
 - Public rationale: [GUIDELINES.md › principle-a-single-source-of-truth](GUIDELINES.md#principle-a-single-source-of-truth)
@@ -7402,7 +7427,7 @@ echo "$out" | head -3
 
 **Gate liest aus einem Verzeichnis, das in .gitignore steht**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § 'Ein Gate, das aus einem Artefakt liest, prüft den Stand des Artefakts'
 - Public rationale: [GUIDELINES.md › gates-must-not-lie](GUIDELINES.md#gates-must-not-lie)
@@ -7524,7 +7549,7 @@ den Exit-Code liest, verbucht einen Abbruch als Erfolg.
 
 ```text
 #!/bin/bash
-pytest tests/
+cargo test --workspace
 ```
 
 </details>
@@ -7535,7 +7560,9 @@ pytest tests/
 
 ```text
 #!/bin/bash
-out=$(pytest tests/)
+cargo test 2>&1 | tee log
+if cat log | grep -q '0 tests'; then exit 2; fi
+out=$(cat log)
 if echo "$out" | grep -q 'no tests ran'; then
   echo 'nicht gemessen'; exit 2
 fi
@@ -8563,7 +8590,7 @@ extends Node
 
 **Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § 'Ein Anzeigetext ist nie ein Anker'
 - Public rationale: [GUIDELINES.md › anchor-on-identifiers-not-display-text](GUIDELINES.md#anchor-on-identifiers-not-display-text)
@@ -8601,7 +8628,7 @@ const pos = src.indexOf("data-testid="generate"");
 
 **Dieselbe Werteliste steht an mehreren Stellen (zweite Liste)**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § 'Die zweite Liste ist fast nie die letzte'
 - Public rationale: [GUIDELINES.md › one-list-not-two](GUIDELINES.md#one-list-not-two)
@@ -8890,7 +8917,7 @@ const u = base + '?password=';
 **Geheimnis oder Schlüssel steht im Quelltext**
 
 - Default severity: `error` — blocking without a profile (`safe_by_default`)
-- Other severities: `warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden; Anbieterformate bleiben überall `error`.
+- Other severities: `warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden und für Werte, die nur aus Wörtern bestehen; Anbieterformate bleiben überall `error`.
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CLAUDE.md § Supabase / WEB § 5b
 - Public rationale: [GUIDELINES.md › secrets-never-in-source](GUIDELINES.md#secrets-never-in-source)
@@ -11080,7 +11107,7 @@ Nachweis gestattet wird, dass dem Betrieb kein oder ein wesentlich geringerer Sc
 
 **Pfad-Normalisierung lässt „//fremde.domain“ durch — führende Schrägstriche auf einen kürzen**
 
-- Default severity: `warning`
+- Default severity: `info`
 - Lifecycle: stable, introduced in 0.1.0
 - Guideline: CODE_QUALITY_GUIDELINES_WEB.md § Sicherheit
 - Public rationale: [GUIDELINES.md › web-guidelines](GUIDELINES.md#web-guidelines)
@@ -11102,8 +11129,9 @@ ergab den Link `//boese.example`. Behoben mit genau einem führenden
 Schrägstrich: `/${p.replace(/^[/\\]+/, "")}` (Backslash zählt mit, Browser
 lesen ihn als „/“).
 
-Warnung statt Fehler: mit konstanten Pfaden ist die Form harmlos. Dann reicht
-ein Kommentar, woher der Wert kommt.
+Nur ein Hinweis: Mit Dateipfaden und festen Hosts ist die Form harmlos, und ob der
+Wert aus der Adresszeile stammt, sieht die Zeile nicht (0 von 2 Stichproben echt,
+26.12.2026).
 ```
 
 </details>

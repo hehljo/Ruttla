@@ -341,10 +341,13 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
     return result_for("brand.hardcoded_in_display", title, findings, units)
 
 
+_PROMO_PATH = re.compile(r"(?:^|/)(?:marketing|press|screenshots?|proposals?|entw(?:ü|ue)rfe)/", re.IGNORECASE)
+
+
 @register(
     "brand.derived_asset_named_after_brand",
     "Abgeleitete Datei trägt den Markennamen im Dateinamen",
-    severity=Severity.WARNING,
+    severity=Severity.INFO,
     guideline="CLAUDE.md § Grundsatz A — abgeleitete Dateien generisch benennen",
     self_tests=[
         SelfTestCase(
@@ -369,7 +372,9 @@ def check_brand_asset_names(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     units = 0
     for sf in ctx.all_files():
-        if sf.ext not in asset_exts:
+        # Bildschirmfotos, Entwürfe und Werbematerial liefert niemand aus; beim Rebranding
+        # entstehen sie neu (5 von 6 Stichproben, 26.12.2026).
+        if sf.ext not in asset_exts or NON_PRODUCT_PATH.search(sf.rel) or _PROMO_PATH.search(sf.rel):
             continue
         units += 1
         base = os.path.basename(sf.rel)
@@ -377,7 +382,7 @@ def check_brand_asset_names(ctx: Context) -> CheckResult:
             if brand_pattern(ctx, brand).search(base):
                 findings.append(Finding(
                     check_id="brand.derived_asset_named_after_brand",
-                    severity=Severity.WARNING,
+                    severity=Severity.INFO,
                     message=f"'{base}' trägt den Markennamen im Dateinamen.",
                     file=sf.rel,
                     fix="Generisch benennen (wordmark.png, icon-512.png), damit "

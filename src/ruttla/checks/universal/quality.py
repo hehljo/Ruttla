@@ -25,10 +25,22 @@ from ruttla.core import (
 from ._common import SOURCE_EXTS
 
 
+# Wer in Quelltext, SQL oder Markup nach einer Deklaration sucht, ankert am Bezeichner. Gemessen am
+# 26.12.2026: 8 von 10 Stichproben waren solche Anker („const tabs:", „cbuffer Set", „<div class=").
+_CODE_ANCHOR = re.compile(
+    r"[(){}<>\[\];=@#$|\\]|:$|_|^\s*(?:const|let|var|func|function|fn|class|struct|enum|cbuffer|void|public|private"
+    r"|static|export|import|async|return|type|interface|def|create|alter|insert|select|grant|begin|end|case)\b",
+    re.IGNORECASE)
+# Kopien in Tests, erzeugten und mitgelieferten Dateien sind keine zweite Quelle, die jemand pflegt.
+_NOT_MAINTAINED = re.compile(
+    r"(?:^|/)(?:tests?|__tests__|vendor|third_party|archiv|archive|dist|build)/|\.min\.|generated"
+    r"|(?:^|/)test_[^/]*$|[._-](?:test|spec|tests)\.[a-z]+$", re.IGNORECASE)
+
+
 @register(
     "quality.display_text_as_anchor",
     "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner",
-    severity=Severity.WARNING,
+    severity=Severity.INFO,
     guideline="CLAUDE.md § 'Ein Anzeigetext ist nie ein Anker'",
     self_tests=[
         SelfTestCase(
@@ -39,6 +51,11 @@ from ._common import SOURCE_EXTS
         SelfTestCase(
             name="Anker auf Bezeichner",
             files={"gate.ts": 'const pos = src.indexOf("data-testid=\"generate\"");\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Anker auf eine Deklaration im Quelltext",
+            files={"tests/reach.ts": 'const a = app.indexOf("const tabs: Tab");\nconst b = html.indexOf("div class main <");\n'},
             expect=Status.PASS,
         ),
     ],
@@ -63,9 +80,11 @@ def check_display_anchor(ctx: Context) -> CheckResult:
                 continue
             if not re.search(r"[A-Za-zÄÖÜäöüß]{3,}\s+[A-Za-zÄÖÜäöüß]{3,}", needle):
                 continue
+            if _CODE_ANCHOR.search(needle):
+                continue
             findings.append(Finding(
                 check_id="quality.display_text_as_anchor",
-                severity=Severity.WARNING,
+                severity=Severity.INFO,
                 message=f"Suche gegen Anzeigetext \"{snippet(needle, 40)}\".",
                 file=sf.rel, line=line_no, evidence=snippet(raw),
                 fix="Gegen den stabilen Bezeichner ankern (Katalogschlüssel, "
@@ -79,7 +98,7 @@ def check_display_anchor(ctx: Context) -> CheckResult:
 @register(
     "quality.duplicate_literal_list",
     "Dieselbe Werteliste steht an mehreren Stellen (zweite Liste)",
-    severity=Severity.WARNING,
+    severity=Severity.INFO,
     guideline="CLAUDE.md § 'Die zweite Liste ist fast nie die letzte'",
     self_tests=[
         SelfTestCase(
@@ -94,6 +113,14 @@ def check_display_anchor(ctx: Context) -> CheckResult:
                    "src/b.ts": 'import { MODES } from "./a";\nconst LEVELS = MODES;\n'},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Kopie in Test, erzeugter und minimierter Datei",
+            files={"src/stations.ts": 'export const S = ["kueche", "kapelle", "kasse"];\n',
+                   "tests/stations.test.ts": 'expect(S).toEqual(["kueche", "kapelle", "kasse"]);\n',
+                   "src/catalog.generated.ts": 'export const G = ["kueche", "kapelle", "kasse"];\n',
+                   "public/lib.min.js": 'var s=["kueche","kapelle","kasse"];\n'},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_duplicate_lists(ctx: Context) -> CheckResult:
@@ -104,6 +131,8 @@ def check_duplicate_lists(ctx: Context) -> CheckResult:
     seen: dict[str, list[tuple[str, int, str]]] = {}
     units = 0
     for sf in ctx.files(*SOURCE_EXTS):
+        if _NOT_MAINTAINED.search(sf.rel):
+            continue
         units += 1
         body = strip_comments(sf.text, sf.ext)
         for m in array_lit.finditer(body):
@@ -123,7 +152,7 @@ def check_duplicate_lists(ctx: Context) -> CheckResult:
         first = sorted(uniq)[0]
         findings.append(Finding(
             check_id="quality.duplicate_literal_list",
-            severity=Severity.WARNING,
+            severity=Severity.INFO,
             message=f"Identische Werteliste ({len(key.split('|'))} Einträge) an "
                     f"{len(uniq)} Stellen: {where}",
             file=first[0], line=first[1], evidence=snippet(key.replace("|", ", ")),

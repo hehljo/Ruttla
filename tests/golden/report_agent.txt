@@ -3,7 +3,7 @@ INVENTORY	git_ignore	Git-Ignore NICHT angewendet: kein Git-Arbeitsbaum verfügba
 UNMEASURED	python.regex_quadratic_line_start	Kein re-Aufruf mit Literalmuster gefunden.
 ERROR	docs.unquoted_shell_placeholder	README.md:4	Unquotierter Platzhalter <HOST_IP> im ```bash-Block bricht Shell/I/O-Redirection.	FIX: Platzhalter in Anführungszeichen setzen (z. B. "<HOST_IP>") oder konkretes Zahlenbeispiel verwenden.	BLOCKING=true
 TRUNCATED	docs.unquoted_shell_placeholder	1
-WARNING	quality.display_text_as_anchor	gate.ts:1	Suche gegen Anzeigetext "Storyboard generieren".	FIX: Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen.	BLOCKING=false
+WARNING	web.grid_fr_without_minmax	grid.css:1	'1fr 1fr' — fr ohne minmax(0, …): die Spalte wächst mit ihrem längsten Inhalt.	FIX: minmax(0, 1fr) verwenden, damit die Spaltenbreite vom Inhalt gelöst ist.	BLOCKING=false
 SKIPPED	big.py	max_file_bytes	600
 NEXT_ACTION	Die Befunde mit blocking=true beheben. Jeder Befund trägt file, line und fix. 1 Datei(en) wegen gate.max_file_bytes NICHT geprüft — siehe coverage.files_skipped.
 BASELINE	Ausnahmen (.ruttla/baseline.toml): 0 Befunde akzeptiert · 1 abgelaufen · 0 ohne Befund — abgelaufene Ausnahmen zählen wieder als Befund

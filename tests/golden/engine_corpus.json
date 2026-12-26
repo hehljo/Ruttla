@@ -825,6 +825,18 @@
      "warning src/gen.ts:1"
     ],
     "status": "fail"
+   },
+   "rules/brand.manual_derivation_comment/06": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/brand.manual_derivation_comment/07": {
+    "findings": [
+     "warning src/a.ts:1",
+     "warning src/a.ts:3",
+     "warning src/a.ts:5"
+    ],
+    "status": "fail"
    }
   },
   "ci.action_node20_runtime": {
@@ -2686,6 +2698,14 @@
    "rules/quality.child_output_head_truncated/06": {
     "findings": [],
     "status": "unmeasured"
+   },
+   "rules/quality.child_output_head_truncated/07": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/quality.child_output_head_truncated/08": {
+    "findings": [],
+    "status": "pass"
    }
   },
   "secrets.credential_in_url": {
@@ -4045,6 +4065,32 @@
    "rules/web.hardcoded_endpoint/05": {
     "findings": [],
     "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/06": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/07": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/08": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/09": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.hardcoded_endpoint/10": {
+    "findings": [
+     "warning src/hoehe.js:2"
+    ],
+    "status": "fail"
+   },
+   "rules/web.hardcoded_endpoint/11": {
+    "findings": [],
+    "status": "pass"
    }
   },
   "web.ios_input_font_below_16px": {
@@ -4325,13 +4371,13 @@
    },
    "rules/web.path_normalize_keeps_double_slash/00": {
     "findings": [
-     "warning src/lib/localePath.ts:2"
+     "info src/lib/localePath.ts:2"
     ],
     "status": "fail"
    },
    "rules/web.path_normalize_keeps_double_slash/01": {
     "findings": [
-     "warning src/next.js:1"
+     "info src/next.js:1"
     ],
     "status": "fail"
    },
@@ -4345,14 +4391,14 @@
    },
    "rules/web.path_normalize_keeps_double_slash/04": {
     "findings": [
-     "warning src/a.ts:1"
+     "info src/a.ts:1"
     ],
     "status": "fail"
    },
    "rules/web.path_normalize_keeps_double_slash/05": {
     "findings": [
-     "warning src/a.ts:1",
-     "warning src/a.ts:2"
+     "info src/a.ts:1",
+     "info src/a.ts:2"
     ],
     "status": "fail"
    },
@@ -4457,6 +4503,16 @@
    "rules/web.secret_reaches_browser/02": {
     "findings": [],
     "status": "pass"
+   },
+   "rules/web.secret_reaches_browser/03": {
+    "findings": [],
+    "status": "pass"
+   },
+   "rules/web.secret_reaches_browser/04": {
+    "findings": [
+     "error src/karte.ts:1"
+    ],
+    "status": "fail"
    }
   },
   "web.vite_define_secret": {

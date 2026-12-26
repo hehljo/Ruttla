@@ -39,10 +39,10 @@ fix = "Durch ein SVG-Icon ersetzen oder weglassen. Der Textvariantenselektor U+F
 on = "line"
 pattern = '''\b(console|logger|log)\.\w+\('''
 
-# Dokumentation, Archiv, Tests und Werkzeugskripte zeigen keinem Nutzer Text.
+# Dokumentation, Archiv, Tests, Werkzeugskripte, Prompts und Server zeigen in keinem Browser Text.
 [[match.exclude]]
 on = "path"
-pattern = '''(^|/)(docs?|archiv|archive|tests?|__tests__|scripts)/|\.(test|spec)\.\w+$|(^|/)\.ruttla[^/]*$'''
+pattern = '''(^|/)(docs?|archiv|archive|tests?|__tests__|scripts|recherche|research)/|(^|/)(prompts?|server)\.ts$|\.(test|spec)\.\w+$|(^|/)\.ruttla[^/]*$'''
 
 [[fixtures]]
 name = "Doku, Test und Vertragsdatei"

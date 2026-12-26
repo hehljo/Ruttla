@@ -228,13 +228,24 @@ def check_pipe_exit(ctx: Context) -> CheckResult:
     self_tests=[
         SelfTestCase(
             name="nur Exit-Code",
-            files={"run_tests.sh": "#!/bin/bash\npytest tests/\n"},
+            files={"run_tests.sh": "#!/bin/bash\ncargo test --workspace\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
             name="Testzahl geprueft",
-            files={"run_tests.sh": "#!/bin/bash\nout=$(pytest tests/)\nif echo \"$out\" | grep -q 'no tests ran'; then\n  echo 'nicht gemessen'; exit 2\nfi\n"},
+            files={"run_tests.sh": "#!/bin/bash\ncargo test 2>&1 | tee log\nif cat log | grep -q '0 tests'; then exit 2; fi\nout=$(cat log)\nif echo \"$out\" | grep -q 'no tests ran'; then\n  echo 'nicht gemessen'; exit 2\nfi\n"},
             expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="nicht gemessen: nur Runner, die null Tests ablehnen",
+            files={"ci.sh": "pytest -q\nnpx vitest run\nnpm test\ngrep -q jest package.json\n",
+                   "package.json": '{"scripts": {"test": "jest --ci"}}\n'},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="passWithNoTests hebt den Schutz auf",
+            files={"ci.sh": "npx vitest run --passWithNoTests\n"},
+            expect=Status.FAIL,
         ),
     ],
 )
@@ -243,10 +254,18 @@ def check_zero_tests(ctx: Context) -> CheckResult:
     den Exit-Code liest, verbucht einen Abbruch als Erfolg."""
     title = "Test-Runner wertet 'null Tests gefunden' nicht als Fehler"
     runners: list[tuple[str, int, str]] = []
+    # pytest (Exit 5), vitest und jest (Exit 1) fehlen mit Absicht: Sie werten null gefundene Tests
+    # selbst als Fehler. pytest, vitest und deno am 26.12.2026 im leeren Ordner gemessen, jest laut
+    # https://jestjs.io/docs/cli#--passwithnotests.
     test_cmd = re.compile(
-        r"\b(pytest|deno\s+test|npm\s+(run\s+)?test|jest|vitest|swift\s+test"
-        r"|dotnet\s+test|go\s+test|cargo\s+test|gdunit|gut)\b"
+        r"\b(npm\s+(run\s+)?test|swift\s+test|dotnet\s+test|go\s+test|cargo\s+test|gdunit|gut)\b"
+        r"|--?passWithNoTests\b"
     )
+    npm_test = re.compile(r"\bnpm\s+(run\s+)?test\b")
+    strict = re.compile(r"\b(vitest|jest|pytest)\b(?!.*passWithNoTests)")
+    scripts = [m.group(1) for sf in ctx.files_named("package.json")
+               for m in re.finditer(r'"test"\s*:\s*"((?:[^"\\]|\\.)*)"', sf.text)]
+    npm_is_strict = bool(scripts) and all(strict.search(script) for script in scripts)
     for sf in ctx.all_files():
         base = os.path.basename(sf.rel)
         is_runner = (
@@ -257,7 +276,12 @@ def check_zero_tests(ctx: Context) -> CheckResult:
         if not is_runner:
             continue
         for idx, raw in enumerate(sf.lines, start=1):
-            if test_cmd.search(raw) and not raw.strip().startswith("#"):
+            # Ein grep nach dem Werkzeugnamen startet nichts, und wer die Ausgabe in eine
+            # Variable nimmt, wertet sie aus.
+            if (test_cmd.search(raw) and not raw.strip().startswith("#")
+                    and not re.search(r"\bgrep\b|=\"?\$\(", raw)
+                    and not re.search(r"(?:^|/)(?:vendor|third_party)/", sf.rel, re.IGNORECASE)
+                    and not (npm_is_strict and npm_test.search(raw))):
                 runners.append((sf.rel, idx, raw.strip()))
     if not runners:
         return unmeasured("gate.runner_accepts_zero_tests", title,
@@ -290,10 +314,30 @@ def check_zero_tests(ctx: Context) -> CheckResult:
                       len(runners), "Runner-Aufrufe")
 
 
+# Zeilen, die ein ignoriertes Verzeichnis nennen, ohne daraus zu lesen: Ausschluss beim Durchlaufen,
+# Ausgabeordner, Meldungstext (7 von 10 Stichproben, 26.12.2026).
+_NOT_A_READ = re.compile(
+    r"\b(?:startswith|startsWith|endswith|endsWith|includes)\s*\(|\b(?:exclude|ignore|skip)\w*\b|\bmkdir\b|\brm\s+-"
+    r"|^\s*(?:print|echo|printf|console\.\w+)\b|^\s*(?:export\s+|const\s+|let\s+)?\w*(?:evidence|output|out_?dir|log_?dir|report_?dir|cache)\w*\s*=",
+    re.IGNORECASE)
+
+
+def _built_or_guarded(body: str, entry: str) -> bool:
+    """Legt das Gate das Verzeichnis selbst an, oder endet es ausdrücklich, wenn etwas darin fehlt?
+    Beides ist der verlangte ehrliche Ausgang auf einem frischen Klon."""
+    name = re.escape(entry)
+    if re.search(r"\bmkdir\b[^\n]*" + name + r"\b", body):
+        return True
+    guard = re.search(r"(?:existsSync\s*\(|\[\[?\s*!?\s*-[efds]\s|\.(?:exists|is_file|is_dir)\(|path\.(?:exists|isfile|isdir)\()[^\n]*"
+                      + name + r"/", body)
+    return bool(guard and re.search(r"\bexit\s*\(?\s*[1-9]|\braise\b|\bthrow\b|sys\.exit|SystemExit",
+                                    body[guard.start(): guard.start() + 400]))
+
+
 @register(
     "gate.reads_from_gitignored_artifact",
     "Gate liest aus einem Verzeichnis, das in .gitignore steht",
-    severity=Severity.WARNING,
+    severity=Severity.INFO,
     guideline="CLAUDE.md § 'Ein Gate, das aus einem Artefakt liest, prüft den Stand des Artefakts'",
     self_tests=[
         SelfTestCase(name="gesund: Register-Titel ist Metadatum, kein Dateiread", files={
@@ -352,6 +396,14 @@ def check_zero_tests(ctx: Context) -> CheckResult:
             files={".gitignore": "test-results/\n", "scripts/verify-browser.mjs": "await page.screenshot({ path: 'test-results/mobile.png' }); readFile('test-results/old.json');\n"},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="gesund: Ausschluss, Ausgabeordner und Prüfung mit eigenem Ausgang",
+            files={".gitignore": "dist/\nbuild/\nharness/\n",
+                   "scripts/check_brand.py": "for rel in files:\n    if rel.startswith(('dist/', 'x')):\n        continue\n",
+                   "scripts/check_all.sh": "mkdir -p build/logs\nrun > build/logs/a.txt\ncat build/logs/a.txt\n",
+                   "gates/check.mjs": "if (!existsSync('harness/a.html')) { console.log('fehlt'); process.exit(2); }\nserve('harness/a.html');\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_gate_artifact(ctx: Context) -> CheckResult:
@@ -372,7 +424,10 @@ def check_gate_artifact(ctx: Context) -> CheckResult:
     except OSError:
         return unmeasured("gate.reads_from_gitignored_artifact", title,
                           ".gitignore nicht lesbar.")
-    ignored = [i for i in ignored if i and "*" not in i and "." != i and len(i) > 1]
+    # Abhängigkeiten sind keine Prüfgegenstände: Fehlen sie, startet das Gate gar nicht erst.
+    dependencies = {"node_modules", "venv", ".venv", "env", "__pycache__", "vendor", ".godot"}
+    ignored = [i for i in ignored if i and "*" not in i and "." != i and len(i) > 1
+               and i.split("/")[-1] not in dependencies]
     if not ignored:
         return unmeasured("gate.reads_from_gitignored_artifact", title,
                           "Keine konkreten Verzeichnisse in .gitignore.")
@@ -471,9 +526,13 @@ def check_gate_artifact(ctx: Context) -> CheckResult:
                     continue
                 line_no = body.count("\n", 0, m.start()) + 1
                 raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
+                line_end = body.find("\n", m.start())
+                code = body[line_start: line_end if line_end != -1 else len(body)]
+                if _NOT_A_READ.search(code) or _built_or_guarded(body, entry):
+                    continue
                 findings.append(Finding(
                     check_id="gate.reads_from_gitignored_artifact",
-                    severity=Severity.WARNING,
+                    severity=Severity.INFO,
                     message=f"Gate greift auf '{entry}/' zu, das in .gitignore steht.",
                     file=sf.rel, line=line_no, evidence=snippet(raw),
                     fix="Den Bau-Schritt in den Runner legen, unmittelbar vor das "

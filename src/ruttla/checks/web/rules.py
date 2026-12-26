@@ -37,6 +37,13 @@ WEB_STYLE = (".css", ".scss", ".sass", ".less")
             files={"src/a.ts": "const res = await fetch(u);\nif (res.ok) {\n  setData(await res.json());\n} else {\n  setError(res.statusText);\n}\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Gutfall kehrt zurück, der Fehlerfall folgt dahinter",
+            files={"src/a.ts": "async function f() {\n  const res = await fetch(u);\n  if (res.ok) {\n    return res.json();\n  }\n"
+                               "  throw new Error(String(res.status));\n}\n"
+                               "const r = pruefe(gut);\nif (r.ok) { zeige(r.daten); }\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_swallowed_error(ctx: Context) -> CheckResult:
@@ -69,6 +76,14 @@ def check_swallowed_error(ctx: Context) -> CheckResult:
                 i += 1
             tail = body[end: end + 40].lstrip()
             if tail.startswith("else"):
+                continue
+            # Verlässt der Gutfall die Funktion oder die Runde, IST der Code dahinter der
+            # Fehlerfall. Und `.ok` tragen auch eigene Ergebnisobjekte: Gemeint ist nur eine
+            # erwartete Antwort (4 von 6 Stichproben, 26.12.2026).
+            if re.search(r"(?:^|[;{}\s])(?:return|continue|break|throw)\b[^;{}]*;?\s*\}$", body[m.end(): end]):
+                continue
+            if not re.search(r"\b" + re.escape(m.group(1)) + r"\b[^=;\n]*=\s*await\b",
+                             body[max(0, m.start() - 3000): m.start()]):
                 continue
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
@@ -281,6 +296,52 @@ def check_null_state(ctx: Context) -> CheckResult:
 
 
 
+def _tag_end(body: str, start: int) -> int:
+    """Position des ``>``, das den Start-Tag schließt.
+
+    In JSX steht davor oft ``onClick={() => …}``: Das erste ``>`` gehört dann zum Pfeil, und alle
+    Attribute dahinter samt ``aria-label`` fehlten (Stichprobe vom 26.12.2026).
+    """
+    depth, quote = 0, ""
+    for pos in range(start, min(len(body), start + 20_000)):
+        char = body[pos]
+        if quote:
+            if char == quote and body[pos - 1] != "\\":
+                quote = ""
+        elif char in "\"'`":
+            quote = char
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth = max(0, depth - 1)
+        elif char == ">" and depth == 0:
+            return pos
+    return start
+
+
+def _has_visible_text(inner: str) -> bool:
+    """Trägt der Inhalt eines Knopfs oder Links eine Beschriftung: Text, einen Ausdruck, der Text
+    liefern kann, oder ein Kind mit eigenem Namen (``alt``, ``aria-label``, ``<title>``)?"""
+    if re.search(r"\b(?:alt|aria-label)\s*=\s*(?:\{|[\"'][^\"'])", inner):
+        return True
+    # Eigene Komponenten, die Text oder das Logo mit seinem Namen zeichnen.
+    if re.search(r"<[A-Z]\w*(?:Logo|Text|Label|Title|Trans|Translate)\b|<Trans\b", inner):
+        return True
+    text, pos = [], 0
+    while pos < len(inner):
+        if inner[pos] == "<" and re.match(r"</?[A-Za-z>]", inner[pos:pos + 3]):
+            pos = _tag_end(inner, pos + 1) + 1
+            continue
+        text.append(inner[pos])
+        pos += 1
+    rest = "".join(text)
+    # Übrig bleiben Text und JSX-Ausdrücke. `{open && }` oder `{a ?  : }` lieferten nur Symbole.
+    if re.search(r"[^\W_]", re.sub(r"\{[^{}]*\}|&#?\w+;", "", rest.replace("{{", "").replace("}}", ""))):
+        return True
+    return any(not re.search(r"(?:&&|\?|:|\|\|)\s*\(?\s*(?:\)|:|$)", expr) and re.search(r"[^\W_]", expr)
+               for expr in re.findall(r"\{([^{}]*)\}", rest))
+
+
 @register(
     "web.a11y_missing_label",
     "Bedienelement ohne zugängliche Beschriftung",
@@ -327,6 +388,28 @@ def check_null_state(ctx: Context) -> CheckResult:
             files={"index.html": '<button data-i18n-label="kopf.menue"><svg aria-hidden="true"></svg></button>\n'},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="JSX mit Pfeilfunktion: aria-label und Text dahinter zählen",
+            files={"src/D.tsx": "const D = () => <p><input type='file' className='hidden' /><button onClick={go}><BrandLogo size='md' /></button></p>;\n",
+                   "src/B.tsx": "const B = () => <Button onClick={() => go()}>{busy ? <Spin /> : <Star />}\nVorschlagen</Button>;\n",
+                   "src/C.tsx": "const C = () => <div><button onClick={() => close()} aria-label={t('close')}><X /></button>"
+                                "<button type='button' onClick={() => save({ a: 1 })}><Icon /> {t('save')}</button>"
+                                "<a href='/'><img src='/logo.svg' alt='Startseite' /></a>"
+                                "<a href='/'><img src='/logo.svg' alt=''/>{BRAND.name}</a></div>;\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="JSX mit Pfeilfunktion und nur einem Symbol",
+            files={"src/C.tsx": "const C = () => <button onClick={() => close()}>{open ? <Minus /> : <Plus />}</button>;\n"},
+            expect=Status.FAIL,
+            expect_findings=1,
+        ),
+        SelfTestCase(
+            name="Label über einen zusammengesetzten Bezeichner verbunden",
+            files={"src/C.tsx": "const C = () => <p><label htmlFor={`name-${a.id}`}>Name</label>"
+                                "<input id={`name-${a.id}`} onChange={(e) => set(e)} /></p>;\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_a11y_labels(ctx: Context) -> CheckResult:
@@ -337,7 +420,7 @@ def check_a11y_labels(ctx: Context) -> CheckResult:
     if not files:
         return unmeasured("web.a11y_missing_label", title,
                           "Keine Markup-Dateien gefunden.", PLATFORM)
-    el = re.compile(r"<(button|input|select|textarea|a)\b([^>]*)>", re.IGNORECASE | re.DOTALL)
+    el = re.compile(r"<(button|input|select|textarea|a)(?=[\s/>])", re.IGNORECASE)
     # data-i18n-label ist eine Katalog-Konvention: das Attribut selbst beschriftet
     # nichts. Es zählt nur, wenn Projektcode daraus ein aria-label setzt — sonst
     # wäre es eine Existenz-, keine Wirkungsprüfung.
@@ -351,16 +434,22 @@ def check_a11y_labels(ctx: Context) -> CheckResult:
         body = strip_comments(sf.text, sf.ext)
         # Ein <label for=…> ist eine Beschriftung — die Fix-Empfehlung nennt
         # es selbst; ohne diese Zeile widersprach der Check seinem Rat.
-        labelled = set(re.findall(r"<label\b[^>]*\b(?:for|htmlFor)\s*=\s*[\"']([^\"']+)", body, re.I))
+        labelled = {next(filter(None, hit)) for hit in re.findall(
+            r"\b(?:for|htmlFor)\s*=\s*(?:[\"']([^\"']+)[\"']|\{([^}]*(?:\}[^}`]*`)?)\})", body, re.I) if any(hit)}
         for m in el.finditer(body):
-            tag, attrs = m.group(1).lower(), m.group(2)
+            tag = m.group(1).lower()
+            tag_end = _tag_end(body, m.end())
+            attrs = body[m.end(): tag_end]
             measured += 1
+            # {...props} oder v-bind="…": die Beschriftung kann von außen kommen.
+            if re.search(r"\{\s*\.\.\.|\bv-bind\s*=", attrs):
+                continue
             if re.search(r"(aria-label|aria-labelledby|title\s*=|alt\s*=)", attrs, re.I):
                 continue
             if label_wired and re.search(r"\bdata-i18n-label\s*=", attrs):
                 continue
-            ident = re.search(r"\bid\s*=\s*[\"']([^\"']+)", attrs)
-            if ident and ident.group(1) in labelled:
+            ident = re.search(r"\bid\s*=\s*(?:[\"']([^\"']+)[\"']|\{([^}]*(?:\}[^}`]*`)?)\})", attrs)
+            if ident and (ident.group(1) or ident.group(2)) in labelled:
                 continue
             # Umschließendes <label>: das letzte offene label vor dem Element.
             before = body[:m.start()]
@@ -372,20 +461,19 @@ def check_a11y_labels(ctx: Context) -> CheckResult:
                 continue
             # …auch wenn er in einem Kind-Element steht: <button><span data-i18n>.
             if tag in ("button", "a"):
-                close = body.find(f"</{tag}", m.end())
-                inner = body[m.end(): close] if close != -1 else ""
-                if re.search(r"\bdata-i18n\s*=", inner):
+                # Schreibweise des Start-Tags: <Button> aus einer Bibliothek endet mit </Button>.
+                close = body.find(f"</{m.group(1)}", tag_end)
+                inner = body[tag_end + 1: close] if close != -1 else ""
+                if re.search(r"\bdata-i18n\s*=", inner) or _has_visible_text(inner):
                     continue
             if tag == "input" and re.search(r'type\s*=\s*["\']?(hidden|submit|button)', attrs, re.I):
                 continue
+            # Ein verstecktes Dateifeld öffnet der beschriftete Knopf daneben; ein versteckter,
+            # leerer Knopf mit id bekommt seinen Text vom Skript.
+            if re.search(r"\bhidden\b", attrs) and (ident or re.search(r"type\s*=\s*[\"']file", attrs)):
+                continue
             if tag == "a" and re.search(r"(aria-hidden)", attrs, re.I):
                 continue
-            # Text zwischen den Tags zählt als Beschriftung.
-            after = body[m.end(): m.end() + 200]
-            if re.search(r"^\s*[^<>{}\s][^<>]{1,}", after):
-                continue
-            if re.search(r"^\s*\{[^}]*\}", after):
-                continue  # Interpolation, vermutlich Katalogtext
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
             findings.append(Finding(

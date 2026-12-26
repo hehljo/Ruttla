@@ -68,12 +68,6 @@
       "warning",
       "apple.hardcoded_font_size/App/V.swift",
       2
-     ],
-     [
-      "apple.hardcoded_font_size",
-      "warning",
-      "apple.system_font_relative_to/App/V.swift",
-      2
      ]
     ],
     "status": "fail"
@@ -1063,7 +1057,7 @@
     "findings": [
      [
       "godot.warning_in_hot_loop",
-      "warning",
+      "info",
       "godot.warning_in_hot_loop/src/a.gd",
       4
      ]
@@ -2110,7 +2104,7 @@
     "findings": [
      [
       "brand.derived_asset_named_after_brand",
-      "warning",
+      "info",
       "brand.derived_asset_named_after_brand/public/acme-logo.png",
       0
      ]
@@ -2361,7 +2355,7 @@
     "findings": [
      [
       "quality.display_text_as_anchor",
-      "warning",
+      "info",
       "quality.display_text_as_anchor/gate.ts",
       1
      ]
@@ -2373,7 +2367,7 @@
     "findings": [
      [
       "quality.duplicate_literal_list",
-      "warning",
+      "info",
       "quality.duplicate_literal_list/src/a.ts",
       1
      ]
@@ -2514,7 +2508,7 @@
    {
     "check_id": "gate.runner_accepts_zero_tests",
     "findings": [],
-    "status": "pass"
+    "status": "unmeasured"
    },
    {
     "check_id": "i18n.literal_in_markup",

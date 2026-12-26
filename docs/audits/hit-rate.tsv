@@ -1,0 +1,94 @@
+# Trefferquote je Regel (R4-1), Stichprobe vom 26.12.2026 über 128 lokale Repositories.
+# Gezogen mit scripts/hit_rate.py (fester Startwert, reihum über die Repositories, Kopien derselben Zeile einmal).
+# Schwelle, vor der Auswertung festgelegt: ab 5 Stichproben mindestens 80 % echt. Darunter wird die Regel korrigiert;
+# reicht das nicht, wird sie zum Hinweis (info) oder steht hier als „Ausnahme:" oder „offen:" mit Grund.
+# Regeln mit weniger als drei Befunden und ohne Auffälligkeit stehen nicht in der Tabelle.
+# Fünf laute Regeln (docs.trailing_whitespace, apple.print_in_production, i18n.literal_in_markup,
+# brand.hardcoded_in_display, i18n.orphan_catalog_keys) wurden am 24.12.2026 eigens gemessen und geschärft.
+# Eingeordnet hat ein Agent am Quelltext. Leer heißt nicht beurteilt oder unverändert.
+# check_id	befunde_vorher	stichprobe	echt	befunde_nachher	stichprobe_nachher	echt_nachher	massnahme
+web.emoji_in_display_text	1850	12	8	1771	10	9	nachgezogen: Prompts, Server und Recherche; Chat-Bots schalten die Regel im Profil ab
+web.hardcoded_endpoint	532	10	4	159	8	8	korrigiert: nur Aufrufe und Schnittstellenadressen, keine Verweise
+web.a11y_missing_label	465	10	5	395	10	10	korrigiert: Tag-Ende in JSX, Text und Namen im Inhalt, htmlFor-Ausdrücke
+apple.hardcoded_font_size	434	10	6	331	10	8	korrigiert: Schmucksymbole ab 40 pt zählen nicht
+quality.duplicate_literal_list	396	10	4	308	10	6	korrigiert (Tests, erzeugte und minimierte Dateien) und auf Hinweis gesetzt
+apple.string_localized_in_swiftui	312	10	4	200	10	10	korrigiert: nur mit eigener Sprachwahl über .environment(\.locale)
+web.undefined_css_token	308	10	7	296	10	9	korrigiert: Laufzeit-Token von Bibliotheken, Definition in Skripten
+web.grid_fr_without_minmax	151	10	7	92	10	10	korrigiert: Dokumentation und Archiv ausgenommen
+i18n.string_concatenation	146	12	7	94	10	8	nachgezogen: mitgelieferte Bibliotheken, Prüfskripte, Bytes, einzelne Schlüsselwörter
+protocol.version_bump_without_fallback	144	10	6	171	10	8	korrigiert: Rust und Kotlin nur mit Deserialize/@Serializable; pub enum wird jetzt gemessen
+web.viewport_height_unit	113	10	5	63	10	9	korrigiert: Anteile unter 85vh, Rückfall vor dvh, Dokumentation
+godot.scaled_collision_shape	111	10	10				unverändert
+quality.display_text_as_anchor	110	10	1	17	10	6	korrigiert (Anker im Quelltext) und auf Hinweis gesetzt
+godot.balance_value_in_code	94	10	3	31	10	7	korrigiert: nur Kampf- und Wirtschaftswerte; war schon Hinweis
+web.touch_target_too_small	88	10	4	39	10	9	korrigiert: Kontrollkästchen und Schieberegler
+protocol.ui_named_runtime_term	85	10	1	8	8	7	korrigiert: ganzes Wort, ohne row/card/tile/panel
+apple.force_unwrap_or_try	84	10	5	53	6	6	korrigiert: Systemverzeichnisse, Fremdcode, Text, nil-Prüfung davor
+gate.reads_from_gitignored_artifact	74	10	3	38	10	2	korrigiert und auf Hinweis gesetzt: ob das Gate liest oder baut, zeigt die Zeile nicht
+secrets.hardcoded_credential	65	10	0	34	10	6	Ausnahme: meldet im Zweifel; reine Wörter nur noch als Warnung, Attrappen und PEM-Suchmuster gar nicht
+ci.action_node20_runtime	63	10	10				unverändert
+godot.hardcoded_ui_text	63	10	4	45	10	9	korrigiert: Schlüssel mit Punkten, Symbole, Testdateien
+brand.manual_derivation_comment	62	10	1	15	10	8	korrigiert: verlangt Mitpflegen oder eine benannte zweite Stelle
+docs.blank_lines_at_eof	60	10	10				unverändert
+apple.unguarded_module_import	52	10	0	0	0	0	korrigiert: Systemmodule vollständig, eigene Pakete erkannt
+quality.child_output_head_truncated	39	10	6	31	10	10	korrigiert: nur stderr, herausgesuchte Fehlerzeilen zählen nicht
+rpi.hardware_import_not_isolated	36	10	2	0	0	0	korrigiert: nur Import auf Modulebene, keine Methoden, kein I/O
+web.textarea_draft_memory_only	36	10	9				unverändert
+godot.add_child_before_configure	36	10	0	0	0	0	korrigiert: nur Eigenschaften, die _ready() liest; Setter und Tests ausgenommen
+apple.swiftui_empty_localized_label	32	10	10				unverändert
+godot.untyped_declaration	32	10	10				unverändert
+godot.private_call_on_other_object	25	10	10				unverändert
+gate.runner_accepts_zero_tests	22	10	5	7	7	6	korrigiert: Runner, die null Tests selbst ablehnen, zählen nicht
+web.empty_catch_block	22	10	8				unverändert
+dotnet.wpf_datagrid_header_wraps_by_global_textblock_style	21	10	0	0	0	0	korrigiert: nur App.xaml und ResourceDictionary sind global
+apple.mainactor_missing_on_observable	18	10	7	11	8	8	korrigiert: Sendable-Klassen ausgenommen
+apple.release.export_compliance_missing	16	10	10				unverändert
+python.regex_quadratic_line_start	15	10	10				unverändert
+godot.allocation_in_hot_loop	15	10	1	1	1	1	korrigiert: Tests, Messläufe und Schlussberichte ausgenommen
+godot.scroll_without_drag_probe	15	2	2				unverändert (Hausregel)
+web.swallowed_fetch_error	14	6	2	10	10	8	korrigiert: Rücksprung im Gutfall, nur erwartete Antworten
+godot.unsupported_emoji_in_ui	14	6	5				unverändert
+godot.fixed_wait_instead_of_state	14	6	5				unverändert
+brand.derived_asset_named_after_brand	13	6	1	4	4	1	korrigiert (Bildschirmfotos, Entwürfe, Werbung) und auf Hinweis gesetzt
+apple.release.signing_team_missing	12	6	5				unverändert
+web.local_asset_missing	11	6	2	3	3	3	korrigiert: Build-Ausgabe, ignorierte Dateien, Archiv
+godot.warning_in_hot_loop	11	6	0	4	4	0	korrigiert (Schlussmeldung, Tests) und auf Hinweis gesetzt: Bedingungen davor sind nicht auswertbar
+rpi.config_not_validated_at_start	11	6	1	0	0	0	korrigiert: nur Konfiguration, keine Daten oder Werkzeuge
+apple.release.display_name_missing	10	6	6				unverändert
+godot.hud_blocks_world_click	10	6					offen: ob dahinter eine Weltaktion liegt, zeigt erst der Lauf
+rpi.io_without_timeout	10	6	6				unverändert
+rpi.bare_except	10	6	5				unverändert
+apple.project_settings	9	5	5				unverändert
+apple.required_reason_api_undeclared	9	5	5				unverändert
+quality.contract_runtime_evidence	9	5	5				unverändert
+docs.unquoted_shell_placeholder	7	5	5				unverändert
+godot.save_per_booking	7	5	5				unverändert
+apple.release.scheme_test_action_empty	7	5	5				unverändert
+sql.migration_name_not_cli	7	5	5				unverändert
+apple.release.app_category_missing	6	5	5				unverändert
+apple.splitview_detail_without_navigation_title	5	5	1	2	2	1	korrigiert: Titel in der eigenen Ansicht oder am Container zählt
+repo.python_bytecode_tracked	5	5	5				unverändert
+repo.internal_notes_published	5	5	5				unverändert
+supabase.verify_jwt_off_without_signature_check	4	4	1	1	1	1	korrigiert: selbst gerechneter HMAC mit Vergleich zählt
+apple.platform_conditional_type_used_unguarded	4	4	0	0	0	0	korrigiert: UIKit- und AppKit-Namen liefert das SDK
+godot.whats_new_missing_for_version	4	4	4				unverändert
+apple.release.shared_scheme_present	4	4	4				unverändert
+godot.app_config_missing_support_email	4	4	4				unverändert
+web.vite_define_secret	4	4	4				unverändert
+apple.release.capacitor_display_name_setting_missing	4	4	4				unverändert
+apple.release.scheme_target_reference	4	4	4				unverändert
+apple.privacy_usage_description_missing	3	3	0	0	0	0	korrigiert: alle Projektdateien, PhotosPicker braucht keine Freigabe
+web.secret_reaches_browser	3	3	2	2	2	2	korrigiert: öffentlicher Mapbox-Schlüssel
+rpi.no_restart_policy	3	3	1	1	1	1	korrigiert: Type=oneshot ausgenommen
+godot.fresh_control_editor_anchor_preset	3	3	3				unverändert
+web.supabase_email_login_without_smtp	3	3	3				unverändert
+apple.project_generator_outdated	3	3	3				unverändert
+apple.release.archive_action	3	3	3				unverändert
+apple.release.xcstrings_untranslated	3	3	3				unverändert
+apple.release.xcstrings_incomplete	3	3	3				unverändert
+apple.gitignore_xcode_user_data	3	3	3				unverändert
+apple.bundle_module_outside_spm_resources	2	2	0	0	0	0	korrigiert: Test-Targets liegen unter Tests/
+apple.navigationdestination_not_at_root	2	2	0	0	0	0	korrigiert: Stack in einer anderen Datei zählt
+web.path_normalize_keeps_double_slash	2	2	0	2	2	0	auf Hinweis gesetzt: Herkunft des Werts ist nicht sichtbar
+godot.skeleton_modifier_scale_compounding	2	2	0				offen: beide Fundstellen setzen auf einer je Bild neuen Pose auf, Gegenprobe in der Engine nötig
+media.ffmpeg_limiter_auto_level	1	1	0	0	0	0	korrigiert: level=disabled schaltet ebenso ab

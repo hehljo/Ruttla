@@ -8,8 +8,7 @@
   "exit_code": 1,
   "next_action": "Die Befunde mit blocking=true beheben. Jeder Befund trägt file, line und fix. 1 Datei(en) wegen gate.max_file_bytes NICHT geprüft — siehe coverage.files_skipped.",
   "platforms_detected": [
-    "universal",
-    "web"
+    "universal"
   ],
   "platforms_without_pack": [],
   "profile": "<ROOT>/.ruttla.toml",
@@ -95,23 +94,23 @@
       "blocking_findings": 2
     },
     {
-      "check_id": "quality.display_text_as_anchor",
-      "title": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner",
+      "check_id": "web.grid_fr_without_minmax",
+      "title": "Grid-Spalte mit 1fr statt minmax(0, 1fr)",
       "status": "fail",
-      "platform": "universal",
+      "platform": "web",
       "reason": null,
       "units_examined": 1,
-      "unit_label": "Dateien",
+      "unit_label": "Grid-Deklarationen",
       "findings": [
         {
-          "check_id": "quality.display_text_as_anchor",
+          "check_id": "web.grid_fr_without_minmax",
           "severity": "warning",
-          "message": "Suche gegen Anzeigetext \"Storyboard generieren\".",
-          "file": "gate.ts",
+          "message": "'1fr 1fr' — fr ohne minmax(0, …): die Spalte wächst mit ihrem längsten Inhalt.",
+          "file": "grid.css",
           "line": 1,
-          "evidence": "const pos = src.indexOf(\"Storyboard generieren\");",
-          "fix": "Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen.",
-          "guideline": "CLAUDE.md § Anker",
+          "evidence": ".a { grid-template-columns: 1fr 1fr; }",
+          "fix": "minmax(0, 1fr) verwenden, damit die Spaltenbreite vom Inhalt gelöst ist.",
+          "guideline": "CODE_QUALITY_GUIDELINES_WEB.md § 0",
           "blocking": false
         }
       ],
@@ -127,8 +126,8 @@
     "suppressed": 0,
     "expired": [
       {
-        "check": "quality.display_text_as_anchor",
-        "file": "gate.ts",
+        "check": "web.grid_fr_without_minmax",
+        "file": "grid.css",
         "expires": "2020-06-01"
       }
     ],

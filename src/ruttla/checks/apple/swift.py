@@ -43,12 +43,35 @@ from ._common import _pbx_text, PLATFORM
             files={"App/A.swift": "import Foundation\nlet c = try? JSONDecoder().decode(X.self, from: d)\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Systemverzeichnis ist immer vorhanden",
+            files={"Store.swift":
+                   "import Foundation\nlet a = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!\n"
+                   "let b = FileManager.default.urls(\n  for: .applicationSupportDirectory, in: .userDomainMask\n"
+                   ").first!.appendingPathComponent(\"App\")\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="first! auf einer gewöhnlichen Liste bleibt ein Befund",
+            files={"Store.swift": "func head(_ rows: [Int]) -> Int { return rows.first! }\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="nicht gemessen: nur eingebetteter Fremdcode",
+            files={"Vendor/lib/Client.swift": "func head(_ rows: [Int]) -> Int { return rows.first! }\n"},
+            expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="Ausrufezeichen im Text und Wert nach nil-Prüfung",
+            files={"M.swift": 'log("  Erfolg! (keine Punkte)")\nlet c = p.lat != nil\n    ? Coord(p.lat!)\n    : nil\n'},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_force_unwrap(ctx: Context) -> CheckResult:
     title = "Force-Unwrap oder try! im Produktivcode"
     swift = [sf for sf in ctx.files(".swift")
-             if not re.search(r"(?i)(test|mock|preview|fixture|sample)", sf.rel)]
+             if not re.search(r"(?i)(test|mock|preview|fixture|sample)|(^|/)(vendor|pods|carthage)/", sf.rel)]
     if not swift:
         return unmeasured("apple.force_unwrap_or_try", title,
                           "Keine Produktiv-Swift-Dateien gefunden.", PLATFORM)
@@ -69,6 +92,17 @@ def check_force_unwrap(ctx: Context) -> CheckResult:
         for m in force_unwrap.finditer(body):
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
+            # Die Systemverzeichnisse (Documents, Caches, Application Support) liefert
+            # `urls(for:in:)` immer; `.first!` dahinter ist das übliche Muster und kein
+            # Absturzrisiko (4 von 10 Stichproben, 26.12.2026). Der Aufruf darf umbrochen sein.
+            if m.group(1).endswith("first") and re.search(
+                    r"\.urls\(\s*for:[^()]*\)\s*\.$", body[max(0, m.start() - 200): m.end() - 6]):
+                continue
+            # „Erfolg! (" ist Text. Und wer denselben Wert gerade auf nil geprüft hat, stürzt nicht ab.
+            before = "\n".join(sf.lines[max(0, line_no - 3): line_no])
+            if (re.search(r'"[^"\\]*\b' + re.escape(m.group(1)) + r'![ .,)][^"]*"', raw)
+                    or re.search(r"\b" + re.escape(m.group(1)) + r"\s*!=\s*nil\b", before)):
+                continue
             # IBOutlets und Typ-Deklarationen sind reguläres Swift.
             if re.search(r"(@IBOutlet|:\s*\w+!|as!|var\s+\w+\s*:\s*\w+!)", raw):
                 continue

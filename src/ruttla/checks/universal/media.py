@@ -60,7 +60,8 @@ def _line(source, body: str, offset: int) -> tuple[int, str]:
 # ---------------------------------------------------------------------------
 
 _LIMITER = re.compile(r"\balimiter\b(?:\s*=\s*[^;\]\n\"']*)?", re.IGNORECASE)
-_LIMITER_HEADROOM = re.compile(r"\blevel\s*=\s*(?:false|0|off|no)\b", re.IGNORECASE)
+_LIMITER_HEADROOM = re.compile(r"\blevel\s*=\s*(?:false|0|off|no?|disabled?)\b", re.IGNORECASE)
+# Die Schreibweisen für „aus" nimmt FFmpeg für jede Bool-Option an (libavutil/opt.c, set_string_bool).
 
 
 @register(
@@ -88,6 +89,11 @@ _LIMITER_HEADROOM = re.compile(r"\blevel\s*=\s*(?:false|0|off|no)\b", re.IGNOREC
                     'alimiter=limit=0.85:level=false[out]"\n'
                 )
             },
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="level=disabled schaltet das Auto-Level ebenso ab",
+            files={"mix.ts": "const f = 'alimiter=limit=0.891:level=disabled,aresample=48000[a]';\n"},
             expect=Status.PASS,
         ),
     ],

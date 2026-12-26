@@ -624,6 +624,14 @@ _SQL_FRAGMENT = re.compile(
             "src/probe.py": 'bootstrap = "root.mkdir(parents=True); " + suffix\n'}, expect=Status.PASS),
         SelfTestCase(name="defekt: Programmstatement verdeckt keinen Anzeigetext", files={
             "src/probe.py": 'bootstrap = "root.mkdir(parents=True); " + suffix; text = "Bitte warten " + name\n'}, expect=Status.FAIL),
+        SelfTestCase(
+            name="gesund: Bibliothek, Bytes und Prüfskript",
+            files={"src/row.js": "row.append(el('span', 'indicator ' + state));\n",
+                   "webroot/vue.js": "/*!\n * Vue.js v2.6\n */\nwarn('Invalid prop type ' + name);\nvar t = 'Hello dear ' + n;\n",
+                   "pdf.py": "head = b'<< /Length ' + size\n",
+                   "verify_ui.py": "fails.append('Anzeige ist falsch: ' + text)\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_string_concat(ctx: Context) -> CheckResult:
@@ -643,6 +651,10 @@ def check_string_concat(ctx: Context) -> CheckResult:
         # Tests und Werkzeugskripte zeigen keinem Nutzer Text.
         if is_test_file(sf.rel) or re.search(r"(?:^|/)(?:scripts|tools)/.*\.(?:py|[mc]?js)$", sf.rel):
             continue
+        # Mitgelieferte Bibliotheken: minimiert oder mit Lizenzkopf.
+        if (".min." in sf.rel or re.search(r"/\*!|@license\b", sf.text[:400])
+                or NON_PRODUCT_PATH.search(sf.rel) or re.search(r"(?i)(?:^|/)(?:vendor|third_party)/", sf.rel)):
+            continue
         units += 1
         haystack = strip_comments(sf.text, sf.ext)
         for line_no, m, raw in iter_matches(sf, pat):
@@ -660,7 +672,7 @@ def check_string_concat(ctx: Context) -> CheckResult:
                 except SyntaxError:
                     statements = []
                 if statements and all(
-                    isinstance(node, ast.Assign)
+                    isinstance(node, (ast.Assign, ast.Import, ast.ImportFrom))
                     or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call))
                     for node in statements
                 ):
@@ -668,6 +680,11 @@ def check_string_concat(ctx: Context) -> CheckResult:
             if (sf.ext == ".gd" and re.search(r"JavaScriptBridge\.eval\(\s*$", prefix)
                     and re.fullmatch(r"window\.[A-Za-z_$][\w$]*\s*=\s*", content)):
                 continue  # A JS assignment prefix is program syntax, not UI text.
+            # Bytes sind ein Dateiformat, ein einzelnes Kleinwort ist Befehl oder CSS-Klasse („sleep ").
+            if (sf.ext == ".py" and re.search(r"\b[bB]$", prefix)) or re.fullmatch(r"[a-z]+\s", content):
+                continue
+            if re.search(r"\b(?:fails?|failures|errors|fehler)\.(?:append|push)\(\s*$|\brequire\([^\n]*$", prefix):
+                continue  # Meldung eines Prüfskripts
             if re.fullmatch(r"[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\s*=\s*", content):
                 continue  # snake/SCREAMING_SNAKE-Schlüssel mit '=': Konfigurations-, kein Anzeigetext.
             if sf.ext == ".gd" and re.search(r"\b(?:push_warning|push_error|printerr|prints|printt)\(\s*$", prefix):

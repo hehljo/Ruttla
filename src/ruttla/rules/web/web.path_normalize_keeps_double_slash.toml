@@ -2,7 +2,7 @@ format = "ruttla-rule/1"
 id = "web.path_normalize_keeps_double_slash"
 title = "Pfad-Normalisierung lässt „//fremde.domain“ durch — führende Schrägstriche auf einen kürzen"
 platform = "web"
-severity = "warning"
+severity = "info"
 guideline = "CODE_QUALITY_GUIDELINES_WEB.md § Sicherheit"
 tags = ["security", "open-redirect", "url"]
 references = ["https://url.spec.whatwg.org/#scheme-relative-special-url-string", "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"]
@@ -19,8 +19,9 @@ ergab den Link `//boese.example`. Behoben mit genau einem führenden
 Schrägstrich: `/${p.replace(/^[/\\\\]+/, "")}` (Backslash zählt mit, Browser
 lesen ihn als „/“).
 
-Warnung statt Fehler: mit konstanten Pfaden ist die Form harmlos. Dann reicht
-ein Kommentar, woher der Wert kommt."""
+Nur ein Hinweis: Mit Dateipfaden und festen Hosts ist die Form harmlos, und ob der
+Wert aus der Adresszeile stammt, sieht die Zeile nicht (0 von 2 Stichproben echt,
+26.12.2026)."""
 
 [scope]
 extensions = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".vue", ".svelte"]

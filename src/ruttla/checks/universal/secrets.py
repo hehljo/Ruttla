@@ -95,10 +95,51 @@ def _parser_delimiter_pair(raw: str, following: str, marker: str) -> bool:
     return assigns(raw, marker) and assigns(following, marker.replace("BEGIN ", "END ", 1))
 
 
+# Ein Wert aus lauter Wörtern („pruefstand-token", „sk_test_debug_no_server") oder aus Zählreihen
+# sieht nicht erzeugt aus: Zufall mischt Ziffern und Buchstaben (8 von 10 Stichproben, 26.12.2026).
+# Still fällt er nur weg, wenn er sich selbst als Attrappe ausweist. Ohne dieses Wort bleibt er
+# als Warnung stehen, denn auch ein schwaches Geheimnis kann echt sein.
+_SEQUENCE = re.compile(r"0123456789(?:abcdef)?|ABCDEFGHIJKLMNOPQRSTUVWXYZ|abcdefghijklmnopqrstuvwxyz")
+_WORD = re.compile(r"(?:[a-z]+|[A-Z][a-z]+|[A-Z]+)\d{0,3}")
+# Längere Buchstabenfolgen sind eher Base64 als ein Wort; „nachbarschaftshilfe" hat 19.
+_LONGEST_WORD = 20
+_DUMMY_WORD = re.compile(
+    r"(?i)(?:^|[-_+])(?:test\w*|mock\w*|dummy|debug|probe|fixture|synthetic|invalid|seeded|gate|pr(?:ü|ue)fstand)(?=$|[-_+])")
+# Hinter diesen Namen ist eine Wortfolge oft der echte, selbst ausgedachte Wert.
+_CHOSEN_BY_HAND = re.compile(r"(?i)passw|secret|signing|jwt|session")
+
+
+def _word_value(name: str, assignment: str) -> str | None:
+    """``"dummy"``: ausgewiesene Attrappe, ``"words"``: nur Wörter, ``None``: wie ein Geheimnis."""
+    if _CHOSEN_BY_HAND.search(name):
+        return None
+    value = re.split(r"[\"']", assignment)[1]
+    if len(re.split(r"[-_+=/]+", value)) < 2:
+        return None  # „QWxhZGRpbjpvcGVu" besteht auch nur aus Buchstaben.
+    parts = [p for p in re.split(r"[-_+=/]+", _SEQUENCE.sub("", value)) if p]
+    if not all(_WORD.fullmatch(p) and len(p) <= _LONGEST_WORD for p in parts):
+        return None
+    return "dummy" if _DUMMY_WORD.search(value) else "words"
+
+
+def _only_searched_for(raw: str, start: int, end: int) -> bool:
+    """Ist der PEM-Kopf nur Suchmuster oder Vorlage? Fail closed: Es zählen allein die Formen, in
+    denen dahinter kein Schlüssel stehen kann. Alles andere bleibt ein Befund."""
+    before, after = raw[:start], raw[end:]
+    if re.search(r"[A-Za-z0-9+/]{16,}", after):
+        return False
+    if re.search(r"/$", before) and re.match(r"/[a-z]*\s*[,)]", after):
+        return True  # Regex-Literal
+    if re.search(r"(?:replace|includes|startsWith|startswith|indexOf|split|find)\(\s*[rb]?[\"'`]$", before):
+        return bool(re.match(r"(?:\\n)?[\"'`]\s*[,)]", after))
+    # Vorlage, die den Rumpf aus einer Variablen einsetzt.
+    return bool(re.match(r"(?:\\r)?(?:\\n)?\$\{", after))
+
+
 @register(
     "secrets.hardcoded_credential",
     "Geheimnis oder Schlüssel steht im Quelltext",
-    severity_note=('`warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden; Anbieterformate bleiben überall `error`.'),
+    severity_note=('`warning` für generische Zuweisungen und JWTs in Test-, Skript- und Beispielpfaden und für Werte, die nur aus Wörtern bestehen; Anbieterformate bleiben überall `error`.'),
     severity=Severity.ERROR,
     guideline="CLAUDE.md § Supabase / WEB § 5b",
     safe_by_default=True,
@@ -212,6 +253,78 @@ def _parser_delimiter_pair(raw: str, following: str, marker: str) -> bool:
             expect=Status.FAIL,
             expect_finding_contains="Privater Schlüssel",
         ),
+        SelfTestCase(
+            name="Wortfolge ist ein Attrappenwert",
+            files={"gate.mjs": "const SESSION = { access_token: 'pruefstand-" + "token', };\n"
+                               "login({ apiKey: 'sk_test_debug_" + "no_server' });\n"
+                               "const TOKEN = 'testtoken-branding-0123456789" + "abcdef';\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Wortfolge hinter password und JWT_SECRET bleibt ein Befund",
+            files={"db.ts": "const password = 'correct-horse-" + "battery-staple';\n"
+                            "const JWT_SECRET = 'test-signing-" + "key-value';\n"},
+            expect=Status.FAIL,
+            expect_findings=2,
+        ),
+        SelfTestCase(
+            name="Wortfolge ohne Attrappenwort bleibt sichtbar",
+            files={"api.ts": "const apiKey = 'correct-horse-" + "battery-staple';\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Attrappenwert verdeckt keinen echten in derselben Zeile",
+            files={"keys.ts": "const a = { token: 'pruefstand-" + "token', secret: 'q7Rk2" + "Zp9Lw4Xv8Tn' };\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="PEM-Kopf nur zum Entfernen gesucht",
+            files={"jwt.ts": 'const body = pem\n  .replace(/-----BEGIN ' + 'PRIVATE KEY-----/, "")\n'
+                             '  .replace(/-----END ' + 'PRIVATE KEY-----/, "")\n  .replace(/\\s+/g, "");\n'
+                             'const pem = `-----BEGIN ' + 'PRIVATE KEY-----\\n${body}\\n-----END ' + 'PRIVATE KEY-----`;\n'},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Schlüssel einzeilig mit maskierten Umbrüchen",
+            files={"k.json": '{"private_key": "-----BEGIN ' + 'PRIVATE KEY-----\\nMIIEvQIBADANBgkq\\n-----END ' + 'PRIVATE KEY-----"}\n'},
+            expect=Status.FAIL,
+            expect_finding_contains="Privater Schlüssel",
+        ),
+        SelfTestCase(
+            name="Schlüssel aus verketteten Zeilen",
+            files={"k.js": "const k = '-----BEGIN " + "PRIVATE KEY-----\\n' +\n  'MIIEvQIBADANBgkqhkiG9w0B\\n' +\n  '-----END " + "PRIVATE KEY-----';\n"},
+            expect=Status.FAIL,
+            expect_finding_contains="Privater Schlüssel",
+        ),
+        SelfTestCase(
+            name="Schlüssel mit doppelt maskierten Umbrüchen",
+            files={"k.json": '{"key": "-----BEGIN ' + 'PRIVATE KEY-----\\\\r\\\\nMIIEvQIBADANBgkq"}\n'},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Auskommentierter und fortgesetzter Schlüssel",
+            files={"a.py": "# -----BEGIN " + "RSA PRIVATE KEY-----\n# MIIEvQIBADANBgkq\n",
+                   "b.sh": "K='-----BEGIN " + "PRIVATE KEY-----\\\nMIIEvQIBADANBgkq'\n"},
+            expect=Status.FAIL,
+            expect_findings=2,
+        ),
+        SelfTestCase(
+            name="replace() mit echtem Schlüssel dahinter",
+            files={"c.js": "const k = t.replace('-----BEGIN " + "PRIVATE KEY-----MIIEvQIBADANBgkqhkiG9w0', '');\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Ausgewiesene Attrappen in Tests",
+            files={"tests/a.test.ts": "const a = { clientSecret: 'synthetic-" + "secret' };\n"
+                                      "const b = { claim_token: '12000000-0000-" + "4000-8000-000000000001' };\n"
+                                      "const c = { token: '" + "ab" * 12 + "' };\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Erzeugter Wert im Test bleibt sichtbar",
+            files={"tests/a.test.ts": "const a = { clientSecret: 'q7Rk2" + "Zp9Lw4Xv8Tn' };\n"},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_secrets(ctx: Context) -> CheckResult:
@@ -301,6 +414,20 @@ def check_secrets(ctx: Context) -> CheckResult:
                 if (label == "Privater Schlüssel" and sf.ext == ".py" and idx < len(sf.lines)
                         and _parser_delimiter_pair(raw, sf.lines[idx], m.group(0))):
                     continue
+                if label == "Privater Schlüssel" and all(
+                        _only_searched_for(raw, hit.start(), hit.end()) for hit in pat.finditer(raw)):
+                    continue
+                words_only = False
+                if label == "Zugangsdaten im Klartext":
+                    kinds = {_word_value(re.search(r"[\w-]*$", raw[:hit.start()]).group(0) + hit.group(1),
+                                         hit.group(0)) for hit in pat.finditer(raw)}
+                    # In Tests weist schon das Wort die Attrappe aus; dazu Zähl-UUIDs und
+                    # Wiederholungen wie „abababab".
+                    if kinds == {"dummy"} or (is_aux and all(
+                            _DUMMY_WORD.search(value) or "-0000-" in value or len(set(value)) <= 3
+                            for value in (re.split(r"[\"']", hit.group(0))[1] for hit in pat.finditer(raw)))):
+                        continue
+                    words_only = None not in kinds
                 # Ein Supabase-anon-Key ist öffentlich (Schutz über RLS) und
                 # gehört in jeden Client. Belegt am 08.10.2026 (Merkma): die
                 # eingecheckten öffentlichen Werte für Xcode-Builds wurden
@@ -331,7 +458,7 @@ def check_secrets(ctx: Context) -> CheckResult:
                     continue
                 findings.append(Finding(
                     check_id="secrets.hardcoded_credential",
-                    severity=Severity.WARNING if is_aux and label in AUX_HERABSTUFBAR else sev,
+                    severity=Severity.WARNING if words_only or (is_aux and label in AUX_HERABSTUFBAR) else sev,
                     message=f"{label} im Quelltext gefunden.",
                     file=sf.rel, line=idx,
                     evidence=snippet(re.sub(re.escape(m.group(0)), "«…»", raw)),

@@ -778,6 +778,8 @@ def check_temp_file_name_with_suffix(ctx: Context) -> CheckResult:
 # Implizit (ohne x:Key) auf TextBlock, mit TextWrapping=Wrap im eigenen Rumpf.
 _IMPLICIT_TEXTBLOCK_STYLE = re.compile(
     r"<Style((?:\s+[\w:.]+\s*=\s*\"[^\"]*\")*)\s*>(.*?)</Style\s*>", re.DOTALL)
+_WPF_DICT_HEAD = (f'<ResourceDictionary xmlns="{WPF_XMLNS}"\n'
+                  '                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">\n')
 _TEXTBLOCK_TARGET = re.compile(r"\bTargetType\s*=\s*\"(?:\{x:Type\s+)?TextBlock\}?\"")
 _WRAP_SETTER = re.compile(r"Property\s*=\s*\"TextWrapping\"\s+Value\s*=\s*\"Wrap\"")
 _HEADER_STYLE = re.compile(
@@ -791,8 +793,16 @@ _HEADER_SECTION = re.compile(
 
 
 def _wrap_style_source(xaml) -> tuple | None:
-    """Erste implizite TextBlock-Vorlage mit Umbruch (Datei, Zeile) oder None."""
+    """Erste anwendungsweite implizite TextBlock-Vorlage mit Umbruch (Datei, Zeile) oder None.
+
+    Ein Stil in einem Fenster oder an einer einzelnen Spalte (``ElementStyle``) wirkt nur dort. Global
+    sind App.xaml und reine ResourceDictionary-Dateien (alle 10 Stichproben vom 26.12.2026 hingen am
+    ``ElementStyle`` einer Spalte in einem fremden Fenster).
+    """
     for sf, text in xaml:
+        root = re.search(r"<([\w:.]+)", re.sub(r"<\?.*?\?>|<!--.*?-->", "", text, flags=re.DOTALL))
+        if not root or root.group(1).split(":")[-1] not in ("Application", "ResourceDictionary"):
+            continue
         for m in _IMPLICIT_TEXTBLOCK_STYLE.finditer(text):
             attrs, body = m.group(1), m.group(2)
             # Rumpf ohne verschachtelte Style-Elemente gilt; ein x:Key macht den Stil explizit.
@@ -823,11 +833,11 @@ def _wrap_style_source(xaml) -> tuple | None:
         SelfTestCase(
             name="Globale Umbruchregel, DataGrid ohne einzeiligen Kopf",
             files={
-                "Styles/S.xaml": _WPF_XAML_HEAD
-                + '<UserControl.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource Base}">'
+                "Styles/S.xaml": _WPF_DICT_HEAD
+                + '<Style TargetType="TextBlock" BasedOn="{StaticResource Base}">'
                 + '<Setter Property="TextWrapping" Value="Wrap" /></Style>'
                 + '<Style TargetType="DataGridColumnHeader"><Setter Property="FontWeight" Value="Bold"/></Style>'
-                + '</UserControl.Resources>\n' + _WPF_XAML_TAIL,
+                + '\n</ResourceDictionary>\n',
                 "Views/V.xaml": _WPF_XAML_HEAD + '<DataGrid><DataGrid.Columns/></DataGrid>\n' + _WPF_XAML_TAIL,
             },
             expect=Status.FAIL,
@@ -835,9 +845,9 @@ def _wrap_style_source(xaml) -> tuple | None:
         SelfTestCase(
             name="NoWrap nur in einer Zelle, nicht im Kopf",
             files={
-                "Styles/S.xaml": _WPF_XAML_HEAD
-                + '<UserControl.Resources><Style TargetType="{x:Type TextBlock}"><Setter Property="TextWrapping" Value="Wrap" /></Style>'
-                + '</UserControl.Resources>\n' + _WPF_XAML_TAIL,
+                "Styles/S.xaml": _WPF_DICT_HEAD
+                + '<Style TargetType="{x:Type TextBlock}"><Setter Property="TextWrapping" Value="Wrap" /></Style>'
+                + '\n</ResourceDictionary>\n',
                 "Views/V.xaml": _WPF_XAML_HEAD + '<DataGrid><DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader"/>'
                 + '</DataGrid.ColumnHeaderStyle><DataGrid.Columns><DataGridTemplateColumn><DataGridTemplateColumn.CellTemplate>'
                 + '<DataTemplate><TextBlock TextWrapping="NoWrap"/></DataTemplate></DataGridTemplateColumn.CellTemplate>'
@@ -848,11 +858,11 @@ def _wrap_style_source(xaml) -> tuple | None:
         SelfTestCase(
             name="Kopfstil mit NoWrap-Template",
             files={
-                "Styles/S.xaml": _WPF_XAML_HEAD
-                + '<UserControl.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>'
+                "Styles/S.xaml": _WPF_DICT_HEAD
+                + '<Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>'
                 + '<Style TargetType="DataGridColumnHeader"><Setter Property="ContentTemplate"><Setter.Value><DataTemplate>'
                 + '<TextBlock Text="{Binding}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>'
-                + '</DataTemplate></Setter.Value></Setter></Style></UserControl.Resources>\n' + _WPF_XAML_TAIL,
+                + '</DataTemplate></Setter.Value></Setter></Style>\n</ResourceDictionary>\n',
                 "Views/V.xaml": _WPF_XAML_HEAD + '<DataGrid><DataGrid.Columns/></DataGrid>\n' + _WPF_XAML_TAIL,
             },
             expect=Status.PASS,
@@ -860,9 +870,9 @@ def _wrap_style_source(xaml) -> tuple | None:
         SelfTestCase(
             name="Umbruch nur im benannten Stil, DataGrid vorhanden",
             files={
-                "Styles/S.xaml": _WPF_XAML_HEAD
-                + '<UserControl.Resources><Style x:Key="LabelStyle" TargetType="TextBlock">'
-                + '<Setter Property="TextWrapping" Value="Wrap" /></Style></UserControl.Resources>\n' + _WPF_XAML_TAIL,
+                "Styles/S.xaml": _WPF_DICT_HEAD
+                + '<Style x:Key="LabelStyle" TargetType="TextBlock">'
+                + '<Setter Property="TextWrapping" Value="Wrap" /></Style>\n</ResourceDictionary>\n',
                 "Views/V.xaml": _WPF_XAML_HEAD + '<DataGrid/>\n' + _WPF_XAML_TAIL,
             },
             expect=Status.PASS,
@@ -871,6 +881,14 @@ def _wrap_style_source(xaml) -> tuple | None:
             name="Kein DataGrid im Projekt",
             files={"Views/V.xaml": _WPF_XAML_HEAD + '<TextBlock Text="x"/>\n' + _WPF_XAML_TAIL},
             expect=Status.UNMEASURED,
+        ),
+        SelfTestCase(
+            name="Umbruch nur im ElementStyle einer Spalte eines anderen Fensters",
+            files={"A.xaml": _WPF_XAML_HEAD + "<DataGrid><DataGrid.Columns><DataGridTextColumn Header=\"Tage\"><DataGridTextColumn.ElementStyle>"
+                             "<Style TargetType=\"TextBlock\"><Setter Property=\"TextWrapping\" Value=\"Wrap\"/></Style>"
+                             "</DataGridTextColumn.ElementStyle></DataGridTextColumn></DataGrid.Columns></DataGrid>\n" + _WPF_XAML_TAIL,
+                   "B.xaml": _WPF_XAML_HEAD + "<DataGrid ItemsSource=\"{Binding B}\"/>\n" + _WPF_XAML_TAIL},
+            expect=Status.PASS,
         ),
     ],
 )

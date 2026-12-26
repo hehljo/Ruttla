@@ -1,5 +1,26 @@
 # Changelog
 
+## Hit rate of every rule with open findings (2026-12-26)
+
+Up to ten findings per rule were sampled across 128 local repositories and judged at the source. The table is
+`docs/audits/hit-rate.tsv`; the threshold, fixed beforehand, is 80 % from five samples on.
+
+- `scripts/hit_rate.py` scans a list of repositories, draws a repeatable sample round robin and compares two scans,
+  including the findings a changed rule lost. `tests/test_hit_rate.py` keeps rules below the threshold at `info`.
+- About 40 rules corrected. The largest groups: JSX tags were cut off at the arrow of `=>`
+  (`web.a11y_missing_label`), text from local packages or system modules counted as missing
+  (`apple.unguarded_module_import`), any address counted as an endpoint (`web.hardcoded_endpoint`), and a value set
+  after `add_child()` counted even when no `_ready()` reads it (`godot.add_child_before_configure`).
+- `protocol.version_bump_without_fallback` now also measures Rust `pub enum`, which it silently skipped before.
+- `apple.string_localized_in_swiftui` is *not measured* unless the project sets `.environment(\.locale, …)`.
+- `secrets.hardcoded_credential`: values made of words only are a warning, declared dummies are dropped. Names such as
+  `password`, `secret`, `jwt` and `session` keep the previous behaviour. A PEM header counts unless it is a search
+  pattern or a template.
+- Lowered to `info`: `quality.duplicate_literal_list`, `quality.display_text_as_anchor`,
+  `gate.reads_from_gitignored_artifact`, `brand.derived_asset_named_after_brand`, `godot.warning_in_hot_loop`,
+  `web.path_normalize_keeps_double_slash`.
+- The frozen projection changed for five of these severities, one decorative symbol and one rule that is now not measured.
+
 ## Comments are stripped once per file and run (2026-12-26)
 
 - `discovery.strip_comments` is cached for the duration of a run. Before, every check stripped every file

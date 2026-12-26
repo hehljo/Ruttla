@@ -20,11 +20,18 @@ extensions = [".js", ".mjs", ".cjs", ".ts", ".py"]
 unit_label = "Skript-Dateien"
 
 [match]
-# Je Zeile: der Kürzungsaufruf muss auf derselben Zeile wie stdout/stderr stehen.
+# Je Zeile: der Kürzungsaufruf muss auf derselben Zeile wie stderr stehen. `stdout` allein zählt
+# nicht: Dort stehen Nutzdaten und Prüfberichte, deren Anfang der richtige Teil ist (Stichprobe vom
+# 26.12.2026). Die Bauform `(stderr || stdout).slice(0, …)` bleibt erfasst.
 per_line = true
-pattern = '\b(stderr|stdout)\b[^\n]{0,80}?(\.slice\(\s*0\s*,|\.substring\(\s*0\s*,|\[\s*0?\s*:\s*\d+\s*\])'
+pattern = '\b(stderr)\b[^\n]{0,80}?(\.slice\(\s*0\s*,|\.substring\(\s*0\s*,|\[\s*0?\s*:\s*\d+\s*\])'
 message = "{1} wird vom Anfang her gekürzt — der Fehler steht meist am Ende."
 fix = "Vom Ende kürzen oder die vollständige Antwort in eine Berichtsdatei schreiben."
+
+# Wer die Fehlerzeilen vorher heraussucht, kürzt nicht am Grund vorbei.
+[[match.exclude]]
+on = "line"
+pattern = '\.(filter|match)\('
 
 [[fixtures]]
 name = "JS: Fehlermeldung aus dem Anfang von stderr/stdout"
@@ -87,3 +94,20 @@ name = "Keine Skriptdatei"
 expect = "unmeasured"
 [fixtures.files]
 "README.md" = "stderr.slice(0, 10)"
+
+[[fixtures]]
+name = "Fehlerzeilen herausgesucht, dann gekürzt"
+expect = "pass"
+[fixtures.files]
+"tools/bau.mjs" = '''
+console.log(bau.stderr.split("\n").filter((z) => /error/i.test(z)).slice(0, 5).join("\n"));
+const grund = `${String(e.stderr).match(/ERROR:[^\n]*/)?.[0].slice(0, 160)}`;
+'''
+
+[[fixtures]]
+name = "Nutzdaten aus stdout"
+expect = "pass"
+[fixtures.files]
+"tools/lint.py" = '''
+print("pyflakes", r.stdout.strip()[:1500])
+'''

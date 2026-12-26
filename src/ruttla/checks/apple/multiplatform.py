@@ -175,6 +175,16 @@ def _compiled(conds: list[tuple[str, bool]], plat: str) -> bool | None:
     return _and(vals)
 
 
+def _sdk_type(name: str, plat: str) -> bool:
+    """Trägt der Name den UIKit- oder AppKit-Präfix, den das SDK dieser Plattform selbst mitbringt?
+
+    Ein Projekt deklariert `UIPasteboard` oder `UIRectCorner` nur unter `#if os(macOS)` nach; auf
+    iOS kommt der Typ aus UIKit (alle vier Befunde der Stichprobe vom 26.12.2026).
+    """
+    prefix = "NS" if plat == "macOS" else "UI"
+    return bool(re.match(prefix + r"[A-Z]", name))
+
+
 @register(
     "apple.platform_conditional_type_used_unguarded",
     "Typ existiert nur unter #if os(...), wird aber auf einer anderen Plattform benutzt",
@@ -235,6 +245,18 @@ def _compiled(conds: list[tuple[str, bool]], plat: str) -> bool | None:
             },
             expect=Status.UNMEASURED,
         ),
+        SelfTestCase(
+            name="UIKit-Name nur für macOS nachgebaut",
+            files={
+                "P.xcodeproj/project.pbxproj":
+                    "isa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n"
+                    "\t\t\t\tSUPPORTED_PLATFORMS = \"iphoneos iphonesimulator macosx\";\n"
+                    "\t\t\t};\n",
+                "App/Mac.swift": "#if os(macOS)\nclass UIPasteboard { static let general = UIPasteboard(); var string: String? }\n#endif\n",
+                "App/V.swift": "import SwiftUI\nfunc copy(_ code: String) { UIPasteboard.general.string = code }\n",
+            },
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_platform_conditional_type(ctx: Context) -> CheckResult:
@@ -290,7 +312,8 @@ def check_platform_conditional_type(ctx: Context) -> CheckResult:
                     continue
                 for m in use.finditer(_STRING.sub('""', line)):
                     name = m.group(1)
-                    missing = sorted(p for p in hidden[name] if _compiled(conds[idx], p) is True)
+                    missing = sorted(p for p in hidden[name]
+                                     if not _sdk_type(name, p) and _compiled(conds[idx], p) is True)
                     if not missing:
                         continue
                     findings.append(Finding(

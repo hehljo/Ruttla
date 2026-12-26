@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+from ruttla.checks.universal._common import NON_PRODUCT_PATH
 from ruttla.checks.web.rules import PLATFORM, WEB_CODE, WEB_STYLE
 from ruttla.core import (
     Context, CheckResult, Finding, Severity, Status, SelfTestCase,
@@ -48,6 +49,8 @@ def check_grid_minmax(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     measured = 0
     for sf in files:
+        if NON_PRODUCT_PATH.search(sf.rel):
+            continue
         body = strip_comments(sf.text, sf.ext)
         for m in decl.finditer(body):
             measured += 1
@@ -76,6 +79,12 @@ def check_grid_minmax(ctx: Context) -> CheckResult:
                       "Grid-Deklarationen", PLATFORM)
 
 
+# `vh` rechnet mit eingeklappter Browserleiste (https://web.dev/blog/viewport-units). Abgeschnitten wird
+# erst, was größer ist als die Fläche MIT Leiste. Abschätzung, keine Gerätemessung: Die Leisten nehmen
+# höchstens rund 15 % der Höhe. 40vh und 80vh in der Stichprobe vom 26.12.2026 waren unschädlich.
+_MIN_CLIPPED_VH = 85
+
+
 @register(
     "web.viewport_height_unit",
     "100vh statt 100dvh — auf Mobilgeräten bricht das Layout",
@@ -93,6 +102,16 @@ def check_grid_minmax(ctx: Context) -> CheckResult:
             files={"src/a.css": ".page { height: 100dvh; }\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Rückfall vor dvh und kleine Anteile",
+            files={"src/a.css": ".app {\n  min-height: 100vh;\n  min-height: 100dvh;\n}\n.liste { max-height: 40vh; overflow: auto; }\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Dialog mit 90vh wird abgeschnitten",
+            files={"src/a.css": ".dialog { max-height: 90vh; }\n"},
+            expect=Status.FAIL,
+        ),
     ],
 )
 def check_vh(ctx: Context) -> CheckResult:
@@ -104,11 +123,21 @@ def check_vh(ctx: Context) -> CheckResult:
     pat = re.compile(r"(?<![\w.-])(\d{1,3})vh\b")
     findings: list[Finding] = []
     for sf in files:
+        if NON_PRODUCT_PATH.search(sf.rel):
+            continue
         body = strip_comments(sf.text, sf.ext)
         for m in pat.finditer(body):
+            if int(m.group(1)) < _MIN_CLIPPED_VH:
+                continue
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
             if "dvh" in raw or "svh" in raw or "lvh" in raw:
+                continue
+            # Kaskade: dieselbe Eigenschaft steht gleich dahinter noch einmal mit dvh/svh/lvh,
+            # 100vh ist der Rückfall für alte Browser.
+            prop = re.match(r"\s*([\w-]+)\s*:", raw)
+            following = "\n".join(sf.lines[line_no: line_no + 3]).split("}")[0]
+            if prop and re.search(r"(?m)^[ \t]*" + re.escape(prop.group(1)) + r"\s*:[^;]*\b\d+[dsl]vh\b", following):
                 continue
             findings.append(Finding(
                 check_id="web.viewport_height_unit", severity=Severity.WARNING,
@@ -121,6 +150,11 @@ def check_vh(ctx: Context) -> CheckResult:
             ))
     return result_for("web.viewport_height_unit", title, findings, len(files),
                       "Dateien", PLATFORM)
+
+
+# Diese Namensräume setzt die Bibliothek zur Laufzeit am Element, sie stehen in keiner Quelle:
+# https://tailwindcss.com/docs/adding-custom-styles, https://www.radix-ui.com/primitives/docs/guides/styling
+_RUNTIME_TOKENS = ("--tw-", "--radix-", "--reka-", "--bits-", "--vaul-")
 
 
 @register(
@@ -140,6 +174,13 @@ def check_vh(ctx: Context) -> CheckResult:
             files={"src/a.css": ":root { --bg: #fff; --text-primary: #111; }\n.card { color: var(--text-primary); }\n"},
             expect=Status.PASS,
         ),
+        SelfTestCase(
+            name="Token aus Skript, Stilobjekt oder Bibliothek",
+            files={"src/a.css": ".a { width: var(--fill); height: var(--app-h); left: var(--radix-popper-anchor-width); }\n",
+                   "src/A.tsx": "const A = () => <i style={{ '--fill': '40%' }} />;\n",
+                   "src/size.ts": "root.style.setProperty('--app-h', `${innerHeight}px`);\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_css_tokens(ctx: Context) -> CheckResult:
@@ -154,19 +195,24 @@ def check_css_tokens(ctx: Context) -> CheckResult:
     used: list[tuple[str, int, str, str]] = []
     for sf in files:
         body = strip_comments(sf.text, sf.ext)
-        defined |= set(re.findall(r"(--[\w-]+)\s*:", body))
+        defined |= set(re.findall(r"(--[\w-]+)[\"'`]?\]?\s*:", body))
+        defined |= set(re.findall(r"@property\s+(--[\w-]+)", body))
         for m in re.finditer(r"var\(\s*(--[\w-]+)\s*([,)])", body):
             if m.group(2) == ",":
                 continue  # Fallback vorhanden
             line_no = body.count("\n", 0, m.start()) + 1
             raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""
             used.append((sf.rel, line_no, m.group(1), snippet(raw)))
+    for sf in ctx.files(*WEB_CODE, ".html"):
+        defined |= set(re.findall(r"setProperty\(\s*[\"'`](--[\w-]+)", sf.text))
+        if sf.ext in (".ts", ".js", ".mjs", ".cjs"):
+            defined |= set(re.findall(r"(--[\w-]+)[\"'`]?\]?\s*:", sf.text))
     if not used:
         return unmeasured("web.undefined_css_token", title,
                           "Keine var(--…)-Nutzung ohne Fallback gefunden.", PLATFORM)
     findings: list[Finding] = []
     for rel, line, name, ev in used:
-        if name in defined:
+        if name in defined or name.startswith(_RUNTIME_TOKENS):
             continue
         findings.append(Finding(
             check_id="web.undefined_css_token", severity=Severity.WARNING,
@@ -184,6 +230,8 @@ def check_css_tokens(ctx: Context) -> CheckResult:
 _MIN_TOUCH_PX = 44
 # Darunter ist es eine Linie oder ein Punkt, keine Klickfläche. Schätzwert, nicht gemessen.
 _DECORATION_PX = 8
+# Übliche Kantenlänge eines gestalteten Kontrollkästchens (in der Stichprobe 15 und 20 px).
+_CHECKBOX_PX = 24
 
 
 @register(
@@ -210,7 +258,7 @@ _DECORATION_PX = 8
         ),
         SelfTestCase(
             name="Symbol verdeckt keine zu kleine echte Klickflaeche",
-            files={"src/a.css": "input[type=checkbox] { width: 22px; height: 22px; }\ninput[type=checkbox]::before { width: 44px; height: 44px; }\n"},
+            files={"src/a.css": ".icon-button { width: 22px; height: 22px; }\n.icon-button::before { width: 44px; height: 44px; }\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
@@ -227,6 +275,16 @@ _DECORATION_PX = 8
             name="Zeilenhoehe ist nicht die Klickflaeche",
             files={"src/a.css": "button { width: 44px; height: 44px; line-height: 20px; }\n"},
             expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Kontrollkästchen in seiner Beschriftung",
+            files={"src/a.css": ".row input { width: 20px; height: 20px; }\ninput[type=range]::-webkit-slider-thumb { width: 20px; height: 20px; }\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Flaches Eingabefeld bleibt ein Befund",
+            files={"src/a.css": ".row input { min-height: 32px; }\n"},
+            expect=Status.FAIL,
         ),
     ],
 )
@@ -253,10 +311,16 @@ def check_touch_targets(ctx: Context) -> CheckResult:
         for m in rule.finditer(body):
             selector, decls = m.group(1), m.group(2)
             targets = [part for part in selector.split(',')
-                       if not re.search(r"(?i)::?(?:before|after|marker|placeholder)\b", part)]
+                       if not re.search(r"(?i)::?(?:before|after|marker|placeholder|-webkit-slider-[\w-]+|-moz-range-[\w-]+)\b", part)]
             if not any(interactive.search(part) for part in targets):
                 continue
             measured += 1
+            # Ein quadratisches <input> dieser Größe ist ein Kontrollkästchen; getippt wird auf die
+            # Beschriftung, die es umschließt (6 von 10 Stichproben, 26.12.2026).
+            box = {float(s.group(1)) for s in size.finditer(decls)}
+            if (len(box) == 1 and max(box) <= _CHECKBOX_PX and len(list(size.finditer(decls))) == 2
+                    and all(re.search(r"(?i)\binput\b[^\s>+~]*\s*$", part) for part in targets)):
+                continue
             for sm in size.finditer(decls):
                 val = float(sm.group(1))
                 if val >= _MIN_TOUCH_PX or val < _DECORATION_PX:

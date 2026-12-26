@@ -67,28 +67,28 @@
               }
             },
             {
-              "id": "quality.display_text_as_anchor",
-              "name": "QualityDisplayTextAsAnchor",
+              "id": "web.grid_fr_without_minmax",
+              "name": "WebGridFrWithoutMinmax",
               "shortDescription": {
-                "text": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner"
+                "text": "Grid-Spalte mit 1fr statt minmax(0, 1fr)"
               },
               "fullDescription": {
-                "text": "indexOf gegen einen sichtbaren String misst die Formulierung mit — beim nächsten Wording-Fix liefert es -1 und jeder Größenvergleich kippt still."
+                "text": "`1fr` heißt nicht \"gleich breit\", sondern \"mindestens so breit wie der Inhalt\". Belegt: drei Spalten wurden 285,5 / 251,2 / 251,2 px, weil in der ersten ein Knopf mit längerer Beschriftung saß."
               },
               "help": {
-                "text": "Position/Logik hängt an einem Anzeigetext statt an einem Bezeichner\n\nindexOf gegen einen sichtbaren String misst die Formulierung mit — beim\nnächsten Wording-Fix liefert es -1 und jeder Größenvergleich kippt still.\n\nGuideline: CLAUDE.md § 'Ein Anzeigetext ist nie ein Anker'\nExplain locally: ruttla --explain quality.display_text_as_anchor"
+                "text": "Grid-Spalte mit 1fr statt minmax(0, 1fr)\n\n`1fr` heißt nicht \"gleich breit\", sondern \"mindestens so breit wie der\nInhalt\". Belegt: drei Spalten wurden 285,5 / 251,2 / 251,2 px, weil in der\nersten ein Knopf mit längerer Beschriftung saß.\n\nGuideline: CODE_QUALITY_GUIDELINES_WEB.md § 0\nExplain locally: ruttla --explain web.grid_fr_without_minmax"
               },
               "defaultConfiguration": {
                 "level": "warning"
               },
               "properties": {
                 "tags": [
-                  "pack:universal",
-                  "quality"
+                  "pack:web",
+                  "web"
                 ],
                 "precision": "medium",
                 "problem.severity": "warning",
-                "pack": "universal",
+                "pack": "web",
                 "lifecycle": "stable",
                 "introducedIn": "0.1.0"
               }
@@ -158,17 +158,17 @@
           }
         },
         {
-          "ruleId": "quality.display_text_as_anchor",
+          "ruleId": "web.grid_fr_without_minmax",
           "ruleIndex": 2,
           "level": "warning",
           "message": {
-            "text": "Suche gegen Anzeigetext \"Storyboard generieren\". Fix: Gegen den stabilen Bezeichner ankern (Katalogschlüssel, testid, Funktionsname) und vor jedem Positionsvergleich die Existenz des Ankers prüfen."
+            "text": "'1fr 1fr' — fr ohne minmax(0, …): die Spalte wächst mit ihrem längsten Inhalt. Fix: minmax(0, 1fr) verwenden, damit die Spaltenbreite vom Inhalt gelöst ist."
           },
           "locations": [
             {
               "physicalLocation": {
                 "artifactLocation": {
-                  "uri": "gate.ts",
+                  "uri": "grid.css",
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
@@ -178,7 +178,7 @@
             }
           ],
           "partialFingerprints": {
-            "ruttla/v1": "d7cc2070bfec8fe1553e0f168ca63722"
+            "ruttla/v1": "b74235d993a0f267ddb93b337c7f1f89"
           },
           "properties": {
             "blocking": false,

@@ -495,11 +495,11 @@ class CliContractTests(unittest.TestCase):
 
     def test_soft_warning_remains_exit_zero_without_strict(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "gate.ts").write_text(
-                'const pos = src.indexOf("Storyboard generieren");\n', encoding="utf-8"
+            Path(tmp, "grid.css").write_text(
+                ".a { grid-template-columns: 1fr 1fr; }\n", encoding="utf-8"
             )
             result = self.run_cli(
-                tmp, "--check", "quality.display_text_as_anchor", "--format", "agent"
+                tmp, "--check", "web.grid_fr_without_minmax", "--format", "agent"
             )
         self.assertEqual(result.returncode, master_gate.EXIT_OK, result.stdout + result.stderr)
         self.assertIn("FAIL=1", result.stdout)

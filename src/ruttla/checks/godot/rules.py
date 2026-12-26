@@ -21,13 +21,57 @@ from ruttla.core import (
     register, unmeasured, result_for, iter_matches, snippet, strip_comments,
 )
 
-from ._common import PLATFORM, _gd
+from ._common import NOT_THE_GAME, PLATFORM, _gd
+
+
+def _ends_the_loop(lines: list[str], idx: int) -> bool:
+    """Beendet der Block um diese Zeile das Programm oder die Schleife? Dann läuft sie einmal."""
+    indent = len(lines[idx]) - len(lines[idx].lstrip())
+    for near in (range(idx, min(len(lines), idx + 8)), range(idx, max(-1, idx - 8), -1)):
+        for i in near:
+            if lines[i].strip() and len(lines[i]) - len(lines[i].lstrip()) < indent:
+                break
+            if re.search(r"\bquit\s*\(|\bset_(?:physics_)?process\(\s*false\s*\)", lines[i]):
+                return True
+    return False
 
 
 _TREE_ONLY_PROPERTIES = frozenset({
     "global_position", "global_transform", "global_rotation", "global_rotation_degrees",
     "global_basis", "global_scale", "global_skew",
 })
+
+
+def _properties_read_in_ready(files: list) -> dict[str, set[str]]:
+    """Klasse (oder Datei) -> eigene Variablen, die ihr ``_ready()`` oder ``_enter_tree()`` liest,
+    auch über Funktionen derselben Datei.
+
+    Nur für diese kommt ein später gesetzter Wert zu spät. Position, Größe oder Kamera eines
+    eingebauten Knotens wirken jederzeit (9 von 10 Stichproben, 26.12.2026).
+    """
+    found: dict[str, set[str]] = {}
+    for sf in files:
+        body = strip_comments(sf.text, sf.ext)
+        functions = {m.group(1): m.group(2) for m in re.finditer(
+            r"(?m)^func\s+(\w+)\s*\([^\n]*\n((?:[ \t]+[^\n]*\n?|\s*\n)*)", body)}
+        todo, text = [n for n in ("_ready", "_enter_tree") if n in functions], ""
+        done = set(todo)
+        while todo:
+            block = functions[todo.pop()]
+            text += block
+            for name in set(re.findall(r"\b(\w+)\s*\(", block)) & functions.keys() - done:
+                done.add(name)
+                todo.append(name)
+        # Eine Variable mit eigenem Setter reagiert auch auf den späten Wert.
+        own = {m.group(1) for m in re.finditer(
+            r"(?m)^(?:@\w+(?:\([^)]*\))?\s+)*var\s+(\w+)[^\n]*(?:\n\s+(?:get\b[^\n]*|\s*set)\b)?", body)
+            if not re.search(r":\s*\n\s+set\b|\bset\s*=", m.group(0))}
+        # Gelesen, nicht nur zugewiesen.
+        read = {name for name in own if re.search(r"\b" + name + r"\b(?!\s*=[^=])", text)}
+        if read:
+            label = re.search(r"(?m)^class_name\s+(\w+)", body)
+            found[label.group(1) if label else sf.rel] = read
+    return found
 
 
 @register(
@@ -45,7 +89,7 @@ _TREE_ONLY_PROPERTIES = frozenset({
                 "\tvar p = SCENE.instantiate()\n"
                 "\tadd_child(p)\n"
                 "\tp.marker_path = $Markers.get_path()\n"
-            )},
+            ), "src/marker.gd": "extends Node3D\nvar marker_path\nfunc _ready():\n\t_setup()\nfunc _setup():\n\tprint(marker_path)\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
@@ -66,7 +110,7 @@ _TREE_ONLY_PROPERTIES = frozenset({
         ),
         SelfTestCase(
             name="Owner does not hide late configuration",
-            files={"src/scene.gd": "extends Node\nfunc build_scene():\n\tvar item = Node3D.new()\n\tvar mesh = MeshInstance3D.new()\n\titem.add_child(mesh)\n\tmesh.owner = item\n\tmesh.marker_path = $Markers.get_path()\n"},
+            files={"src/scene.gd": "extends Node\nfunc build_scene():\n\tvar item = Node3D.new()\n\tvar mesh = MeshInstance3D.new()\n\titem.add_child(mesh)\n\tmesh.owner = item\n\tmesh.marker_path = $Markers.get_path()\n", "src/marker.gd": "extends Node3D\nvar marker_path\nfunc _ready():\n\t_setup()\nfunc _setup():\n\tprint(marker_path)\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
@@ -76,13 +120,27 @@ _TREE_ONLY_PROPERTIES = frozenset({
         ),
         SelfTestCase(
             name="Global-like custom property stays checked",
-            files={"src/scene.gd": "extends Node\nfunc spawn():\n\tvar p = SCENE.instantiate()\n\tadd_child(p)\n\tp.global_position_hint = 2\n"},
+            files={"src/scene.gd": "extends Node\nfunc spawn():\n\tvar p = SCENE.instantiate()\n\tadd_child(p)\n\tp.global_position_hint = 2\n", "src/marker.gd": "extends Node3D\nvar global_position_hint\nfunc _ready():\n\t_setup()\nfunc _setup():\n\tprint(global_position_hint)\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
             name="Owner-like custom property stays checked",
-            files={"src/scene.gd": "extends Node\nfunc build_scene():\n\tvar item = Node3D.new()\n\tvar mesh = MeshInstance3D.new()\n\titem.add_child(mesh)\n\tmesh.owner_id = 4\n"},
+            files={"src/scene.gd": "extends Node\nfunc build_scene():\n\tvar item = Node3D.new()\n\tvar mesh = MeshInstance3D.new()\n\titem.add_child(mesh)\n\tmesh.owner_id = 4\n", "src/marker.gd": "extends Node3D\nvar owner_id\nfunc _ready():\n\t_setup()\nfunc _setup():\n\tprint(owner_id)\n"},
             expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Eigenschaft, die kein _ready() liest, darf später kommen",
+            files={"src/lab.gd": "extends Node\nfunc build():\n\tvar cam := Camera3D.new()\n\tadd_child(cam)\n\tcam.position = Vector3.ZERO\n",
+                   "src/zone.gd": "extends Node\nfunc spawn():\n\tvar p := Prop.new()\n\tadd_child(p)\n\tp.holder = 7\n",
+                   "src/prop.gd": "class_name Prop\nextends Node3D\nvar holder := 0\nfunc _ready():\n\tholder = 1\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Setter und Test dürfen nach add_child() setzen",
+            files={"src/zone.gd": "extends Node\nfunc spawn():\n\tvar p := Prop.new()\n\tadd_child(p)\n\tp.gesicht = \"froh\"\n",
+                   "src/prop.gd": "class_name Prop\nextends Node3D\nvar gesicht := \"\":\n\tset(v):\n\t\tgesicht = v\n\t\t_male()\nvar an := false\nfunc _ready():\n\t_male()\nfunc _male():\n\tprint(gesicht, an)\n",
+                   "tests/test_a.gd": "extends Node\nfunc run():\n\tvar p := Prop.new()\n\tadd_child(p)\n\tp.an = true\n"},
+            expect=Status.PASS,
         ),
     ],
 )
@@ -97,7 +155,10 @@ def check_add_child_order(ctx: Context) -> CheckResult:
     add_child = re.compile(r"^(\s*)(?:\w+\.)?add_child\s*\(\s*(\w+)\s*[,)]")
     findings: list[Finding] = []
     measured = 0
+    read_in_ready = _properties_read_in_ready(files)
     for sf in files:
+        if NOT_THE_GAME.search(sf.rel):
+            continue  # Ein Test verstellt den Zustand mit Absicht erst nach _ready().
         body = strip_comments(sf.text, sf.ext)
         lines = body.splitlines()
         for idx, raw in enumerate(lines):
@@ -126,6 +187,12 @@ def check_add_child_order(ctx: Context) -> CheckResult:
                 # they come after add_child. Belegt 13.11.2026 (Drink-and-Hide,
                 # test_kastenraub_kamera.gd: other.global_position).
                 if am.group(1) in _TREE_ONLY_PROPERTIES:
+                    continue
+                made = re.findall(r"\b" + re.escape(var) + r"\b\s*(?::\s*(\w+)\s*)?:?=\s*(?:(\w+)\.new\()?",
+                                  "\n".join(lines[max(0, idx - 25): idx]))
+                kinds = {name for pair in made[-1:] for name in pair if name}
+                if not any(am.group(1) in props and (not kinds & read_in_ready.keys() or name in kinds)
+                           for name, props in read_in_ready.items()):
                     continue
                 orig = sf.lines[off] if off < len(sf.lines) else nxt
                 findings.append(Finding(
@@ -228,7 +295,7 @@ def check_physics_timing(ctx: Context) -> CheckResult:
     "godot.warning_in_hot_loop",
     "Warnung/Ausgabe in _process/_physics_process — Lärm pro Frame",
     platform=PLATFORM,
-    severity=Severity.WARNING,
+    severity=Severity.INFO,
     guideline="CODE_QUALITY_GUIDELINES_GAMEDEV.md § Lärm",
     self_tests=[
         SelfTestCase(
@@ -251,6 +318,12 @@ def check_physics_timing(ctx: Context) -> CheckResult:
             files={"src/a.gd": "extends Node2D\nfunc _draw():\n\tprint(\"frame\")\nstatic func on_event():\n\tpass\n"},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="Schlussmeldung vor quit() und Testläufer",
+            files={"src/film.gd": "extends Node\nfunc _process(_d):\n\tif _frame > 100:\n\t\tprint(\"fertig\")\n\t\tget_tree().quit()\n",
+                   "tests/bot.gd": "extends Node\nfunc _process(_d):\n\tprint(\"x\")\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_hot_loop_logging(ctx: Context) -> CheckResult:
@@ -266,6 +339,8 @@ def check_hot_loop_logging(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     measured = 0
     for sf in files:
+        if NOT_THE_GAME.search(sf.rel):
+            continue
         body = strip_comments(sf.text, sf.ext)
         lines = body.splitlines()
         in_hot: str | None = None
@@ -278,11 +353,11 @@ def check_hot_loop_logging(ctx: Context) -> CheckResult:
             if re.match(r"^\s*(?:static\s+)?func\s+", raw):
                 in_hot = None
                 continue
-            if in_hot is None or not noisy.search(raw):
+            if in_hot is None or not noisy.search(raw) or _ends_the_loop(lines, idx):
                 continue
             orig = sf.lines[idx] if idx < len(sf.lines) else raw
             findings.append(Finding(
-                check_id="godot.warning_in_hot_loop", severity=Severity.WARNING,
+                check_id="godot.warning_in_hot_loop", severity=Severity.INFO,
                 message=f"Ausgabe in {in_hot}() — feuert bis zu 60× pro Sekunde.",
                 file=sf.rel, line=idx + 1, evidence=snippet(orig),
                 fix="Nur beim WECHSEL des Befunds melden (Merker mitführen) und "
@@ -324,6 +399,11 @@ def check_hot_loop_logging(ctx: Context) -> CheckResult:
             files={"src/a.gd": "extends Node2D\nfunc _draw():\n\tvar node = Node2D.new()\nstatic func spawn(parent):\n\tpass\n"},
             expect=Status.FAIL,
         ),
+        SelfTestCase(
+            name="Bericht am Ende eines Messlaufs",
+            files={"src/film.gd": "extends Node\nfunc _process(_d):\n\tif _done:\n\t\tvar f := FileAccess.open(P, FileAccess.WRITE)\n\t\tf.store_string(JSON.stringify(r))\n\t\tset_process(false)\n"},
+            expect=Status.PASS,
+        ),
     ],
 )
 def check_hot_loop_alloc(ctx: Context) -> CheckResult:
@@ -343,6 +423,8 @@ def check_hot_loop_alloc(ctx: Context) -> CheckResult:
     findings: list[Finding] = []
     measured = 0
     for sf in files:
+        if NOT_THE_GAME.search(sf.rel):
+            continue
         body = strip_comments(sf.text, sf.ext)
         lines = body.splitlines()
         in_hot: str | None = None
@@ -358,7 +440,7 @@ def check_hot_loop_alloc(ctx: Context) -> CheckResult:
             if in_hot is None:
                 continue
             cm = costly.search(raw)
-            if not cm:
+            if not cm or _ends_the_loop(lines, idx):
                 continue
             orig = sf.lines[idx] if idx < len(sf.lines) else raw
             findings.append(Finding(
@@ -375,81 +457,6 @@ def check_hot_loop_alloc(ctx: Context) -> CheckResult:
                           "Keine heißen Schleifen gefunden.", PLATFORM)
     return result_for("godot.allocation_in_hot_loop", title, findings, measured,
                       "heiße Schleifen", PLATFORM)
-
-
-@register(
-    "godot.balance_value_in_code",
-    "Balancewert steht als Konstante im Code statt in Daten",
-    platform=PLATFORM,
-    severity=Severity.INFO,
-    guideline="CODE_QUALITY_GUIDELINES_GAMEDEV.md § 3",
-    self_tests=[
-        SelfTestCase("gesund: Touch-Mindestfläche ist UI-Geometrie", {"src/a.gd": "extends RefCounted\nconst MIN_TOUCH_SIZE := 164.0\nconst MIN_TOUCH_WIDTH: float = 164.0\nconst MAX_TOUCH_HEIGHT = 240\n"}, Status.PASS),
-        SelfTestCase("defekt: Touch-Schaden bleibt Balance", {"src/a.gd": "extends Node\nconst MIN_TOUCH_DAMAGE := 20\n"}, Status.FAIL),
-        # Belegt 13./15.10.2026 (Brauhaus ResourceBar.MIN_WIDTH): ein Maß in einem
-        # UI-Control ist Layout, kein Balancing.
-        SelfTestCase("gesund: Mindestbreite eines UI-Controls", {"src/ui/bar.gd": "extends PanelContainer\nconst MIN_WIDTH: float = 360.0\nconst MAX_ROW_HEIGHT := 120\n"}, Status.PASS),
-        SelfTestCase("defekt: Sprunghöhe außerhalb der UI bleibt Balance", {"src/a.gd": "extends CharacterBody3D\nconst MAX_JUMP_HEIGHT := 3.0\n"}, Status.FAIL),
-        SelfTestCase("defekt: Lebenspunkte im UI-Control bleiben Balance", {"src/ui/hud.gd": "extends Control\nconst MAX_HEALTH := 100\n"}, Status.FAIL),
-        SelfTestCase(
-            name="Balancewert als const",
-            files={"src/a.gd": "extends Node\nconst MAX_HEALTH := 100\n"},
-            expect=Status.FAIL,
-        ),
-        SelfTestCase(
-            name="aus Resource",
-            files={"src/a.gd": "extends Node\n@export var stats: Resource\n"},
-            expect=Status.PASS,
-        ),
-    ],
-)
-def check_balance_values(ctx: Context) -> CheckResult:
-    title = "Balancewert steht als Konstante im Code statt in Daten"
-    files = _gd(ctx)
-    if not files:
-        return unmeasured("godot.balance_value_in_code", title,
-                          "Keine GDScript-Dateien gefunden.", PLATFORM)
-    pat = re.compile(
-        r"^[ \t]*const\s+(\w*(?:SPEED|DAMAGE|HEALTH|HP|COST|PRICE|REWARD|"
-        r"DURATION|COOLDOWN|CHANCE|RATE|AMOUNT|MAX_\w+|MIN_\w+)\w*)\s*"
-        # GDScript kennt 'const X = 1', 'const X := 1' und 'const X: int = 1'.
-        r"(?::\s*\w*\s*)?=\s*[-\d.]+",
-        # MULTILINE ist Pflicht: iter_matches sucht mit finditer über den GANZEN
-        # Text, dort ankert '^' sonst nur am Dateianfang. Die Gegenprobe hat das
-        # gefunden — der Regex war für sich richtig und traf trotzdem nie.
-        re.IGNORECASE | re.MULTILINE,
-    )
-    # Die Ausnahme hängt an der Basisklasse der Datei (Zustand über die Datei),
-    # deshalb bleibt der Check in Python statt als TOML-Muster.
-    ui_base = re.compile(
-        r"^extends[ \t]+(?:Control|Container|\w+Container|\w*Button|Label|RichTextLabel|"
-        r"Panel|\w*Rect|\w+Bar|\w+Slider|LineEdit|TextEdit|ItemList|Tree|Range|SpinBox)\b",
-        re.MULTILINE,
-    )
-    layout_name = re.compile(r"(?:MIN|MAX)_(?:\w+_)?(?:WIDTH|HEIGHT|SIZE)", re.I)
-    has_data = any(
-        sf.ext in (".tres", ".json", ".cfg") or "data" in sf.rel.lower()
-        for sf in ctx.all_files()
-    )
-    findings: list[Finding] = []
-    for sf in files:
-        is_ui = ui_base.search(sf.text) is not None
-        for line_no, m, raw in iter_matches(sf, pat):
-            if re.fullmatch(r"(?:MIN|MAX)_TOUCH_(?:SIZE|WIDTH|HEIGHT)", m.group(1), re.I):
-                continue  # UI units, not gameplay balancing; runtime size remains unmeasured.
-            if is_ui and layout_name.fullmatch(m.group(1)):
-                continue  # Maß eines UI-Controls: Layout, kein Balancing
-            findings.append(Finding(
-                check_id="godot.balance_value_in_code", severity=Severity.INFO,
-                message=f"Balancewert '{m.group(1)}' als Konstante im Code.",
-                file=sf.rel, line=line_no, evidence=snippet(raw),
-                fix="In eine Resource (.tres) oder Datendatei legen — Balancing "
-                    "ohne Neubau änderbar." + ("" if has_data else
-                    " Im Projekt gibt es noch keine Datenablage dafür."),
-                guideline="CODE_QUALITY_GUIDELINES_GAMEDEV.md § 3",
-            ))
-    return result_for("godot.balance_value_in_code", title, findings, len(files),
-                      "GDScript-Dateien", PLATFORM)
 
 
 @register(
@@ -725,115 +732,6 @@ def check_root_pollution(ctx: Context) -> CheckResult:
 
     return result_for("godot.root_directory_pollution", title, findings, measured,
                       "Szenen und Skripte", PLATFORM)
-
-
-@register(
-    "godot.hardcoded_ui_text",
-    "Sichtbarer Text fest im GDScript statt über tr() oder Translation-Key",
-    platform=PLATFORM,
-    severity=Severity.WARNING,
-    guideline="CLAUDE.md § Grundsatz C (Katalogpflicht / i18n)",
-    self_tests=[
-        SelfTestCase(
-            name="Hardcoded Text im Button",
-            files={
-                "src/ui.gd": 'extends Control\nfunc setup():\n\t$Button.text = "Spiel starten"\n',
-            },
-            expect=Status.FAIL,
-            expect_finding_contains="Spiel starten",
-        ),
-        SelfTestCase(
-            name="Uebersetzt via tr()",
-            files={
-                "src/ui.gd": 'extends Control\nfunc setup():\n\t$Button.text = tr("BTN_START")\n',
-            },
-            expect=Status.PASS,
-        ),
-        SelfTestCase(
-            name="Reiner Translation-Key in Grossbuchstaben",
-            files={
-                "src/ui.gd": 'extends Control\nfunc setup():\n\t$Button.text = "BTN_START"\n',
-            },
-            expect=Status.PASS,
-        ),
-    ],
-)
-def check_hardcoded_ui_text(ctx: Context) -> CheckResult:
-    """Findet sichtbare UI-Texte, die als wörtliche Zeichenketten in .text oder
-    .placeholder_text zugewiesen werden, statt tr() oder Translation-Keys zu nutzen."""
-    title = "Sichtbarer Text fest im GDScript statt über tr() oder Translation-Key"
-    files = _gd(ctx)
-    if not files:
-        return unmeasured("godot.hardcoded_ui_text", title,
-                          "Keine GDScript-Dateien gefunden.", PLATFORM)
-
-    # Zuweisungen an UI-Text-Eigenschaften sowie Aufrufe von UI-Factory-Methoden mit Rohstrings
-    ui_assign = re.compile(
-        r'\b(?:(?:\w+|\$|\$"\w+")\.)?(text|placeholder_text|tooltip_text)\s*=\s*(.+)'
-    )
-    ui_factory_call = re.compile(
-        r'\bUIF\.(?:title|subtitle|button)\(\s*(.+?)(?:,.*|\))\s*$'
-    )
-    # Reiner String-Literal: beginnt und endet mit Anführungszeichen
-    literal_str = re.compile(r'^"([^"\n]{2,})"$')
-    # Reiner Key: mindestens 3 Zeichen, nur Großbuchstaben, Ziffern und Unterstriche
-    is_translation_key = re.compile(r'^[A-Z0-9_]{3,}$')
-
-    findings: list[Finding] = []
-    measured = 0
-
-    for sf in files:
-        body = strip_comments(sf.text, sf.ext)
-        lines = body.splitlines()
-        for idx, line in enumerate(lines, start=1):
-            m = ui_assign.search(line)
-            prop_name = ""
-            rhs = ""
-            if m:
-                prop_name = f".{m.group(1)}"
-                rhs = m.group(2).strip()
-            else:
-                m_call = ui_factory_call.search(line)
-                if m_call:
-                    prop_name = "UIF-Aufruf"
-                    rhs = m_call.group(1).strip()
-
-            if not prop_name:
-                continue
-            measured += 1
-
-            str_match = literal_str.match(rhs)
-            if not str_match:
-                # Kein reines Literal (z. B. tr(...), Variable, Funktionsaufruf) -> sauber
-                continue
-
-            raw_text = str_match.group(1).strip()
-
-            # Translation-Key in Großbuchstaben (z. B. "BTN_START") ist in Godot legitim
-            if is_translation_key.match(raw_text):
-                continue
-
-            # Reine Format-Strings oder Zahlen ignorieren
-            if raw_text.startswith("%") or raw_text.isdigit():
-                continue
-
-            orig = sf.lines[idx - 1] if idx <= len(sf.lines) else line
-            findings.append(Finding(
-                check_id="godot.hardcoded_ui_text",
-                severity=Severity.WARNING,
-                message=f"Hardcoded Anzeigetext in {prop_name}: \"{snippet(raw_text, 40)}\"",
-                file=sf.rel,
-                line=idx,
-                evidence=snippet(orig),
-                fix="Über tr(\"...\") lokalisieren oder als Translation-Key hinterlegen.",
-                guideline="CLAUDE.md § Grundsatz C (Katalogpflicht / i18n)",
-            ))
-
-    if measured == 0:
-        return unmeasured("godot.hardcoded_ui_text", title,
-                          "Keine Zuweisungen an UI-Text-Eigenschaften gefunden.", PLATFORM)
-    return result_for("godot.hardcoded_ui_text", title, findings, measured,
-                      "UI-Text-Zuweisungen", PLATFORM)
 
 
 _GD_STRING = re.compile(
