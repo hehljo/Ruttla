@@ -69,7 +69,7 @@ apple.release.app_category_missing	6	5	5				unverändert
 apple.splitview_detail_without_navigation_title	5	5	1	2	2	1	korrigiert: Titel in der eigenen Ansicht oder am Container zählt
 repo.python_bytecode_tracked	5	5	5				unverändert
 repo.internal_notes_published	5	5	5				unverändert
-supabase.verify_jwt_off_without_signature_check	4	4	1	1	1	1	korrigiert: selbst gerechneter HMAC mit Vergleich zählt
+supabase.verify_jwt_off_without_signature_check	4	4	1	1	1	1	korrigiert: eigene HMAC-Funktion, die die Signatur bekommt, zählt
 apple.platform_conditional_type_used_unguarded	4	4	0	0	0	0	korrigiert: UIKit- und AppKit-Namen liefert das SDK
 godot.whats_new_missing_for_version	4	4	4				unverändert
 apple.release.shared_scheme_present	4	4	4				unverändert
