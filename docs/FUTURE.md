@@ -1,6 +1,6 @@
 # FUTURE
 
-## Post-Public-Beta Themes
+## Themes after the first public version
 
 ### 1. Baselines & Suppressions
 Für Legacy-Repos braucht es kontrollierte Adoption ohne `off`-Hammer.

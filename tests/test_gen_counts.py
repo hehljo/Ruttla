@@ -52,6 +52,20 @@ class GenCountsTest(unittest.TestCase):
         changed = dict(COUNTS, tests=541)
         self.assertEqual(_run(self.root, changed, check=True), 1)
 
+    def test_both_readmes_follow_the_same_release_line(self) -> None:
+        targets = tuple(target for target in gen_counts.TARGETS if target.block == "version")
+        for target in targets:
+            (self.root / target.path).write_text(
+                "<!-- ruttla:version:begin -->\n<!-- ruttla:version:end -->\n", encoding="utf-8")
+        changed = dict(COUNTS, release="7.8.9")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(gen_counts.run(self.root, changed, targets, check=False), 0)
+            self.assertEqual(gen_counts.run(self.root, changed, targets, check=True), 0)
+            self.assertEqual(gen_counts.run(self.root, dict(changed, release="7.9.0"), targets, check=True), 1)
+        self.assertEqual({target.path for target in targets}, {"README.md", "README.de.md"})
+        for target in targets:
+            self.assertIn("7.8.9", (self.root / target.path).read_text(encoding="utf-8"))
+
     def test_missing_marker_is_unmeasured_not_green(self) -> None:
         (self.root / "doc.md").write_text("# Doku ohne Marker\n", encoding="utf-8")
         with self.assertRaises(gen_counts.Unmeasured):

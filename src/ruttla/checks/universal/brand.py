@@ -23,7 +23,9 @@ from ruttla.core import (
     unmeasured,
 )
 
-from ._common import _brand_candidates, brand_pattern, MARKUP_EXTS, NON_PRODUCT_PATH, SOURCE_EXTS
+from ._common import (
+    _brand_candidates, brand_ascii_fragment, brand_pattern, MARKUP_EXTS, NON_PRODUCT_PATH, SOURCE_EXTS,
+)
 
 
 # Docstring: dreifach gequotet am Anweisungsanfang (Dateibeginn oder nach einem ':'-Zeilenende).
@@ -215,6 +217,7 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
             "Kein Markenname ermittelbar. In .ruttla.toml unter "
             "[brand] names = [\"...\"] eintragen, damit dieser Check misst.",
         )
+    patterns = [(brand_ascii_fragment(ctx, brand), brand_pattern(ctx, brand)) for brand in brands]
 
     source_globs = ctx.config.brand_source_globs or [
         "*brand*", "*Brand*", "*config*", "*Config*", "*constants*",
@@ -272,15 +275,20 @@ def check_brand_hardcoded(ctx: Context) -> CheckResult:
         body = strip_comments(sf.text, sf.ext)
         if sf.ext == ".py":
             body = _DOCSTRING.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), body)
+        # Python's IGNORECASE also equates dotted and dotless I with ASCII I.
+        # Case folding already maps the other ASCII special cases (ſ and K).
+        folded = body.replace("İ", "i").replace("ı", "i").casefold()
+        candidates = [pattern for fragment, pattern in patterns if fragment in folded]
+        if not candidates:
+            continue
         identifiers = list(machine_literal.finditer(body))
         is_package_manifest = os.path.basename(sf.rel) == "Package.swift" and re.search(r"\bimport\s+PackageDescription\b", body)
         package_identifier = re.compile(r'\b(?:name|targets|dependencies|path)\s*:\s*(?:\[[^\]]*)?"[^"\n]*$')
-        for brand in brands:
+        for pat in candidates:
             # Case-insensitiv: package.json liefert oft klein, das JSX groß.
             # Gemeldet wird die TATSÄCHLICHE Schreibweise im Code, nicht die
             # gesuchte — sonst zeigt der Befund auf einen Text, der so nicht
             # dasteht.
-            pat = brand_pattern(ctx, brand)
             for m in pat.finditer(body):
                 line_no = body.count("\n", 0, m.start()) + 1
                 raw = sf.lines[line_no - 1] if line_no <= len(sf.lines) else ""

@@ -14,7 +14,7 @@ Rule-Packs können später eigene Code Owners erhalten.
 
 ## Required Community Files
 
-Vor Public Beta:
+Für die erste öffentliche Version:
 - `LICENSE`
 - `CONTRIBUTING.md`
 - `SECURITY.md`

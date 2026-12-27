@@ -89,3 +89,26 @@ Same machine and script, before and after measured back to back:
 | large (2,072 files) | 14.22 s → 6.45 s | 14.66 s → 6.90 s | 73 → 75 MB |
 
 The JSON reports of both projects are identical before and after. Targets stay unchanged.
+
+### Large mixed workspace (2026-12-27)
+
+Single wall-clock runs on the same host and with the same release engine.
+The inventory contained 14,612 eligible files. The comparison used every
+twelfth inventory entry plus project markers in the same workspace. Rule-specific
+inputs discovered outside that inventory and the Rust engine still used the
+workspace root in both runs. The JSON reports emitted every finding.
+
+| Measurement | Before | After |
+|---|---:|---:|
+| File inventory, 14,612 files | 1.52 s | 1.40 s |
+| Full scan, 223 rules | Capped at 175.16 s during brand matching | 172.75 s to report |
+| Comparison inventory, 1,348 files | 88.81 s | 59.12 s |
+| Brand check on the comparison inventory | 4.85 s | 0.88 s |
+| Orphan catalogue keys on the comparison inventory | 10.52 s | 1.08 s |
+| Credential check with the same inputs | 1.88 s | 0.49 s |
+| Netlify deploy check on the comparison inventory | 1.43 s | 0.01 s |
+
+Coverage, rule status, measured units and all 5,118 findings matched in the comparison.
+The full scan reported invalid runtime-proof inputs in the target. Running that rule
+alone against the full workspace reproduced its status, input diagnostics and 13
+findings on both revisions. The synthetic 100 MB budget still needs a dedicated run.

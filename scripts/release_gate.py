@@ -44,7 +44,7 @@ TARGET_VERSION = "1.0.0"
 CI_RUNS_IN_A_ROW = 3
 ENGINE_TARGETS_REQUIRED = 5  # K4: Linux x86_64/arm64, macOS x86_64/arm64, Windows
 MAX_AUDIT_AGE_DAYS = 30  # K8: „aktuell“ = Bericht höchstens so alt (Entscheidung R8, nicht gemessen)
-# K2: Vorschau-Marker im Anzeigepfad. Gemessen 14.11.2026: README, Classifier, drei Doku-Dateien.
+# K2: Vorschau-Marker in README, Paketmetadaten und redaktioneller Doku.
 PREVIEW_MARKER = re.compile(r"\b(dev0|preview|beta)\b", re.IGNORECASE)
 PREVIEW_SCAN = ("README.md", "README.de.md", "pyproject.toml")  # plus docs/*.md (oberste Ebene)
 # K6: interne Planungsdokumente, die nicht in den öffentlichen Baum gehören.
@@ -181,29 +181,37 @@ def k2(ctx: Ctx) -> list[Part]:
     toml = read(ctx, "pyproject.toml") or ""
     if "Development Status :: 5 - Production/Stable" not in toml:
         parts.append((FAIL, "Classifier „5 - Production/Stable“ fehlt"))
+    if not parts:
+        parts.append((PASS, f"Version {TARGET_VERSION} in beiden Quellen, Classifier stabil"))
+    parts.append(k2_display_markers(ctx))
+    return parts
+
+
+def k2_display_markers(ctx: Ctx) -> Part:
     docs = sorted((ctx.root / "docs").glob("*.md")) if (ctx.root / "docs").is_dir() else []
     files = [ctx.root / n for n in PREVIEW_SCAN] + docs
     hits: list[str] = []
+    unreadable: list[str] = []
     scanned = 0
     for path in files:
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except OSError:
+            unreadable.append(path.relative_to(ctx.root).as_posix())
+            continue
+        # Der generierte Regelkatalog zitiert Plattformdokumentation und
+        # Testeingaben, deren Wortlaut unabhängig vom Ruttla-Status ist.
+        if path == ctx.root / "docs/RULES.md" and lines[:1] == ["<!-- ruttla:rule-docs -->"]:
             continue
         scanned += 1
         for no, line in enumerate(lines, 1):
-            if line.lstrip().startswith(('"Development Status', "'Development Status")):
-                continue  # Classifier ist oben eigens geprüft
             if PREVIEW_MARKER.search(line):
                 hits.append(f"{path.relative_to(ctx.root).as_posix()}:{no}")
-    if scanned == 0:
-        parts.append((UNMEASURED, "keine Datei für den Vorschau-Suchlauf gefunden"))
-    elif hits:
-        parts.append((FAIL, f"{len(hits)} Vorschau-Marker (dev0/preview/beta), z. B. {', '.join(hits[:4])}"))
-    if not parts:
-        parts.append((PASS, f"Version {TARGET_VERSION} in beiden Quellen, Classifier stabil, "
-                            f"{scanned} Dateien ohne Vorschau-Marker"))
-    return parts
+    if hits:
+        return FAIL, f"{len(hits)} Vorschau-Marker (dev0/preview/beta), z. B. {', '.join(hits[:4])}"
+    if unreadable:
+        return UNMEASURED, f"Vorschau-Suchlauf unvollständig, nicht lesbar: {', '.join(unreadable)}"
+    return PASS, f"{scanned} Dateien ohne Vorschau-Marker"
 
 
 def registry_ids(ctx: Ctx) -> set[str] | None:

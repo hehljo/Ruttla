@@ -40,7 +40,7 @@ Stabile IDs, JSON, kompakte Agent-Ausgabe und später SARIF machen das Tool auto
 ### 5. Community-Lernschleife
 Ein GitHub-Issue für einen realen Fehler soll sich direkt in einen neuen Regression-Check übersetzen lassen.
 
-## V1 / Public Beta Scope
+## Scope of the first public version
 
 Muss enthalten:
 

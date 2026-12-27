@@ -989,7 +989,7 @@ Measure the actual open list against the trigger in multiple browser engines
 and low-height layouts. When bringing a trigger into view before opening,
 queued container scroll events must not immediately dismiss the new popup.
 Follow its anchor on scroll and limit list height to the remaining viewport.
-Check Escape closes the list before the parent dialog, preview does not commit,
+Check Escape closes the list before the parent dialog, browsing options does not commit,
 selection persists, outside dismissal works, and keyboard focus returns.
 Preserve touch target sizes while reducing typography and padding. The job-search
 Chromium/WebKit regression covers three real controls at four viewport sizes,

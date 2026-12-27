@@ -34,9 +34,11 @@ probe must both behave → from then on the failure costs no debugging or
 agent tokens. Scanning uses no LLM, network, or telemetry; target code is read,
 never executed. Network access happens only when explicitly running `ruttla update` or `ruttla hub search|add|sync|submit`, or when a scan is started with `--allow-network`: then the repository check asks the GitHub API whether the scanned repository is public (owner and repository name, nothing from the code).
 
-> Status: 0.1.0.dev0, public preview. German version: [README.de.md](README.de.md).
+<!-- ruttla:version:begin -->
+> Release line: 0.1.0. German version: [README.de.md](README.de.md).
+<!-- ruttla:version:end -->
 <!-- ruttla:counts:begin -->
-> Zählwerte (generiert): 223 Regeln in 8 Packs · 1235/1235 Sabotage-Proben · 656 Tests gesammelt
+> Zählwerte (generiert): 223 Regeln in 8 Packs · 1235/1235 Sabotage-Proben · 662 Tests gesammelt
 <!-- ruttla:counts:end -->
 
 ## Built for Coding Agents & LLMs

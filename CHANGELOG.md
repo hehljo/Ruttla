@@ -1,5 +1,17 @@
 # Changelog
 
+## Large workspace scans and release documentation (2026-12-27)
+
+- The English and German README release lines are generated from the package version.
+  The K2 marker scan reports its own result alongside the 1.0.0 version check.
+- Large workspace scans avoid a full source search per brand or catalogue key.
+  Apple release checks share file listings and parsed project settings within a
+  scan. SwiftUI text checks locate conditional bindings without rescanning
+  each preceding source prefix.
+- Credential patterns with fixed prefixes are selected once per file. The
+  Netlify rule reads shell, Make and package candidates. The comparison
+  inventory retained all 5,118 findings and took 59.12 s, down from 88.81 s.
+
 ## Hit rate of every rule with open findings (2026-12-26)
 
 Up to ten findings per rule were sampled across 128 local repositories and judged at the source. The table is

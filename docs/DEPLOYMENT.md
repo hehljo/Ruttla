@@ -14,7 +14,7 @@ Nach stabiler CLI zunächst eine einfache dokumentierte Workflow-Integration; da
 ## Recommended Versioning
 
 SemVer für Tool:
-- `0.1.0`: first public beta
+- `0.1.0`: first public release line
 - 0.x: APIs noch evolvierbar, Änderungen aber dokumentiert
 - `1.0.0`: CLI/config/report/rule lifecycle stabil
 

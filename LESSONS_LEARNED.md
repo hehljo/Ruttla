@@ -184,3 +184,17 @@ FAIL-Probe zeigte den gemeinten Fehler, keine Probe zeigte den gewöhnlichen Cod
   sonst Befunde, die ein normaler Lauf nie meldet.
 - Eine Ausnahme in einer Sicherheitsregel ist zuerst eine Lücke. Der erste Entwurf ließ Schlüssel mit maskierten
   Umbrüchen durch; seither gilt die Ausnahme nur für Formen, hinter denen kein Schlüssel stehen kann.
+
+## Laufzeit auf Sammelordnern (2026-12-27)
+
+Dateiinventar und Regelzeiten getrennt messen. Viele Projektdateien machen wiederholtes Parsen derselben
+Xcode-Eingaben sichtbar. Viele Markennamen und Katalogschlüssel vervielfachen die Kosten vollständiger
+Textdurchläufe. Bei einem schnellen Vorfilter muss jede Fundstelle des ursprünglichen Musters weiter
+zum Matcher gelangen. Zählbare Gegenproben in `tests/test_performance.py` prüfen wiederverwendete
+Eingaben, überlappende Schlüssel und die Unicode-Schreibweisen der Markensuche. Der Korpusvergleich
+prüft vollständige Befunde und Prüfstatus je Regel.
+
+Temporäre Test-Fixtures unterhalb eines Worktrees brauchen eine Git-Grenze.
+Ruttlas Git-Abfragen bereinigen geerbte `GIT_*`-Variablen. Ein Bare-Repository
+als temporäre Wurzel isoliert Fixtures ohne eigenes Repository vom Worktree
+und lässt Fixtures mit eigenem Repository regulär testen.

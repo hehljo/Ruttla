@@ -342,36 +342,41 @@ def check_secrets(ctx: Context) -> CheckResult:
     # beacon state and per-finding severity need Python, not a pattern rule.
     ctx = ctx.including_gitignored()
     title = "Geheimnis oder Schlüssel steht im Quelltext"
-    patterns: list[tuple[re.Pattern, str, Severity]] = [
-        (re.compile(r"ghp_[A-Za-z0-9]{36}"), "GitHub Personal Access Token", Severity.ERROR),
-        (re.compile(r"github_pat_[A-Za-z0-9_]{50,}"), "GitHub Fine-grained Token", Severity.ERROR),
-        (re.compile(r"sk-(proj-)?[A-Za-z0-9_\-]{32,}"), "OpenAI API-Key", Severity.ERROR),
-        (re.compile(r"sk-ant-[A-Za-z0-9_\-]{30,}"), "Anthropic API-Key", Severity.ERROR),
-        (re.compile(r"AIza[0-9A-Za-z_\-]{35}"), "Google API-Key", Severity.ERROR),
-        (re.compile(r"AKIA[0-9A-Z]{16}"), "AWS Access Key ID", Severity.ERROR),
-        (re.compile(r"xox[baprs]-[A-Za-z0-9\-]{10,}"), "Slack Token", Severity.ERROR),
-        (re.compile(r"-----BEGIN (RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY-----"),
-         "Privater Schlüssel", Severity.ERROR),
+    # Use each fixed prefix both in its pattern and to select patterns once
+    # per file. A missing prefix cannot affect any finding in that file.
+    signatures = [
+        ("ghp_", r"[A-Za-z0-9]{36}", "GitHub Personal Access Token"),
+        ("github_pat_", r"[A-Za-z0-9_]{50,}", "GitHub Fine-grained Token"),
+        ("sk-", r"(proj-)?[A-Za-z0-9_\-]{32,}", "OpenAI API-Key"),
+        ("sk-ant-", r"[A-Za-z0-9_\-]{30,}", "Anthropic API-Key"),
+        ("AIza", r"[0-9A-Za-z_\-]{35}", "Google API-Key"),
+        ("AKIA", r"[0-9A-Z]{16}", "AWS Access Key ID"),
+        ("xox", r"[baprs]-[A-Za-z0-9\-]{10,}", "Slack Token"),
+        ("-----BEGIN ", r"(RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY-----", "Privater Schlüssel"),
         # Neue Supabase-Schlüssel (seit 2025) sind keine JWTs mehr; der
         # geheime trägt sein Präfix, der öffentliche heißt sb_publishable_.
-        (re.compile(r"sb_secret_[A-Za-z0-9_\-]{20,}"), "Supabase-Secret-Key", Severity.ERROR),
-        (re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{10,}"),
+        ("sb_secret_", r"[A-Za-z0-9_\-]{20,}", "Supabase-Secret-Key"),
+        ("eyJ", r"[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{10,}",
          # Fehler, nicht Warnung: ein nicht öffentlicher JWT (service_role,
          # Nutzersitzung) ist ein Geheimnis. Die frühere WARNING wurde nie
          # wirksam, weil die Engine jede Befundschwere mit dem Check-Standard
          # überschrieb; ohne diese Zeile wäre ein service_role-JWT nach dem
          # Engine-Fix nicht mehr blockierend (Korpus 30.10.2026: 13 Funde).
-         "JWT mit Nutzdaten", Severity.ERROR),
+         "JWT mit Nutzdaten"),
+    ]
+    prefixed = [(prefix, re.compile(re.escape(prefix) + suffix), label)
+                for prefix, suffix, label in signatures]
+    generic = [
         # Der blosse Rollenname ist ein SQL-Bezeichner und kommt in jedem
         # Grant/Policy vor — ein Signal, das im legitimen Normalfall anschlägt,
         # ist eine Warnung, nie allein ein Befund. Gemeldet wird nur, wo der
         # Name einen WERT zugewiesen bekommt. Belegt an einer realen Web-App:
         # 1042 von 1045 Treffern kamen aus generierten Katalog-Dumps.
         (re.compile(r"(?i)service_role[\w]*\s*[:=]\s*[\"'][A-Za-z0-9._\-]{20,}[\"']"),
-         "Supabase service_role-Schlüssel", Severity.ERROR),
+         "Supabase service_role-Schlüssel"),
         (re.compile(r"(?i)(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*"
                     r"[\"'][A-Za-z0-9+/=_\-]{16,}[\"']"),
-         "Zugangsdaten im Klartext", Severity.ERROR),
+         "Zugangsdaten im Klartext"),
     ]
     # Platzhalter und Beispiele sind keine Geheimnisse.
     placeholder = re.compile(
@@ -411,13 +416,14 @@ def check_secrets(ctx: Context) -> CheckResult:
         # schaltete eine Kommentarzeile mit der URL die Prüfung für die Datei ab.
         laedt_beacon = any(BEACON_LITERAL.search(z) and not z.lstrip().startswith(("//", "#", "*", "/*"))
                            for z in sf.lines)
+        patterns = [(pat, label) for prefix, pat, label in prefixed if prefix in sf.text] + generic
         for idx, raw in enumerate(sf.lines, start=1):
-            if placeholder.search(raw):
-                continue
-            for pat, label, sev in patterns:
+            for pat, label in patterns:
                 m = pat.search(raw)
                 if not m:
                     continue
+                if placeholder.search(raw):
+                    break
                 if (label == "Privater Schlüssel" and sf.ext == ".py" and idx < len(sf.lines)
                         and _parser_delimiter_pair(raw, sf.lines[idx], m.group(0))):
                     continue
@@ -465,7 +471,7 @@ def check_secrets(ctx: Context) -> CheckResult:
                     continue
                 findings.append(Finding(
                     check_id="secrets.hardcoded_credential",
-                    severity=Severity.WARNING if words_only or (is_aux and label in AUX_HERABSTUFBAR) else sev,
+                    severity=Severity.WARNING if words_only or (is_aux and label in AUX_HERABSTUFBAR) else Severity.ERROR,
                     message=f"{label} im Quelltext gefunden.",
                     file=sf.rel, line=idx,
                     evidence=snippet(re.sub(re.escape(m.group(0)), "«…»", raw)),

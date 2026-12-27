@@ -103,6 +103,15 @@ def brand_pattern(ctx: Context, brand: str) -> re.Pattern:
     return re.compile(r"\b" + body + r"\b", re.IGNORECASE)
 
 
+def brand_ascii_fragment(ctx: Context, brand: str) -> str:
+    """A literal required by brand_pattern, or empty when no shortcut is safe."""
+    parts = (brand,) if ctx.config.brand_names else (
+        part for part in brand.split(" ") if part.lower() not in _JOINERS
+    )
+    fragments = (word for part in parts for word in re.findall(r"[A-Za-z0-9]+", part))
+    return max(fragments, key=len, default="").lower()
+
+
 def _name_candidate(raw: str) -> str | None:
     """Ein abgeleiteter Projektname als EIN Kandidat.
 

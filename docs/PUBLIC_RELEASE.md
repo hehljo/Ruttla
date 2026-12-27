@@ -13,7 +13,7 @@ Do not market the tool as a replacement for CodeQL, Ruff, ESLint, SwiftLint or c
 
 ## Recommended Launch Shape
 
-Nicht direkt „1.0“. Zuerst **0.1.0 Public Beta**.
+Die erste öffentliche Versionslinie ist **0.1.0**.
 
 Warum:
 - der Kern ist funktional stark;
@@ -87,7 +87,7 @@ V0.1 docs snippet; V0.2 own Action once packaging is stable.
 ### Pre-commit
 Document local hook; dedicated pre-commit repository/integration optional later.
 
-## Public Beta Success Signals
+## First Public Release Success Signals
 
 - external user can install in <2 commands;
 - external repo can run scan without reading internal docs;

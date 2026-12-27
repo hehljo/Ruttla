@@ -73,7 +73,7 @@ Netz wird nur für Maintainer-Prozesse benötigt: Quellenrecherche, Release, PyP
 
 ## Expected Scale
 
-Public Beta:
+Erste öffentliche Version:
 - 100–150 offizielle Checks
 - 10k–50k Dateien pro Repository als realistischer Scan-Bereich
 - Monorepos mit Subroot-Scan
@@ -99,7 +99,7 @@ Nicht für V1 erforderlich. Architektur soll kommerzielle Dienstleistungen oder 
 ## Delivery Target
 
 ### First meaningful public release
-`0.1.0` Public Beta nach Abschluss der Phasen P00–P05.
+Öffentliche Versionslinie `0.1.0` nach Abschluss der Phasen P00–P05.
 
 ### 1.0
 Erst wenn CLI, Config, Report-Schema, Rule-Lifecycle und Plugin-Grenze als stabil gelten.

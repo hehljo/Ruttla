@@ -28,13 +28,14 @@ from ruttla.core import (
 )
 
 from ._common import _MIN_LAST_UPGRADE_CHECK, _pbx_text, PLATFORM
-from ._release_common import _pbx_objects
+from ._release_common import _pbx_objects_by_isa
 
 
 def _unsigned_test_project(text: str) -> bool:
     text = strip_comments(text, ".swift")  # OpenStep has C-style comments.
-    targets = _pbx_objects(text, "PBXNativeTarget")
-    configurations = _pbx_objects(text, "XCBuildConfiguration")
+    objects = _pbx_objects_by_isa(text)
+    targets = objects.get("PBXNativeTarget", ())
+    configurations = objects.get("XCBuildConfiguration", ())
     test_type = re.compile(r'\bproductType\s*=\s*"?com\.apple\.product-type\.bundle\.(?:unit-test|ui-testing)"?\s*;')
     return bool(targets and configurations) and all(test_type.search(body) for _, body in targets) and all(
         re.search(r'\bCODE_SIGNING_ALLOWED\s*=\s*NO\s*;', body)

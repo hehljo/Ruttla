@@ -27,6 +27,7 @@ from ruttla.core import (
     unmeasured,
 )
 
+from ._catalog_references import _full_key_patterns, _literal_references, _template_key_patterns
 from ._common import MARKUP_EXTS, NON_PRODUCT_PATH, SOURCE_EXTS
 from ruttla.guard import is_test_file
 from ruttla.checks.godot._translation_references import (
@@ -215,41 +216,6 @@ def _literal_locale_keys(sf):
 # C · Textkatalog
 # ===========================================================================
 
-def _template_key_patterns(text: str) -> list[re.Pattern]:
-    """Schlüssel, die zur Laufzeit zusammengesetzt werden: `app.sort${x}`.
-
-    Aus jedem Template-String wird ein Muster für das letzte Segment gebaut —
-    der Katalog kennt bei verschachteltem JSON nur das Blatt. Ein Muster
-    ohne mindestens drei feste Zeichen im Blatt (`overview.${key}`) passt
-    auf alles und wird verworfen; es würde jede Karteileiche freisprechen.
-    """
-    patterns: list[re.Pattern] = []
-    for m in re.finditer(r"`([\w.]*\$\{[^`]*)`", text):
-        body = m.group(1)
-        parts = re.split(r"\$\{[^}]*\}", body)
-        if any(not re.fullmatch(r"[\w.]*", part) for part in parts):
-            continue
-        leaf = "\x00".join(parts).rsplit(".", 1)[-1]
-        if len(leaf.replace("\x00", "")) < 3:
-            continue
-        rx = r"\w*".join(re.escape(piece) for piece in leaf.split("\x00"))
-        patterns.append(re.compile(rf"^{rx}$"))
-    return patterns
-
-
-def _full_key_patterns(text: str) -> list[re.Pattern]:
-    """Zusammengesetzte Schlüssel, verglichen mit dem VOLLEN Katalogschlüssel.
-
-    `"action.%s" % x`, `"PAGE_" + x`, `f"page.{x}"` und `idle.state.${x}`. Das feste
-    Präfix muss auf '.' oder '_' enden und davor mindestens drei Zeichen tragen: am vollen
-    Schlüssel verglichen spricht es nur seinen eigenen Namensraum frei.
-    """
-    prefix = r"([A-Za-z]\w{2,}(?:\.\w+)*[._]|[A-Za-z]\w+(?:\.\w+)*[._])"
-    found = set(re.findall(rf"[\"'`]{prefix}(?:%[sd]|\$\{{|\{{)", text))
-    found |= set(re.findall(rf"[\"']{prefix}[\"']\s*[+&]", text))
-    return [re.compile(rf"^{re.escape(p)}[\w.]+$") for p in sorted(found) if len(p) > 3]
-
-
 @register(
     "i18n.orphan_catalog_keys",
     "Katalogschlüssel, die niemand aufruft (Karteileichen)",
@@ -374,10 +340,13 @@ def check_orphan_keys(ctx: Context) -> CheckResult:
     )
     templates = _template_key_patterns(consumers)
     full_patterns = _full_key_patterns(consumers)
+    leaves = {key: key.rsplit(".", 1)[-1] for key in keys}
+    literals = set(keys) | {leaf for leaf in leaves.values() if len(leaf) > 3}
+    references = _literal_references(consumers, literals)
     findings: list[Finding] = []
     for key, (rel, line) in sorted(keys.items()):
-        leaf = key.split(".")[-1]
-        if key in consumers or (len(leaf) > 3 and leaf in consumers):
+        leaf = leaves[key]
+        if key in references or (len(leaf) > 3 and leaf in references):
             continue
         # Pluralformen ruft die Bibliothek selbst auf: t("daysAgo", {count}) liest daysAgo_other.
         singular = re.sub(r"_(?:zero|one|two|few|many|other)$", "", key)

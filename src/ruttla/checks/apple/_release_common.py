@@ -91,6 +91,10 @@ _HEALTHY_CONTENTS = '{"info":{"author":"xcode","version":1}}\n'
 
 
 def _walk_files(ctx: Context) -> list[tuple[str, str]]:
+    return ctx.unscoped().memoized(_collect_files)
+
+
+def _collect_files(ctx: Context) -> list[tuple[str, str]]:
     """Dateien inklusive Asset-Katalogen, mit denselben Ausschlüssen wie core."""
     found: list[tuple[str, str]] = []
     excluded_dirs = DEFAULT_EXCLUDE_DIRS | set(ctx.config.exclude_dirs)
@@ -117,6 +121,10 @@ def _walk_files(ctx: Context) -> list[tuple[str, str]]:
 
 
 def _project_dirs(ctx: Context) -> list[str]:
+    return ctx.unscoped().memoized(_collect_project_dirs)
+
+
+def _collect_project_dirs(ctx: Context) -> list[str]:
     projects: set[str] = set()
     excluded_dirs = DEFAULT_EXCLUDE_DIRS | set(ctx.config.exclude_dirs)
     for dirpath, dirnames, _ in os.walk(ctx.root):
@@ -365,8 +373,8 @@ def _balanced_block(text: str, open_index: int) -> tuple[str, int] | None:
     return None
 
 
-def _pbx_objects(text: str, isa: str) -> list[tuple[str, str]]:
-    """Liefert (Objekt-ID, Objektrumpf) je Top-Level-Objekt mit dieser ISA.
+def _pbx_objects_by_isa(text: str) -> dict[str, list[tuple[str, str]]]:
+    """Gruppiert (Objekt-ID, Objektrumpf) je Top-Level-Objekt nach ISA.
 
     Ankert an der ISA im Objektrumpf, nicht an den Begin/End-Sektions-
     kommentaren: die fehlen in Xcode-generierten Projekten teilweise (belegt
@@ -374,12 +382,12 @@ def _pbx_objects(text: str, isa: str) -> list[tuple[str, str]]:
     """
     objects_match = re.search(r"^[ \t]*objects\s*=\s*\{", text, re.MULTILINE)
     if not objects_match:
-        return []
+        return {}
     body = _balanced_block(text, objects_match.end() - 1)
     if body is None:
-        return []
+        return {}
     objects_body = body[0]
-    results: list[tuple[str, str]] = []
+    results: dict[str, list[tuple[str, str]]] = {}
     object_start = re.compile(
         r"^[ \t]*([A-Za-z0-9_]+)(?:\s*/\*.*?\*/)?\s*=\s*\{", re.MULTILINE
     )
@@ -392,8 +400,8 @@ def _pbx_objects(text: str, isa: str) -> list[tuple[str, str]]:
         if block is None:
             break
         inner, end_index = block
-        if re.search(rf"\bisa\s*=\s*{re.escape(isa)}\s*;", inner):
-            results.append((match.group(1), inner))
+        for isa in dict.fromkeys(re.findall(r"\bisa\s*=\s*([A-Za-z0-9_]+)\s*;", inner)):
+            results.setdefault(isa, []).append((match.group(1), inner))
         position = end_index
     return results
 
@@ -412,7 +420,7 @@ def _setting(block: str, key: str) -> str | None:
     return match.group(1).strip().strip('"')
 
 
-def _application_configurations(text: str) -> list[dict]:
+def _application_configurations(objects: dict[str, list[tuple[str, str]]]) -> list[dict]:
     """Alle Build-Konfigurationen, die zu einem App-Target gehören.
 
     Gemessen wird die Eigenschaft 'ist eine Anwendung', nicht ein Zielname:
@@ -420,10 +428,9 @@ def _application_configurations(text: str) -> list[dict]:
     Konfigurationsliste werden als `resolved=False` gemeldet, damit der
     aufrufende Check UNMEASURED statt PASS liefern kann.
     """
-    config_blocks = {obj_id: block
-                     for obj_id, block in _pbx_objects(text, "XCBuildConfiguration")}
+    config_blocks = dict(objects.get("XCBuildConfiguration", ()))
     config_lists: dict[str, list[str]] = {}
-    for list_id, block in _pbx_objects(text, "XCConfigurationList"):
+    for list_id, block in objects.get("XCConfigurationList", ()):
         ids: list[str] = []
         children = re.search(r"buildConfigurations\s*=\s*\(", block)
         if children:
@@ -436,7 +443,7 @@ def _application_configurations(text: str) -> list[dict]:
         config_lists[list_id] = ids
 
     results: list[dict] = []
-    for target_id, target_block in _pbx_objects(text, "PBXNativeTarget"):
+    for target_id, target_block in objects.get("PBXNativeTarget", ()):
         product_type = _setting(target_block, "productType")
         if product_type != _APPLICATION_PRODUCT_TYPE:
             continue
@@ -464,7 +471,7 @@ def _application_configurations(text: str) -> list[dict]:
     return results
 
 
-def _builds_for_macos(text: str) -> bool:
+def _builds_for_macos(objects: dict[str, list[tuple[str, str]]]) -> bool:
     """Ob das Projekt für macOS baut.
 
     Gemessen wird die Eigenschaft über ALLE Build-Konfigurationen, nicht nur
@@ -484,7 +491,7 @@ def _builds_for_macos(text: str) -> bool:
     """
     builds_for_ios = False
     macos_claimed = False
-    for _config_id, block in _pbx_objects(text, "XCBuildConfiguration"):
+    for _config_id, block in objects.get("XCBuildConfiguration", ()):
         sdk = (_setting(block, "SDKROOT") or "").lower()
         if "macos" in sdk:
             return True
@@ -497,6 +504,10 @@ def _builds_for_macos(text: str) -> bool:
 
 
 def _app_target_projects(ctx: Context) -> list[tuple[str, str, list[dict]]]:
+    return ctx.unscoped().memoized(_read_app_target_projects)
+
+
+def _read_app_target_projects(ctx: Context) -> list[tuple[str, str, list[dict]]]:
     """(Projektpfad, relativer Pfad, App-Konfigurationen) je .xcodeproj."""
     results: list[tuple[str, str, list[dict]]] = []
     for project in _project_dirs(ctx):
@@ -504,8 +515,9 @@ def _app_target_projects(ctx: Context) -> list[tuple[str, str, list[dict]]]:
         if text is None:
             continue
         rel = to_posix(os.path.relpath(os.path.join(project, "project.pbxproj"), ctx.root))
-        configs = _application_configurations(text)
-        macos = _builds_for_macos(text)
+        objects = _pbx_objects_by_isa(text)
+        configs = _application_configurations(objects)
+        macos = _builds_for_macos(objects)
         for config in configs:
             config["macos"] = macos
         results.append((project, rel, configs))

@@ -1,5 +1,17 @@
 # STATUS
 
+## Large workspace scans and README release lines (2026-12-27)
+
+- Both READMEs derive the release line from the package version. The K2
+  display-marker search passed across 26 files. The package and engine
+  version check is scheduled in R6-1.
+- The full 14,612-file scan produced a report in 172.75 s. The previous run
+  reached the 175 s limit during brand matching. On the fixed comparison
+  inventory, both versions reported the same 5,118 findings and measured units.
+  The runtime-proof rule reported identical invalid inputs on both revisions.
+- The performance measurements and regressions are recorded in
+  [PERFORMANCE_BUDGET.md](docs/PERFORMANCE_BUDGET.md) and `tests/test_performance.py`.
+
 ## Web PWA/Asset checks, module split and baseline freeze (2026-11-20)
 
 - Added warning `web.pwa_workbox_api_bypass` (detects `VitePWA` `workbox` configs without `/api/` `navigateFallbackDenylist` / `navigateFallback: null` and `NetworkOnly` runtime caching when frontend code calls `/api/`), with healthy, defect, comment-only and unmeasured probes.
@@ -504,7 +516,7 @@ P05 abgeschlossen (P00–P05 umgesetzt). P06 aktiv; Repository ist seit 2026-09-
 
 ## Validation State
 <!-- ruttla:counts:begin -->
-- Tests gesammelt: 656 (Collect, nicht ausgeführt)
+- Tests gesammelt: 662 (Collect, nicht ausgeführt)
 - self-test: 1235/1235 Proben, 223/223 Checks in beiden Richtungen
 <!-- ruttla:counts:end -->
 - self-scan strict: Exit 0

@@ -109,6 +109,8 @@ def _logical_lines(text: str):
 
 
 def _heredoc_marker(line: str) -> str | None:
+    if "<<" not in line:
+        return None
     quote = None
     escaped = False
     for index, char in enumerate(line):
@@ -204,11 +206,14 @@ def check_netlify_deploy(ctx: Context) -> CheckResult:
     incomplete = []
     for source in ctx.all_files():
         path = PurePosixPath(source.rel)
+        shell_or_make = source.ext in _SHELL_EXTS or source.ext == ".mk" or path.name in _MAKE_NAMES
+        if source.ext and not shell_or_make and path.name != "package.json":
+            continue
         if is_rule_definition_file(source):
             continue
         shell_shebang = (not source.ext and source.text.startswith("#!")
                          and re.search(r"(?:^|[/\s])(?:ba|z|k)?sh(?:\s|$)", source.lines[0]))
-        if source.ext in _SHELL_EXTS or shell_shebang or path.name in _MAKE_NAMES or source.ext == ".mk":
+        if shell_or_make or shell_shebang:
             sources = [(0, source.text)]
         elif path.name == "package.json":
             try:

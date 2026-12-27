@@ -35,13 +35,15 @@ def _alias_bindings(code: str, ends: dict[int, int], field: re.Pattern):
         bindings.setdefault(name, []).append((position, scope, sensitive))
 
     declaration = re.compile(r"\b(?:let|var)\s+(\w+)(?:\s*:[^=\n{}]+)?\s*=")
+    conditionals = {m.start(1) for m in re.finditer(r"\b(?:if|while)\s+((?:let|var)\b)", code)}
+    end_of_value = re.compile(r"[;,\n{}]")
     for match in declaration.finditer(code):
         scope = scopes[match.start()]
-        stop = re.search(r"[;,\n{}]", code[match.end():])
-        end = match.end() + stop.start() if stop else len(code)
+        stop = end_of_value.search(code, match.end())
+        end = stop.start() if stop else len(code)
         sensitive = bool(field.fullmatch(code[match.end():end].strip()))
         # A simple if/while-let introduces a binding only in its body.
-        if re.search(r"\b(?:if|while)\s*$", code[:match.start()]):
+        if match.start() in conditionals:
             body = code.find("{", match.end())
             if body >= 0:
                 scope = body + 1
@@ -167,6 +169,7 @@ def check_sensitive_text_blur(ctx: Context) -> CheckResult:
     literal = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"')
     field = re.compile(r"\b\w+(?:\s*\.\s*\w+)*\s*\.\s*(?:title|displayTitle|summary|tagline)\s*$")
     sensitive = re.compile(r"\b\w*(?:spoiler|shield|redact)\w*\b", re.I)
+    modifier_call = re.compile(r"\s*\.\s*(\w+)\s*\(")
 
     for sf in ctx.files(".swift"):
         code = strip_comments(sf.text, sf.ext)
@@ -188,8 +191,8 @@ def check_sensitive_text_blur(ctx: Context) -> CheckResult:
             if not field.fullmatch(argument) and not _is_story_alias(argument, text.start(), scopes, paths, bindings):
                 continue
             cursor = ends[opening] + 1
-            while modifier := re.match(r"\s*\.\s*(\w+)\s*\(", code[cursor:]):
-                call = cursor + modifier.end() - 1
+            while modifier := modifier_call.match(code, cursor):
+                call = modifier.end() - 1
                 if call not in ends:
                     break
                 arguments = code[call + 1:ends[call]]

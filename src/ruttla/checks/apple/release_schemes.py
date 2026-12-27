@@ -32,7 +32,7 @@ from ._release_common import (
     _HEALTHY_PROJECT,
     _HEALTHY_SCHEME,
     _local_tag,
-    _pbx_objects,
+    _pbx_objects_by_isa,
     _project_dirs,
     _read_project,
     _referenced_project,
@@ -62,7 +62,7 @@ def _only_test_buildables(path: str, root) -> bool:
         for reference in references:
             project = _referenced_project(path, reference.get("ReferencedContainer", ""))
             text = _read_project(project) if project else None
-            targets = dict(_pbx_objects(text, "PBXNativeTarget")) if text else {}
+            targets = dict(_pbx_objects_by_isa(text).get("PBXNativeTarget", ())) if text else {}
             target = targets.get(reference.get("BlueprintIdentifier"))
             if target is None or not _TEST_PRODUCT_TYPE.search(strip_comments(target, ".swift")):
                 return False
@@ -144,7 +144,7 @@ def check_scheme_test_action_empty(ctx: Context) -> CheckResult:
                 unknown += 1
                 continue
             test_ids.update(
-                target_id for target_id, body in _pbx_objects(project_text, "PBXNativeTarget")
+                target_id for target_id, body in _pbx_objects_by_isa(project_text).get("PBXNativeTarget", ())
                 if _TEST_PRODUCT_TYPE.search(body)
             )
         if not test_ids:

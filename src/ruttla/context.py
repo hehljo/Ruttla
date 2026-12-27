@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import os
 from dataclasses import dataclass, field, replace
+from typing import Callable, TypeVar
 
 from . import git as _git
 from .config import Config
@@ -18,6 +19,8 @@ from .discovery import (
 )
 from .models import GateInputError
 from .platforms import ProjectRoot, claimed_files, detect_platforms, find_roots
+
+T = TypeVar("T")
 
 
 @dataclass
@@ -83,6 +86,13 @@ class Context:
 
     def unscoped(self) -> "Context":
         return self._shared.get("base", self)
+
+    def memoized(self, load: Callable[["Context"], T]) -> T:
+        """Reuse derived data in this view for the lifetime of the scan."""
+        key = (self.scope, load)
+        if key not in self._shared:
+            self._shared[key] = load(self)
+        return self._shared[key]
 
     def project_roots(self) -> list[ProjectRoot]:
         if "roots" not in self._shared:

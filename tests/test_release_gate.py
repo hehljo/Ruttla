@@ -164,6 +164,18 @@ class GateCase(unittest.TestCase):
                               "docs/A.md": "Status: Preview\n"})
         self.assertStatus("K2", rg.FAIL, "docs/A.md:1")
 
+    def test_k2_checks_display_independently_of_the_version(self):
+        healthy(self.root, **{
+            "src/ruttla/__init__.py": '__version__ = "0.1.0.dev0"\n',
+            "docs/RULES.md": "<!-- ruttla:rule-docs -->\nExternal beta-testing example.\n",
+        })
+        result = self.status("K2")
+        self.assertEqual(result.status, rg.FAIL)
+        self.assertTrue(any(status == rg.PASS and "Dateien ohne Vorschau-Marker" in detail
+                            for status, detail in result.parts))
+        healthy(self.root, **{"README.de.md": "V1 Preview\n"})
+        self.assertStatus("K2", rg.FAIL, "README.de.md:1")
+
     def test_k3(self):
         self.assertStatus("K3", rg.PASS)
         healthy(self.root, **{"tests/golden/check_ids.txt": "a.one"})

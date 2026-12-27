@@ -33,6 +33,10 @@ Universelles, **tokenfreies** Quality Gate. Prüft ein Projekt lokal gegen die
 destillierten Architektur- und Qualitätsregeln — ohne LLM, ohne Netz, in
 Sekunden. Gedacht als Schritt **nach jedem Arbeitsblock**, in jeder CLI.
 
+<!-- ruttla:version:begin -->
+> Versionslinie: 0.1.0.
+<!-- ruttla:version:end -->
+
 ## Entwickelt für Coding-Agents & KIs
 
 Coding-Agents (Claude Code, Cursor, OpenAI Codex, GitHub Copilot, Aider, Windsurf) verbrennen tausende Token in Korrekturschleifen, wenn sie auf subtile Fallen stoßen. Ruttla liefert:
