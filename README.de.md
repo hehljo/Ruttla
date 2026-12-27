@@ -137,6 +137,7 @@ ruttla . --changed-only origin/main                   # nur Geändertes
 ruttla . --platform apple                             # nur eine Plattform
 ruttla . --check 'secrets.*'                          # nur diese Checks
 ruttla --list                                         # alle Checks zeigen
+ruttla --list --format json                           # Katalog als JSON (oder --format markdown)
 ruttla --explain secrets.hardcoded_credential         # Doku & Begründung der Regel
 ruttla --self-test                                    # Sabotage-Gegenprobe
 ```
@@ -190,6 +191,8 @@ fremden Projekt sofort rot wird über Dinge, die funktionieren, verliert das
 Vertrauen, mit dem es durchgesetzt wird. Mit Profil entscheidet das Projekt:
 
 ```toml
+config_version = 1
+
 [gate]
 strict = false
 exclude = ["legacy/**", "vendor/**"]

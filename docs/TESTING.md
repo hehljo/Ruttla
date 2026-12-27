@@ -3,7 +3,7 @@
 ## Baseline to Preserve
 
 <!-- ruttla:counts:begin -->
-- 662 Runner-Unittests (gesammelt)
+- 671 Runner-Unittests (gesammelt)
 - 1235/1235 Self-Test-Proben
 - 223/223 Checks mit beiden Richtungen
 <!-- ruttla:counts:end -->

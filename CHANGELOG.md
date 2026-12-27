@@ -1,7 +1,188 @@
 # Changelog
 
-## Large workspace scans and release documentation (2026-12-27)
+Format: Keep a Changelog; versions: SemVer (ADR-0007). Rule IDs are listed
+when added, changed or deprecated.
 
+## 1.0.0
+
+### Added
+
+#### Difference gate over a public corpus (2026-12-24)
+- `scripts/diff_corpus.py` compares file inventory and platform detection between Python and the Rust
+  engine, and the findings of every declarative rule with `tests/golden/engine_corpus.json`. The corpus
+  consists of the fixture packs, six mixed projects and the rules' own probes.
+- `scripts/engine_gate.py` runs it as its last step, also in CI. The gate measures free disk space before
+  building (`--min-free-gb`, default 2) and always removes the corpus work folder.
+- `scripts/release_gate.py` uses it for K4. The previous call failed whenever no port was in progress.
+
+#### New rule for animated GLB models (2026-12-24)
+- `assets.glb_animated_unskinned_parts` reports animated models built from many separate meshes
+  without a skin.
+
+#### Documentation is checked against the code (2026-12-24)
+- `tests/test_docs_gate.py` compares both READMEs, `docs/CONTRACTS.md` and `docs/AGENT_SETUP.md` with the
+  real CLI and the file tree: commands, options and their fixed values, exit codes and their meaning,
+  file names, links and format names.
+- `README.de.md` corrected: untracked files ignored by Git are not scanned, exit 1 means a blocking
+  finding, `ruttla hub` and `--allow-network` also use the network, module paths.
+- `scripts/gen_counts.py` reports a test module that cannot be imported as not measured (exit 2)
+  instead of counting it as one test.
+
+#### AI generation safeguards in store apps (2026-12-22)
+- Added advisory `store.ai_generation_safeguards_missing`: a mobile app project
+  calls an image generation API without its own moderation call or without a
+  reporting path (App Review Guidelines 1.2). Observed as a real rejection.
+  Filter coverage and effectiveness remain unmeasured.
+
+#### Synchronous reads of Main-Actor properties (2026-12-02)
+- Added advisory `apple.mainactor_static_getter_from_enum` for direct static
+  String reads from computed getters in plain enums. The rule accounts for
+  explicit isolation, nonisolated static members, local type shadows, and
+  recognized MainActor defaults. Native Swift compilation verifies broader
+  actor isolation.
+
+#### Web PWA/Asset checks & module split (2026-11-20)
+- Added advisory `web.pwa_workbox_api_bypass`: flags `VitePWA` `workbox` configurations missing both `/api/` navigation exclusion (`navigateFallbackDenylist` / `navigateFallback: null`) and `NetworkOnly` runtime caching when frontend code calls `/api/`.
+- Extended `web.server_only_reaches_browser` to recognize `.json`, `.webp`, `.gif`, `.ico`, `.scss`, `.sass`, `.less`, and `.woff` asset imports without blocking graph traversal.
+- Split `src/ruttla/checks/web/rules.py` into `pwa.py`, `layout.py`, and `legal.py` (`rules.py` now 605 lines) and regenerated `docs/RULES.md`.
+- Hardened registry baseline/golden verification (`tests/golden/check_ids.txt`, `tests/golden/check_ids_removed.txt`, `tests/test_baseline.py`, `tests/test_golden.py`).
+
+#### Physical safe-area spacing ownership (2026-11-04)
+- Added advisory `web.safe_area_margin_padding_doubled`: same physical inset in
+  margin and padding of one CSS declaration block, including local shorthand
+  expansion and important overrides. No new blocking default or target execution.
+- Healthy/isolated-defect, lexical, scope, unknown and CLI policy cases; device
+  geometry, native inset behavior and cross-block cascade remain unmeasured.
+- Repeatable offline verification: `scripts/verify-safe-area.py`.
+- Narrowed ignored-artifact scanning for inert register/result/finding metadata
+  and docstrings; healthy/isolated-read controls retain executable dependencies.
+
+#### Aggregate proof writer coverage (2026-11-02)
+- Added warning `quality.contract_proof_without_runner_writer`, relating explicit
+  proof IDs to actual Python receipt writers reached by shell/Python aggregate runners.
+- Healthy, original-defect, absent-subject and lexical/scope controls; unsupported
+  orchestration stays unmeasured. No target execution or new hard default rule.
+- Public scope and false-positive boundaries: `docs/PROOF_RUNNER.md`.
+
+#### Derived runtime proof inputs (2026-11-01)
+- Version-1 proof contracts accept `source_globs`, `exclude_globs` and scoped
+  `include_ignored_globs` alongside unchanged exact `sources` lists. Each
+  snapshot derives a deterministic input set using local Git plumbing.
+- New files and removals invalidate receipts. Missing mandatory inputs, empty
+  selection and unavailable inventories report invalid input (ERROR/exit 3),
+  with an action message rather than a scan traceback. Stale receipts remain
+  FAIL/exit 1; malformed-schema handling is preserved.
+- Existing rule/receipt IDs and formats remain stable; no target-code execution,
+  network access, telemetry or new hard default rule.
+
+#### Godot scroll gesture coverage advisory (2026-11-01)
+- Added `godot.scroll_without_drag_probe`: scroll lists with buttons/cards
+  warn when their nearest Godot project has no drag-scroll probe call.
+- Candidates are counted independently of findings. Missing subjects remain
+  unmeasured; programmatic visibility, comments, strings, method definitions
+  and probe-internal calls cannot substitute for an application call.
+- Source presence only, offline and advisory by default. Custom gesture tests
+  using other method names need review; runtime/device success is not inferred.
+
+#### Finalized ZIP validation (2026-10-26)
+- Added advisory `python.zip_crc_before_writer_closed`: literal writable
+  ZipFile contexts must close before final CRC validation. Imported aliases,
+  reader shadows, rebinding and deferred scope have bounded controls.
+- Documented portable byte-exact preset restoration and separate Godot
+  packaged-resource/editor versus exported-runtime proof. Account-token and
+  public-readiness lessons remain guidance where offline inference is unsafe.
+
+#### Local Swift package prerequisites (2026-10-22)
+- Added advisory `apple.swift_package_local_dependency_missing` for direct
+  literal local dependencies whose Package.swift is absent before resolution.
+- Healthy installed packages precede missing-directory/manifest controls;
+  dynamic/interpolated/external paths and source examples remain unmeasured.
+- No repository access, target-code execution or native-build claim.
+
+#### Godot: typed lambda over freed objects (2026-10-14)
+- New TOML rule `godot.typed_lambda_on_freed_objects` (error): a `filter`/`any`/`all`
+  lambda with a typed parameter that checks `is_instance_valid` fails on the
+  conversion of a freed object before the check runs. `Variant` is excluded.
+- Fail and pass fixtures; old project state reports one finding, the fix none.
+
+#### Explicit XCFramework architecture inspection (2026-10-13)
+- Added an opt-in offline Mach-O/fat/ar-to-XCFramework metadata checker and
+  operation guide, preserving normal inventory and size limits. Unknown inputs
+  remain unmeasured; no target execution or default rule registration.
+- Added six tests and actual healthy/single-defect controls. Native build,
+  installation, start, interaction and screenshot evidence remain separate.
+
+#### Integration evidence and storage guidance (2026-10-10)
+- Added authenticated Realtime/cross-account controls, account cache isolation,
+  independent UI persistence checks and bounded native replay evidence.
+- Documented canonical contract freeze, recovered-worker failures, real Android
+  compiler versus runtime proof and measured, permission-bound cache retention.
+- Documentation only; no new rule, runtime execution, exemption or publication.
+
+#### Simulator environment evidence (2026-10-09)
+- Public guidance distinguishes SSH/device-list readiness from an actual bounded
+  simulator boot, records host/session symptoms without claiming a root cause,
+  and requires explicit authorization for shared-service restarts.
+- Cleanup diagnostics preserve the primary error and remain separate from test
+  success. Local runner controls do not establish remote OS responsiveness.
+- Terminal migration failure with exit zero is now documented. Project runtime
+  contracts require named boot-complete cases; healthy and isolated defective
+  output probes reject false success. No global host-cause heuristic was added.
+- Actual app UI additionally requires complete resources, real test targets and
+  device-bound screenshot attachments. Final scans wait for stable receipts; a
+  concurrent receipt replacement invalidated an intermediate input snapshot.
+- Documentation only: no new check, runtime execution, native-evidence exemption,
+  commit or push. Existing rule/code changes remain untouched.
+
+#### WPF dialog scroll topology (2026-10-08)
+- Added advisory `dotnet.wpf_dialog_unscrollable_auto_content`: XML topology
+  detects simple height-limited, content-sized auto forms without a scroll path.
+  Whole-content ScrollViewer and star content rows are healthy structural controls.
+  Disabled, collapsed and resource/template-only scroll paths do not hide defects.
+  Dynamic sizing, custom controls and local list-only scrolling remain unmeasured.
+  Python is necessary for ancestry/row relationships; regex rule v0 cannot express
+  that scope safely. No target code is executed, and no native UI approval claimed.
+- Public WPF guidance covers viewport/button reachability, staged cancellation,
+  persistent-board snapshots and atomic slot-safe writes. Existing runtime-proof
+  contracts cover source freshness for project database tests, not native UI.
+- Local branch only; no commit or push.
+
+#### Capacitor plugin thenable and required-reason APIs (2026-10-07)
+- Added `web.capacitor_plugin_resolved_from_promise` (warning, TOML). A
+  Capacitor plugin proxy answers `then`; returning it from an async arrow or a
+  `.then` hangs forever. Found on device in Merkma (blank app, all tests
+  green). Four fixtures; fires on Merkma's broken revision, silent on the fix.
+- Added `apple.required_reason_api_undeclared` (error, Python: resolves local
+  SPM packages from `Package.swift`, including under `node_modules`, and
+  compares their Swift sources with package and app privacy manifests, plus
+  the manifest's presence in `project.pbxproj`). Missing local packages and
+  macOS-only apps are unmeasured. Package paths and links that resolve outside
+  the scan root are never read (unmeasured). Nine self-tests plus three root
+  boundary tests. Real positives: Merkma
+  (`@capacitor/preferences` → `UserDefaults`) and eight iOS repos without any
+  `PrivacyInfo.xcprivacy`.
+- Added `web.capacitor_oauth_without_native_return` (entry was missing since
+  2026-10-07, commit 4a722a8).
+- Public guideline families `capacitor-plugin-thenable`, `required-reason-api`;
+  catalogue regenerated.
+
+#### REST mock select projection (2026-10-06)
+- Added `web.rest_mock_ignores_select` (warning, Python: the finding is the
+  absence of `select` handling in a file, which the lookaround-free engine
+  regex cannot express). A Playwright mock that answers `/rest/v1/` with full
+  rows hides pages that read columns their query never selects. Three
+  healthy/defect/unmeasured fixtures; measured against a real broken and fixed
+  harness and one further real finding. Guideline section and public
+  guideline family `rest-mock-select` added; catalogue regenerated.
+
+#### Godot CSV reference guard (2026-10-06)
+- Extended `i18n.catalog_key_parity`: configured CSV catalogs are checked against literal `tr()` calls, scene text keys and explicit title/description/name/unlock key fields. Missing keys in both locales are detected even when catalog parity passes.
+- Reference scope follows the nearest `project.godot` and configured valid CSV files. Unconfigured/dynamic/non-CSV references do not count as measured; existing catalog-parity coverage remains separate. Target code is never executed. Import freshness and rendered labels still require engine evidence.
+- Nine added healthy/isolated defect/unknown controls; 645/645 total self-test probes. CLI tests verify four independent defects and cross-project isolation. Full suite: 297 tests, 294 passed and three optional skips. Full and changed-only scans: 13 PASS, 26 UNMEASURED, no blockers/advisories; generated catalog current. Existing unrelated working-tree changes are preserved.
+
+### Changed
+
+#### Large workspace scans and release documentation (2026-12-27)
 - The English and German README release lines are generated from the package version.
   The K2 marker scan reports its own result alongside the 1.0.0 version check.
 - Large workspace scans avoid a full source search per brand or catalogue key.
@@ -12,8 +193,7 @@
   Netlify rule reads shell, Make and package candidates. The comparison
   inventory retained all 5,118 findings and took 59.12 s, down from 88.81 s.
 
-## Hit rate of every rule with open findings (2026-12-26)
-
+#### Hit rate of every rule with open findings (2026-12-26)
 Up to ten findings per rule were sampled across 128 local repositories and judged at the source. The table is
 `docs/audits/hit-rate.tsv`; the threshold, fixed beforehand, is 80 % from five samples on.
 
@@ -33,30 +213,67 @@ Up to ten findings per rule were sampled across 128 local repositories and judge
   `web.path_normalize_keeps_double_slash`.
 - The frozen projection changed for five of these severities, one decorative symbol and one rule that is now not measured.
 
-## Comments are stripped once per file and run (2026-12-26)
-
+#### Comments are stripped once per file and run (2026-12-26)
 - `discovery.strip_comments` is cached for the duration of a run. Before, every check stripped every file
   again, which made up most of the run time of a small web project. Findings are unchanged.
   Median of five runs: 80 files 5.38 s → 1.70 s, 2,072 files 14.22 s → 6.45 s.
 
-## Performance measured on real projects, budget test without a clock (2026-12-25)
-
+#### Performance measured on real projects, budget test without a clock (2026-12-25)
 - `scripts/measure_repo.py` times full CLI scans with the release engine: warm-up, median of five runs, only
   while other processes leave the machine quiet (otherwise exit 2, not measured).
 - `tests/test_performance.py` no longer measures elapsed time. It applies `python.regex_quadratic_line_start`
   to every module under `src/ruttla`, including those a self-scan skips.
 
-## Difference gate over a public corpus (2026-12-24)
+#### Fewer rules block without a profile (2026-12-24)
+- **Behaviour change:** 20 rules no longer block a project without a profile, because a legitimate
+  counterexample exists for each. They still report `error` and still block with a profile or `--strict`.
+- Three rules now block without a profile, because the code cannot build or parse:
+  `dotnet.wpf_thickness_two_args`, `dotnet.wpf_style_set_twice`, `godot.theme_override_slash_syntax`.
+  Their matching was narrowed first (strings, comparisons, other UI frameworks, conditional code).
+- `apple.system_font_relative_to` is not measured when the project defines its own overload;
+  `sql.plpgsql_outside_block` skips Oracle scripts next to PostgreSQL files.
+- `docs/audits/hard-rules.tsv` records the verdict and reason per rule; `tests/test_hard_rules.py` fails
+  when a rule becomes blocking without an entry.
 
-- `scripts/diff_corpus.py` compares file inventory and platform detection between Python and the Rust
-  engine, and the findings of every declarative rule with `tests/golden/engine_corpus.json`. The corpus
-  consists of the fixture packs, six mixed projects and the rules' own probes.
-- `scripts/engine_gate.py` runs it as its last step, also in CI. The gate measures free disk space before
-  building (`--min-free-gb`, default 2) and always removes the corpus work folder.
-- `scripts/release_gate.py` uses it for K4. The previous call failed whenever no port was in progress.
+#### Package and engine versions stay in step (2026-12-24)
+- `scripts/engine_gate.py` fails when `X.Y.Z` of `__version__` and `engine/Cargo.toml` differ,
+  also without a Rust toolchain. Pre-release suffixes are ignored.
+- Ruttla reads `ruttla-engine --version` before using a binary. Another major version, or a binary
+  that reports none, ends the run with exit 3 instead of running it. `--engine off` still works.
 
-## False positives fixed, severities and thresholds explained (2026-12-24)
+#### Verified installer bootstrap (2026-12-24)
+- Both standalone installers verify the release manifest against `SHA256SUMS`
+  before installing the package from its 40-digit commit archive.
+- Installers and `ruttla update` announce the switch from stable to nightly in
+  auto mode only when both stable metadata files return HTTP 404. Incomplete
+  releases, including missing engine checksums on supported targets, stop installation.
 
+#### Rule format frozen as `ruttla-rule/1` (2026-12-24)
+- Declarative rules use `format = "ruttla-rule/1"` (ADR-0012), described by `schemas/rule-1.schema.json`.
+  `ruttla-rule/0` has the same content, is deprecated and stays readable for 1.x; `ruttla rule test` prints a hint.
+- An unknown or missing format version names the file, its version and the readable versions
+  (exit 3), also when the rule contains keys of a newer format.
+- `ruttla hub submit` and `ruttla hub build` accept new versions only with `/1`; published packages are unaffected.
+- `docs/CONTRACTS.md` also covers the rule format, the self-test export and the stats export.
+
+#### Report, profile and baseline contracts frozen (2026-12-24)
+- **A `[severity]` key that matches no rule is now an error** (exit 3, `invalid_config`). It was
+  ignored silently, so a typo in a check ID had no effect. IDs under `hub.` are exempt.
+- `schemas/report.schema.json` describes the `baseline` object, which reports already carried.
+  `tool` is marked deprecated; it stays for 1.x.
+- `docs/CONTRACTS.md` documents every profile key, the baseline format and every agent record.
+- Golden files cover the JSON report, agent format, SARIF, profile and baseline.
+
+#### Exponential backtracking in Python regex (2026-12-24)
+- `python.regex_quadratic_line_start` also reports a repeated group that accepts whitespace at
+  both edges, such as `(?:\s*a\s*)+;` (exponential time). Anchors, lookarounds, atomic groups and
+  possessive quantifiers are respected; a group at the end of the pattern counts only under
+  `re.fullmatch`. The check ID is unchanged.
+- f-string patterns are now judged by this rule; interpolated parts are treated as unknown text.
+
+### Fixed
+
+#### False positives fixed, severities and thresholds explained (2026-12-24)
 - `gate.pipe_swallows_exit_status` honours an earlier `set -o pipefail` (until `set +o pipefail` or the
   next workflow step) and `.SHELLFLAGS` in Makefiles. A comment mentioning `pipefail` no longer hides a finding.
 - `web.legal_placeholder` accepts `info [at] example [dot] org`.
@@ -71,20 +288,7 @@ Up to ten findings per rule were sampled across 128 local repositories and judge
 - Rules that grade single findings differently explain it in `severity_note`, shown by `--explain` and in
   `docs/RULES.md`. Thresholds in checks are named constants. `tests/test_rule_metadata_honesty.py` checks both.
 
-## Fewer rules block without a profile (2026-12-24)
-
-- **Behaviour change:** 20 rules no longer block a project without a profile, because a legitimate
-  counterexample exists for each. They still report `error` and still block with a profile or `--strict`.
-- Three rules now block without a profile, because the code cannot build or parse:
-  `dotnet.wpf_thickness_two_args`, `dotnet.wpf_style_set_twice`, `godot.theme_override_slash_syntax`.
-  Their matching was narrowed first (strings, comparisons, other UI frameworks, conditional code).
-- `apple.system_font_relative_to` is not measured when the project defines its own overload;
-  `sql.plpgsql_outside_block` skips Oracle scripts next to PostgreSQL files.
-- `docs/audits/hard-rules.tsv` records the verdict and reason per rule; `tests/test_hard_rules.py` fails
-  when a rule becomes blocking without an entry.
-
-## Fix hints checked against vendor documentation (2026-12-24)
-
+#### Fix hints checked against vendor documentation (2026-12-24)
 - `docs/audits/fix-sources.tsv` lists every rule whose fix hint names an API, command or option, with
   a source per entry. `scripts/check_fix_sources.py` validates the list; with `--allow-network` it
   loads each source and looks for the named terms.
@@ -95,64 +299,7 @@ Up to ten findings per rule were sampled across 128 local repositories and judge
   no longer asks to replace it.
 - `web.stripe_deposit_immediate_capture`: no fixed fee amount any more.
 
-## New rule for animated GLB models (2026-12-24)
-
-- `assets.glb_animated_unskinned_parts` reports animated models built from many separate meshes
-  without a skin.
-
-## Documentation is checked against the code (2026-12-24)
-
-- `tests/test_docs_gate.py` compares both READMEs, `docs/CONTRACTS.md` and `docs/AGENT_SETUP.md` with the
-  real CLI and the file tree: commands, options and their fixed values, exit codes and their meaning,
-  file names, links and format names.
-- `README.de.md` corrected: untracked files ignored by Git are not scanned, exit 1 means a blocking
-  finding, `ruttla hub` and `--allow-network` also use the network, module paths.
-- `scripts/gen_counts.py` reports a test module that cannot be imported as not measured (exit 2)
-  instead of counting it as one test.
-
-## Package and engine versions stay in step (2026-12-24)
-
-- `scripts/engine_gate.py` fails when `X.Y.Z` of `__version__` and `engine/Cargo.toml` differ,
-  also without a Rust toolchain. Pre-release suffixes are ignored.
-- Ruttla reads `ruttla-engine --version` before using a binary. Another major version, or a binary
-  that reports none, ends the run with exit 3 instead of running it. `--engine off` still works.
-
-## Verified installer bootstrap (2026-12-24)
-
-- Both standalone installers verify the release manifest against `SHA256SUMS`
-  before installing the package from its 40-digit commit archive.
-- Installers and `ruttla update` announce the switch from stable to nightly in
-  auto mode only when both stable metadata files return HTTP 404. Incomplete
-  releases, including missing engine checksums on supported targets, stop installation.
-
-## Rule format frozen as `ruttla-rule/1` (2026-12-24)
-
-- Declarative rules use `format = "ruttla-rule/1"` (ADR-0012), described by `schemas/rule-1.schema.json`.
-  `ruttla-rule/0` has the same content, is deprecated and stays readable for 1.x; `ruttla rule test` prints a hint.
-- An unknown or missing format version names the file, its version and the readable versions
-  (exit 3), also when the rule contains keys of a newer format.
-- `ruttla hub submit` and `ruttla hub build` accept new versions only with `/1`; published packages are unaffected.
-- `docs/CONTRACTS.md` also covers the rule format, the self-test export and the stats export.
-
-## Report, profile and baseline contracts frozen (2026-12-24)
-
-- **A `[severity]` key that matches no rule is now an error** (exit 3, `invalid_config`). It was
-  ignored silently, so a typo in a check ID had no effect. IDs under `hub.` are exempt.
-- `schemas/report.schema.json` describes the `baseline` object, which reports already carried.
-  `tool` is marked deprecated; it stays for 1.x.
-- `docs/CONTRACTS.md` documents every profile key, the baseline format and every agent record.
-- Golden files cover the JSON report, agent format, SARIF, profile and baseline.
-
-## Exponential backtracking in Python regex (2026-12-24)
-
-- `python.regex_quadratic_line_start` also reports a repeated group that accepts whitespace at
-  both edges, such as `(?:\s*a\s*)+;` (exponential time). Anchors, lookarounds, atomic groups and
-  possessive quantifiers are respected; a group at the end of the pattern counts only under
-  `re.fullmatch`. The check ID is unchanged.
-- f-string patterns are now judged by this rule; interpolated parts are treated as unknown text.
-
-## Fewer false positives in eight noisy rules (2026-12-24)
-
+#### Fewer false positives in eight noisy rules (2026-12-24)
 Measured by sampling findings across about 110 local repositories.
 
 - `brand.hardcoded_in_display`: a multi-word project name is matched as a phrase, not word by
@@ -176,89 +323,7 @@ now measured by `i18n.literal_in_markup`, and the package name `shop` is no long
 The pre-commit hook now also checks the generated counts and admits changed declarative rules
 only through `ruttla rule test`.
 
-## AI generation safeguards in store apps (2026-12-22)
-
-- Added advisory `store.ai_generation_safeguards_missing`: a mobile app project
-  calls an image generation API without its own moderation call or without a
-  reporting path (App Review Guidelines 1.2). Observed as a real rejection.
-  Filter coverage and effectiveness remain unmeasured.
-
-## Synchronous reads of Main-Actor properties (2026-12-02)
-
-- Added advisory `apple.mainactor_static_getter_from_enum` for direct static
-  String reads from computed getters in plain enums. The rule accounts for
-  explicit isolation, nonisolated static members, local type shadows, and
-  recognized MainActor defaults. Native Swift compilation verifies broader
-  actor isolation.
-
-## Web PWA/Asset checks & module split (2026-11-20)
-
-- Added advisory `web.pwa_workbox_api_bypass`: flags `VitePWA` `workbox` configurations missing both `/api/` navigation exclusion (`navigateFallbackDenylist` / `navigateFallback: null`) and `NetworkOnly` runtime caching when frontend code calls `/api/`.
-- Extended `web.server_only_reaches_browser` to recognize `.json`, `.webp`, `.gif`, `.ico`, `.scss`, `.sass`, `.less`, and `.woff` asset imports without blocking graph traversal.
-- Split `src/ruttla/checks/web/rules.py` into `pwa.py`, `layout.py`, and `legal.py` (`rules.py` now 605 lines) and regenerated `docs/RULES.md`.
-- Hardened registry baseline/golden verification (`tests/golden/check_ids.txt`, `tests/golden/check_ids_removed.txt`, `tests/test_baseline.py`, `tests/test_golden.py`).
-
-## Physical safe-area spacing ownership (2026-11-04)
-
-- Added advisory `web.safe_area_margin_padding_doubled`: same physical inset in
-  margin and padding of one CSS declaration block, including local shorthand
-  expansion and important overrides. No new blocking default or target execution.
-- Healthy/isolated-defect, lexical, scope, unknown and CLI policy cases; device
-  geometry, native inset behavior and cross-block cascade remain unmeasured.
-- Repeatable offline verification: `scripts/verify-safe-area.py`.
-- Narrowed ignored-artifact scanning for inert register/result/finding metadata
-  and docstrings; healthy/isolated-read controls retain executable dependencies.
-
-## Aggregate proof writer coverage (2026-11-02)
-
-- Added warning `quality.contract_proof_without_runner_writer`, relating explicit
-  proof IDs to actual Python receipt writers reached by shell/Python aggregate runners.
-- Healthy, original-defect, absent-subject and lexical/scope controls; unsupported
-  orchestration stays unmeasured. No target execution or new hard default rule.
-- Public scope and false-positive boundaries: `docs/PROOF_RUNNER.md`.
-
-## Derived runtime proof inputs (2026-11-01)
-
-- Version-1 proof contracts accept `source_globs`, `exclude_globs` and scoped
-  `include_ignored_globs` alongside unchanged exact `sources` lists. Each
-  snapshot derives a deterministic input set using local Git plumbing.
-- New files and removals invalidate receipts. Missing mandatory inputs, empty
-  selection and unavailable inventories report invalid input (ERROR/exit 3),
-  with an action message rather than a scan traceback. Stale receipts remain
-  FAIL/exit 1; malformed-schema handling is preserved.
-- Existing rule/receipt IDs and formats remain stable; no target-code execution,
-  network access, telemetry or new hard default rule.
-
-## Godot scroll gesture coverage advisory (2026-11-01)
-
-- Added `godot.scroll_without_drag_probe`: scroll lists with buttons/cards
-  warn when their nearest Godot project has no drag-scroll probe call.
-- Candidates are counted independently of findings. Missing subjects remain
-  unmeasured; programmatic visibility, comments, strings, method definitions
-  and probe-internal calls cannot substitute for an application call.
-- Source presence only, offline and advisory by default. Custom gesture tests
-  using other method names need review; runtime/device success is not inferred.
-
-## Finalized ZIP validation (2026-10-26)
-
-- Added advisory `python.zip_crc_before_writer_closed`: literal writable
-  ZipFile contexts must close before final CRC validation. Imported aliases,
-  reader shadows, rebinding and deferred scope have bounded controls.
-- Documented portable byte-exact preset restoration and separate Godot
-  packaged-resource/editor versus exported-runtime proof. Account-token and
-  public-readiness lessons remain guidance where offline inference is unsafe.
-
-## Local Swift package prerequisites (2026-10-22)
-
-- Added advisory `apple.swift_package_local_dependency_missing` for direct
-  literal local dependencies whose Package.swift is absent before resolution.
-- Healthy installed packages precede missing-directory/manifest controls;
-  dynamic/interpolated/external paths and source examples remain unmeasured.
-- No repository access, target-code execution or native-build claim.
-
-
-## Web state scope and behavior evidence (2026-10-18)
-
+#### Web state scope and behavior evidence (2026-10-18)
 - Corrected `web.loading_without_null_state` false positives for ordinary
   dialog/activity/checkbox booleans. Only explicit nullable-boolean contracts
   with literal initializers are reviewed; indirect semantics stay unmeasured.
@@ -269,47 +334,7 @@ only through `ruttla rule test`.
 - Validated existing evidence contracts with an external reference runner and
   separate runtime/receipt counterprobes. No new default execution or auth rule.
 
-## Godot: typed lambda over freed objects (2026-10-14)
-
-- New TOML rule `godot.typed_lambda_on_freed_objects` (error): a `filter`/`any`/`all`
-  lambda with a typed parameter that checks `is_instance_valid` fails on the
-  conversion of a freed object before the check runs. `Variant` is excluded.
-- Fail and pass fixtures; old project state reports one finding, the fix none.
-
-## Explicit XCFramework architecture inspection (2026-10-13)
-
-- Added an opt-in offline Mach-O/fat/ar-to-XCFramework metadata checker and
-  operation guide, preserving normal inventory and size limits. Unknown inputs
-  remain unmeasured; no target execution or default rule registration.
-- Added six tests and actual healthy/single-defect controls. Native build,
-  installation, start, interaction and screenshot evidence remain separate.
-
-## Integration evidence and storage guidance (2026-10-10)
-
-- Added authenticated Realtime/cross-account controls, account cache isolation,
-  independent UI persistence checks and bounded native replay evidence.
-- Documented canonical contract freeze, recovered-worker failures, real Android
-  compiler versus runtime proof and measured, permission-bound cache retention.
-- Documentation only; no new rule, runtime execution, exemption or publication.
-
-## Simulator environment evidence (2026-10-09)
-
-- Public guidance distinguishes SSH/device-list readiness from an actual bounded
-  simulator boot, records host/session symptoms without claiming a root cause,
-  and requires explicit authorization for shared-service restarts.
-- Cleanup diagnostics preserve the primary error and remain separate from test
-  success. Local runner controls do not establish remote OS responsiveness.
-- Terminal migration failure with exit zero is now documented. Project runtime
-  contracts require named boot-complete cases; healthy and isolated defective
-  output probes reject false success. No global host-cause heuristic was added.
-- Actual app UI additionally requires complete resources, real test targets and
-  device-bound screenshot attachments. Final scans wait for stable receipts; a
-  concurrent receipt replacement invalidated an intermediate input snapshot.
-- Documentation only: no new check, runtime execution, native-evidence exemption,
-  commit or push. Existing rule/code changes remain untouched.
-
-## Native test project and technical-string scopes (2026-10-09)
-
+#### Native test project and technical-string scopes (2026-10-09)
 - Fixed false positives for machine identifiers containing the configured brand,
   duplicate case variants of that brand, and parseable Python bootstrap snippets.
   Explicit UI literals still produce findings, including multiline sinks; this is
@@ -325,8 +350,7 @@ only through `ruttla rule test`.
   scan: 16 PASS, 28 UNMEASURED, zero findings. Rule catalogue check passed.
   No new rule IDs, network execution, commit or push.
 
-## Swift method isolation (2026-10-09)
-
+#### Swift method isolation (2026-10-09)
 - Fixed `apple.observable_state_mutated_off_main` false positives for method-level
   `@MainActor`, including a preceding availability attribute and access modifier.
   An attribute on a neighbouring method/property or in a comment still cannot
@@ -335,69 +359,25 @@ only through `ruttla rule test`.
   Full self-test: 757/757; unittest suite: 308 tests, three optional skips.
   Strict self-scan: 16 PASS, 28 UNMEASURED, no findings.
 
-## WPF dialog scroll topology (2026-10-08)
-
-- Added advisory `dotnet.wpf_dialog_unscrollable_auto_content`: XML topology
-  detects simple height-limited, content-sized auto forms without a scroll path.
-  Whole-content ScrollViewer and star content rows are healthy structural controls.
-  Disabled, collapsed and resource/template-only scroll paths do not hide defects.
-  Dynamic sizing, custom controls and local list-only scrolling remain unmeasured.
-  Python is necessary for ancestry/row relationships; regex rule v0 cannot express
-  that scope safely. No target code is executed, and no native UI approval claimed.
-- Public WPF guidance covers viewport/button reachability, staged cancellation,
-  persistent-board snapshots and atomic slot-safe writes. Existing runtime-proof
-  contracts cover source freshness for project database tests, not native UI.
-- Local branch only; no commit or push.
-
-## Capacitor plugin thenable and required-reason APIs (2026-10-07)
-
-- Added `web.capacitor_plugin_resolved_from_promise` (warning, TOML). A
-  Capacitor plugin proxy answers `then`; returning it from an async arrow or a
-  `.then` hangs forever. Found on device in Merkma (blank app, all tests
-  green). Four fixtures; fires on Merkma's broken revision, silent on the fix.
-- Added `apple.required_reason_api_undeclared` (error, Python: resolves local
-  SPM packages from `Package.swift`, including under `node_modules`, and
-  compares their Swift sources with package and app privacy manifests, plus
-  the manifest's presence in `project.pbxproj`). Missing local packages and
-  macOS-only apps are unmeasured. Package paths and links that resolve outside
-  the scan root are never read (unmeasured). Nine self-tests plus three root
-  boundary tests. Real positives: Merkma
-  (`@capacitor/preferences` → `UserDefaults`) and eight iOS repos without any
-  `PrivacyInfo.xcprivacy`.
-- Added `web.capacitor_oauth_without_native_return` (entry was missing since
-  2026-10-07, commit 4a722a8).
-- Public guideline families `capacitor-plugin-thenable`, `required-reason-api`;
-  catalogue regenerated.
-
-## Brand candidates skip app plugin packages (2026-10-07)
-
+#### Brand candidates skip app plugin packages (2026-10-07)
 - `_brand_candidates` no longer reads brand words from a `package.json` that carries a Capacitor (`capacitor.ios`/`.android`) or Cordova plugin manifest. A local plugin named `merkma-apple-sign-in` turned "apple" and "sign" into brand anchors, and every "Mit Apple fortfahren" became a `brand.hardcoded_in_display` finding (18 in Merkma, now 0, check still measured). Three new controls: plugin words pass, the real brand next to a plugin still fails, a nested package without plugin manifest still counts.
 
-## Godot scene ownership ordering (2026-10-07)
-
+#### Godot scene ownership ordering (2026-10-07)
 - `godot.add_child_before_configure` no longer treats native `Node.owner` after parenting as late gameplay configuration. Owner must be an ancestor, so the old fix direction was invalid for PackedScene builders. Later custom configuration remains detected; three new healthy/defect controls.
 
-## REST mock select projection (2026-10-06)
+### Deprecated
 
-- Added `web.rest_mock_ignores_select` (warning, Python: the finding is the
-  absence of `select` handling in a file, which the lookaround-free engine
-  regex cannot express). A Playwright mock that answers `/rest/v1/` with full
-  rows hides pages that read columns their query never selects. Three
-  healthy/defect/unmeasured fixtures; measured against a real broken and fixed
-  harness and one further real finding. Guideline section and public
-  guideline family `rest-mock-select` added; catalogue regenerated.
+- `ruttla-rule/0` declarative rule format (use `ruttla-rule/1`; readable for 1.x, removal not before 2.0).
+- JSON report `tool` field (`master_quality_gate`; use `tool_name` = `ruttla`, removal not before 2.0).
+- Legacy shims `master_gate.py` and `core.py` (use `ruttla` or `python -m ruttla`; kept for 1.x).
+- Legacy profile filename `.qualitygate.toml` (use `.ruttla.toml`; kept for 1.x, removal not before 2.0).
 
-## Godot CSV reference guard (2026-10-06)
+### Upgrade from 0.x
 
-- Extended `i18n.catalog_key_parity`: configured CSV catalogs are checked against literal `tr()` calls, scene text keys and explicit title/description/name/unlock key fields. Missing keys in both locales are detected even when catalog parity passes.
-- Reference scope follows the nearest `project.godot` and configured valid CSV files. Unconfigured/dynamic/non-CSV references do not count as measured; existing catalog-parity coverage remains separate. Target code is never executed. Import freshness and rendered labels still require engine evidence.
-- Nine added healthy/isolated defect/unknown controls; 645/645 total self-test probes. CLI tests verify four independent defects and cross-project isolation. Full suite: 297 tests, 294 passed and three optional skips. Full and changed-only scans: 13 PASS, 26 UNMEASURED, no blockers/advisories; generated catalog current. Existing unrelated working-tree changes are preserved.
-
-
-Format: Keep a Changelog; versions: SemVer (ADR-0007). Rule IDs are listed
-when added, changed or deprecated.
-- Clean baseline plus this change: 636/636 self-test probes; 297 unit/contract tests (294 passed, three optional skips); strict full scan 14 PASS, 25 UNMEASURED, no blockers/advisories; generated catalogue current.
-
+- **Finding severity (since 2026-10-30):** Per-finding severities (for example downgrades in test files) are preserved unless `[severity]` in `.ruttla.toml` explicitly overrides the rule; an `info` finding is raised only by `error`, not by `warning` (`docs/CONTRACTS.md`).
+- **Profile `[severity]` validation:** Any `[severity]` key matching no known rule (except `hub.*`) now exits `3` (`invalid_config`) instead of being silently ignored.
+- **Default-blocking rules without a profile:** 20 rules no longer block without a profile (they remain `error` and block with a profile or `--strict`), while 3 rules (`dotnet.wpf_thickness_two_args`, `dotnet.wpf_style_set_twice`, `godot.theme_override_slash_syntax`) now block without a profile.
+- **Deprecated 0.x shims and names:** Replace `master_gate.py` / `core.py` with `ruttla` (`python -m ruttla`), `.qualitygate.toml` with `.ruttla.toml`, `ruttla-rule/0` with `ruttla-rule/1`, and JSON `tool` with `tool_name`.
 
 ## [Unreleased] — 0.1.0 (public preview)
 
@@ -496,3 +476,5 @@ when added, changed or deprecated.
 
 ### Maintainer
 - `autopush.sh` moved to `scripts/maintainer/` (not part of the contributor flow).
+
+- Clean baseline plus this change: 636/636 self-test probes; 297 unit/contract tests (294 passed, three optional skips); strict full scan 14 PASS, 25 UNMEASURED, no blockers/advisories; generated catalogue current.

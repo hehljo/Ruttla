@@ -38,7 +38,7 @@ never executed. Network access happens only when explicitly running `ruttla upda
 > Release line: 0.1.0. German version: [README.de.md](README.de.md).
 <!-- ruttla:version:end -->
 <!-- ruttla:counts:begin -->
-> Zählwerte (generiert): 223 Regeln in 8 Packs · 1235/1235 Sabotage-Proben · 662 Tests gesammelt
+> Zählwerte (generiert): 223 Regeln in 8 Packs · 1235/1235 Sabotage-Proben · 671 Tests gesammelt
 <!-- ruttla:counts:end -->
 
 ## Built for Coding Agents & LLMs
@@ -59,9 +59,15 @@ ruttla . --format agent                # one line per finding, for scripts and a
 ruttla . --format json                 # full report (schemas/report.schema.json)
 ruttla . --sarif ruttla.sarif          # SARIF 2.1.0 for GitHub code scanning
 ruttla . --changed-only origin/main    # only changed + untracked files
-ruttla --list [--format json|markdown] # rule catalog
+ruttla --list                          # rule catalog
+ruttla --list --format json            # JSON catalog (or --format markdown)
 ruttla --explain secrets.hardcoded_credential
 ruttla --self-test                     # shake the gates themselves
+```
+
+Locally in a cloned repository:
+```bash
+python -m pip install -e .
 ```
 
 From a checkout without installing: `python3 master_gate.py …` (identical).
