@@ -289,6 +289,18 @@ class AddSyncTest(TempCase):
         self.assertFalse((self.tmp / hub.LOCKFILE).exists())
         self.assertFalse((self.tmp / hub.STORE / "demo").exists())
 
+    def test_sync_restores_missing_signature_bundle(self) -> None:
+        fake = FakeHub(package())
+        self._add(fake)
+        bundle_name = hub.PACKAGE_FILE + hub.BUNDLE_SUFFIX
+        bundle = self.tmp / hub.STORE / "demo" / bundle_name
+        bundle.unlink()
+        with mock.patch.object(hub, "_fetch", fake), \
+                mock.patch.object(hub, "verify_signature") as verify:
+            hub.sync(self.tmp)
+        verify.assert_called_once_with(fake.raw, fake.assets["demo-1.0.0.json" + hub.BUNDLE_SUFFIX])
+        self.assertEqual(bundle.read_bytes(), verify.call_args.args[1])
+
 
 class SymlinkTest(TempCase):
     """Ein Link im Prüfziel darf add/sync/remove nicht aus dem Projekt führen."""
@@ -571,6 +583,17 @@ class LocalPackageTest(TempCase):
         proc = self._scan(engine)
         self.assertEqual(proc.returncode, EXIT_CRASH, proc.stdout[-2000:])
         self.assertIn("eigen", proc.stdout + proc.stderr)
+
+    def test_rule_without_required_metadata_is_invalid_input(self) -> None:
+        rule = next((self.src / "rules").rglob("*.toml"))
+        text = rule.read_text(encoding="utf-8")
+        rule.write_text("\n".join(line for line in text.splitlines()
+                                    if not line.startswith("title = ")), encoding="utf-8")
+        proc = self._scan(require_engine(self))
+        self.assertEqual(proc.returncode, EXIT_CRASH)
+        state = json.loads(proc.stdout)["runner_state"]
+        self.assertEqual(state["id"], "hub_lock_mismatch")
+        self.assertIn(rule.name, state["message"])
 
     def test_same_name_installed_and_local_aborts(self) -> None:
         raw = hub.canonical(named("eigen"))

@@ -221,6 +221,20 @@ class InputAndGitTests(unittest.TestCase):
             with self.assertRaises(ChangedFilesError):
                 Context("/repo/sub", Config()).changed_files("HEAD")
 
+    def test_changed_files_uses_read_only_git_invocations(self) -> None:
+        top = subprocess.CompletedProcess([], 0, stdout="/repo\n", stderr="")
+        changed = subprocess.CompletedProcess([], 0, stdout=b"inside.py\0", stderr=b"")
+        empty = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
+        with mock.patch("ruttla.git.subprocess.run", side_effect=[top, changed, empty]) as run:
+            self.assertEqual(Context("/repo", Config()).changed_files("HEAD"), ["inside.py"])
+        for call in run.call_args_list:
+            self.assertIn("core.fsmonitor=false", call.args[0])
+            self.assertEqual(call.kwargs["env"]["GIT_OPTIONAL_LOCKS"], "0")
+            self.assertEqual(call.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
+            self.assertEqual(call.kwargs["stdin"], subprocess.DEVNULL)
+        self.assertIn("--no-ext-diff", run.call_args_list[1].args[0])
+        self.assertIn("--no-textconv", run.call_args_list[1].args[0])
+
 
 class ReportTests(unittest.TestCase):
     def make_report(self, max_findings: int) -> dict:

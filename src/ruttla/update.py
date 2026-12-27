@@ -241,10 +241,17 @@ def _update(channel: str) -> None:
               "(cargo build --release --manifest-path engine/Cargo.toml, dann RUTTLA_ENGINE_BIN).",
               file=sys.stderr)
         return
-    path = install_engine(data, f"ruttla-engine{exe}", sysconfig.get_path("scripts"))
-    check = subprocess.run([path, "--version"], check=False, capture_output=True, text=True)
+    try:
+        path = install_engine(data, f"ruttla-engine{exe}", sysconfig.get_path("scripts"))
+    except OSError as exc:
+        raise UpdateError("Engine konnte nicht installiert werden. Prüfe die Zielumgebung.") from exc
+    try:
+        check = subprocess.run([path, "--version"], check=False, capture_output=True,
+                               text=True, timeout=TIMEOUT_S)
+    except (OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as exc:
+        raise UpdateError(f"Installierte Engine startet nicht ({path}).") from exc
     if check.returncode != 0:
-        raise UpdateError(f"Installierte Engine startet nicht ({path}): {check.stderr.strip()}")
+        raise UpdateError(f"Installierte Engine startet nicht ({path}, Exit {check.returncode}).")
     print(f"Engine installiert: {path} ({check.stdout.strip()})")
 
 

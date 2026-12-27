@@ -68,11 +68,13 @@ class UpdateCommandTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def _run(self, urls: dict[str, bytes], *, pip_rc: int = 0, argv: list[str] | None = None,
-             target: str | None = TARGET):
+             target: str | None = TARGET, engine_error: OSError | None = None):
         def fake_run(cmd, **_kw):
             self.calls.append(list(cmd))
             if cmd[1:3] == ["-m", "pip"]:
                 return subprocess.CompletedProcess(cmd, pip_rc)
+            if engine_error is not None:
+                raise engine_error
             return subprocess.CompletedProcess(cmd, 0, stdout="ruttla-engine 0.1.0", stderr="")
         out, err = io.StringIO(), io.StringIO()
         with (
@@ -196,6 +198,12 @@ class UpdateCommandTests(unittest.TestCase):
             result = run_update([])
         self.assertEqual(result, EXIT_CRASH)
         self.assertIn("konnte pip nicht starten", stderr.getvalue())
+
+    def test_engine_start_failure_is_exit_three(self) -> None:
+        code, out, err = self._run(_release(), engine_error=PermissionError("execution denied"))
+        self.assertEqual(code, EXIT_CRASH)
+        self.assertIn("Engine startet nicht", err)
+        self.assertNotIn("ist aktualisiert", out)
 
     def test_no_api_request_only_release_downloads(self) -> None:
         # Die Releases-API ist ohne Anmeldung auf 60 Abfragen/h je IP begrenzt.

@@ -456,7 +456,9 @@ def sync(root: Path, force: bool = False) -> list[str]:
         if saved:
             out.append(saved)
         local = _store(root, name, PACKAGE_FILE)
-        if local.is_file() and sha256(local.read_bytes()) == entry["sha256"]:
+        sigstore_bundle = _store(root, name, PACKAGE_FILE + BUNDLE_SUFFIX)
+        if (local.is_file() and sigstore_bundle.is_file()
+                and sha256(local.read_bytes()) == entry["sha256"]):
             out.append(f"{name} {entry['version']}: aktuell")
             continue
         raw, bundle = download(name, entry["version"], entry["sha256"])
@@ -497,11 +499,25 @@ def local_packages(root: Path) -> list[dict]:
     return pkgs
 
 
+def _package_checks(pkg: dict, origin: str) -> list:
+    from .declarative import make_check
+
+    checks = []
+    for path, text in pkg["rules"].items():
+        rule = tomllib.loads(text)
+        try:
+            rule["tags"] = [*rule.get("tags", []), f"{origin}:{pkg['name']}"]
+            checks.append(make_check(rule))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HubError(f"{path}: fehlende oder ungültige Regelmetadaten") from exc
+    return checks
+
+
 def register_locked(root: Path) -> int:
     """Registriert die Regeln aller Pakete im Lockfile und der eigenen Pakete
     unter ``.ruttla/packages/``; Abweichung = HubError. Kein Netz: was nicht
     lokal und unverändert vorliegt, bricht den Scan ab."""
-    from .declarative import EXTRA_RULE_DIRS, make_check
+    from .declarative import EXTRA_RULE_DIRS
     from .registry import REGISTRY
 
     lock = read_lock(root)
@@ -519,11 +535,8 @@ def register_locked(root: Path) -> int:
         clash = _collisions(pkg, set(REGISTRY))
         if clash:
             raise HubError(f"Eigenes Paket {pkg['name']}: ID-Kollision mit {', '.join(clash)}")
+        checks.extend(_package_checks(pkg, "local"))
         materialize(pkg, work)
-        for text in pkg["rules"].values():
-            rule = tomllib.loads(text)
-            rule["tags"] = [*rule.get("tags", []), f"local:{pkg['name']}"]
-            checks.append(make_check(rule))
     for name, entry in sorted(lock.items()):
         local = _store(root, name, PACKAGE_FILE)
         if not local.is_file():
@@ -538,11 +551,8 @@ def register_locked(root: Path) -> int:
         clash = _collisions(pkg, set(REGISTRY))
         if clash:
             raise HubError(f"Hub-Paket {name}: ID-Kollision mit {', '.join(clash)}")
+        checks.extend(_package_checks(pkg, "hub"))
         materialize(pkg, work)
-        for text in pkg["rules"].values():
-            rule = tomllib.loads(text)
-            rule["tags"] = [*rule.get("tags", []), f"hub:{name}"]
-            checks.append(make_check(rule))
     for check in checks:
         REGISTRY[check.id] = check
     EXTRA_RULE_DIRS.append(work)

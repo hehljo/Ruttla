@@ -11,6 +11,7 @@ import os
 import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import _support  # noqa: F401  (Importpfad, eigenes Statistikverzeichnis)
 from _support import make_tree
@@ -127,6 +128,14 @@ class BaselineTests(RepoCase):
 
 
 class TrustedRefTests(RepoCase):
+    def test_non_utf8_trusted_profile_is_invalid_config(self) -> None:
+        Path(self.root, ".ruttla.toml").write_bytes(b"\xff")
+        self.commit("incorrect encoding")
+        code, report = self.scan("--trusted-ref", "main")
+        self.assertEqual(code, 3)
+        self.assertEqual(report["runner_state"]["id"], "invalid_config")
+        self.assertIn(".ruttla.toml", report["runner_state"]["message"])
+
     def test_local_baseline_does_not_count_against_trusted_ref(self) -> None:
         run("baseline", "create", self.root, "--reason", "Agent",
             "--expires", (TODAY + dt.timedelta(days=30)).isoformat())
@@ -154,6 +163,17 @@ class TrustedRefTests(RepoCase):
 
 
 class GuardTests(RepoCase):
+    def test_guard_diff_uses_read_only_git_invocations(self) -> None:
+        empty = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
+        tracked = subprocess.CompletedProcess([], 0, stdout=b"inside.py\0", stderr=b"")
+        with mock.patch("ruttla.guard.subprocess.run", side_effect=[empty, tracked, empty]) as git:
+            self.assertEqual(guard.changed(self.root, "HEAD"), ["inside.py"])
+        for call in git.call_args_list:
+            self.assertIn("core.fsmonitor=false", call.args[0])
+            self.assertEqual(call.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
+        self.assertIn("--no-ext-diff", git.call_args_list[1].args[0])
+        self.assertIn("--no-textconv", git.call_args_list[1].args[0])
+
     def guard(self) -> tuple[int, str]:
         code, out, _ = run("guard", self.root, "--base", "main")
         return code, out

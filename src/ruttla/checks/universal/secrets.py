@@ -469,12 +469,17 @@ def check_secrets(ctx: Context) -> CheckResult:
                     r"(?i)(process\.env|import\.meta\.env|os\.environ|Deno\.env|//|#)", raw
                 ):
                     continue
+                masked = raw.replace(m.group(0), "«…»")
+                if any(candidate.search(masked) for candidate, _ in patterns):
+                    # The first match decides the finding. Further matches must
+                    # still be kept out of its evidence.
+                    masked = "«…»"
                 findings.append(Finding(
                     check_id="secrets.hardcoded_credential",
                     severity=Severity.WARNING if words_only or (is_aux and label in AUX_HERABSTUFBAR) else Severity.ERROR,
                     message=f"{label} im Quelltext gefunden.",
                     file=sf.rel, line=idx,
-                    evidence=snippet(re.sub(re.escape(m.group(0)), "«…»", raw)),
+                    evidence=snippet(masked),
                     fix="Aus einer Umgebungsvariablen beziehen und als Geheimnis "
                         "markieren, nicht nur setzen. Danach den Schlüssel rotieren "
                         "— was im Verlauf steht, ist kompromittiert.",

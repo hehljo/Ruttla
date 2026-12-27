@@ -21,6 +21,7 @@ import sys
 import tomllib
 from dataclasses import dataclass
 
+from .git import run_local_git
 from .models import CheckResult, ConfigError, Status
 from .reporting.sarif import fingerprint
 
@@ -52,8 +53,7 @@ def verify_ref(root: str, ref: str) -> None:
     if not ref or ref.startswith("-") or "\0" in ref:
         raise ConfigError("Ungültige Git-Referenz für --trusted-ref.")
     try:
-        probe = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet",
-                                f"{ref}^{{commit}}"], capture_output=True, timeout=30)
+        probe = run_local_git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
     except (OSError, subprocess.SubprocessError) as exc:
         raise ConfigError(f"Git-Aufruf fehlgeschlagen: {exc}") from exc
     if probe.returncode != 0:
@@ -64,19 +64,20 @@ def verify_ref(root: str, ref: str) -> None:
 def read_at_ref(root: str, ref: str, rel: str) -> str | None:
     """Inhalt von ``rel`` (relativ zu ``root``) in ``ref``; None = dort nicht vorhanden."""
     try:
-        listed = subprocess.run(["git", "-C", root, "ls-tree", "--name-only", ref, "--",
-                                 rel], capture_output=True, timeout=30)
+        listed = run_local_git(root, "ls-tree", "--name-only", ref, "--", rel)
         if listed.returncode != 0:
             raise ConfigError(os.fsdecode(listed.stderr).strip() or f"git ls-tree {ref}")
         if not listed.stdout.strip():
             return None
-        shown = subprocess.run(["git", "-C", root, "show", f"{ref}:./{rel}"],
-                               capture_output=True, timeout=30)
+        shown = run_local_git(root, "show", f"{ref}:./{rel}")
     except (OSError, subprocess.SubprocessError) as exc:
         raise ConfigError(f"Git-Aufruf fehlgeschlagen: {exc}") from exc
     if shown.returncode != 0:
         raise ConfigError(os.fsdecode(shown.stderr).strip() or f"git show {ref}:{rel}")
-    return shown.stdout.decode("utf-8")
+    try:
+        return shown.stdout.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ConfigError(f"{ref}:{rel} ist kein UTF-8.") from exc
 
 
 def profile_at_ref(root: str, ref: str):

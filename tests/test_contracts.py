@@ -107,6 +107,17 @@ class ExitCodeContractTests(unittest.TestCase):
 
 
 class ReportFormatTests(unittest.TestCase):
+    def test_credential_evidence_does_not_repeat_other_matches_on_the_line(self) -> None:
+        other = "ghp_" + "b" * 36
+        source = f'const first = "{TOKEN}", second = "{other}";\n'
+        with make_tree({"a.ts": source}) as tmp:
+            proc = cli(tmp, "--check", "secrets.hardcoded_credential", "--format", "json")
+        self.assertEqual(proc.returncode, EXIT_FAILED)
+        finding = json.loads(proc.stdout)["results"][0]["findings"][0]
+        self.assertEqual(finding["line"], 1)
+        self.assertFalse(any(value in proc.stdout + proc.stderr for value in (TOKEN, other)),
+                         "the report includes an unmasked synthetic credential")
+
     def test_json_report_validates_against_published_schema(self) -> None:
         if jsonschema is None:
             self.skipTest("jsonschema not installed")

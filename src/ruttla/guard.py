@@ -19,6 +19,8 @@ import re
 import subprocess
 import sys
 
+from .git import run_local_git
+
 # Pfade, deren Änderung die Prüfung selbst verändert. Ein Präfix mit "/" am Ende
 # deckt den ganzen Ordner.
 POLICY_PATHS = (".ruttla.toml", ".qualitygate.toml", ".ruttla/", ".github/workflows/",
@@ -53,7 +55,7 @@ class GuardError(RuntimeError):
 
 def _git(root: str, *args: str) -> bytes:
     try:
-        done = subprocess.run(["git", "-C", root, *args], capture_output=True, timeout=60)
+        done = run_local_git(root, *args, timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
         raise GuardError(f"Git-Aufruf fehlgeschlagen: {exc}") from exc
     if done.returncode != 0:
@@ -76,7 +78,8 @@ def changed(top: str, base: str) -> list[str]:
     if not base or base.startswith("-") or "\0" in base:
         raise GuardError("Ungültige Git-Referenz für --base.")
     _git(top, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
-    names = _git(top, "diff", "--name-only", "--no-renames", "-z", base, "--")
+    names = _git(top, "diff", "--no-ext-diff", "--no-textconv", "--name-only",
+                 "--no-renames", "-z", base, "--")
     extra = _git(top, "ls-files", "--others", "--exclude-standard", "-z")
     return sorted({os.fsdecode(n) for n in (names + extra).split(b"\0") if n})
 

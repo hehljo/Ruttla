@@ -12,6 +12,18 @@ import subprocess
 from .models import ChangedFilesError
 
 
+def run_local_git(root: str, *args: str, text: bool = False,
+                  timeout: int = 30) -> subprocess.CompletedProcess:
+    """Run a local Git read without repository redirects, hooks or transports."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1",
+               GIT_ALLOW_PROTOCOL="")
+    return subprocess.run(
+        ["git", "-c", "core.fsmonitor=false", "-C", root, *args],
+        env=env, stdin=subprocess.DEVNULL, capture_output=True, text=text, timeout=timeout,
+    )
+
+
 def changed_files(scan_root: str, base: str) -> list[str]:
     """Geänderte Dateien gegen eine Basis, relativ zu ``scan_root``.
 
@@ -23,10 +35,7 @@ def changed_files(scan_root: str, base: str) -> list[str]:
     if not base or base.startswith("-") or "\0" in base:
         raise ChangedFilesError("Ungültige Git-Referenz für --changed-only.")
     try:
-        top = subprocess.run(
-            ["git", "-C", scan_root, "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, timeout=30,
-        )
+        top = run_local_git(scan_root, "rev-parse", "--show-toplevel", text=True)
     except (OSError, subprocess.SubprocessError) as exc:
         raise ChangedFilesError(f"Git-Aufruf fehlgeschlagen: {exc}") from exc
     if top.returncode != 0:
@@ -44,16 +53,10 @@ def changed_files(scan_root: str, base: str) -> list[str]:
     root_rel = os.path.relpath(root, repo_root)
     pathspec = "." if root_rel == "." else root_rel.replace(os.sep, "/")
     try:
-        diff = subprocess.run(
-            ["git", "-C", repo_root, "diff", "--name-only", "-z", base,
-             "--", pathspec],
-            capture_output=True, timeout=30,
-        )
-        untracked = subprocess.run(
-            ["git", "-C", repo_root, "ls-files", "--others",
-             "--exclude-standard", "-z", "--", pathspec],
-            capture_output=True, timeout=30,
-        )
+        diff = run_local_git(repo_root, "diff", "--no-ext-diff", "--no-textconv",
+                             "--name-only", "-z", base, "--", pathspec)
+        untracked = run_local_git(repo_root, "ls-files", "--others",
+                                  "--exclude-standard", "-z", "--", pathspec)
     except (OSError, subprocess.SubprocessError) as exc:
         raise ChangedFilesError(f"Git-Diff fehlgeschlagen: {exc}") from exc
     if diff.returncode != 0:
