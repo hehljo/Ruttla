@@ -12,20 +12,20 @@
       "error": 0,
       "fail": 0,
       "pass": 11,
-      "unmeasured": 44
+      "unmeasured": 49
     },
     "ci": true,
-    "commit": "2118b1a27e283fb39563c97b3f176e42ad89defa",
+    "commit": "b8acb74ba3f526f099cd23631b54a2f9e1be2637",
     "exit_code": 0,
-    "files_scanned": 320,
+    "files_scanned": 365,
     "platforms": [
       "python"
     ],
-    "recorded_at": "2026-11-21T18:25:32+00:00",
+    "recorded_at": "2026-12-27T16:05:20+00:00",
     "report_schema": "1.1",
-    "rules_digest": "73ecf5f3f4b992cb",
-    "rules_run": 55,
-    "run_url": "https://github.com/hehljo/Ruttla/actions/runs/44935431134",
+    "rules_digest": "602a3e71f8a7bae9",
+    "rules_run": 60,
+    "run_url": "https://github.com/hehljo/Ruttla/actions/runs/52134766324",
     "ruttla_version": "0.1.0.dev0",
     "schema": "ruttla-card/1",
     "verdict": "green"
@@ -34,17 +34,17 @@
   "schema": "ruttla-card/1",
   "totals": {
     "blocking_first": 0,
-    "blocking_free_streak": 5,
+    "blocking_free_streak": 6,
     "blocking_now": 0,
     "findings_down": 0,
     "findings_first": 0,
     "findings_now": 0,
     "findings_up": 1,
     "first_recorded": "2026-11-04T21:14:23+00:00",
-    "last_recorded": "2026-11-21T18:25:32+00:00",
+    "last_recorded": "2026-12-27T16:05:20+00:00",
     "rules_with_fewer_findings": {},
-    "scans": 5,
-    "scans_ci": 4,
-    "transitions_not_comparable": 1
+    "scans": 6,
+    "scans_ci": 5,
+    "transitions_not_comparable": 2
   }
 }
