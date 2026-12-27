@@ -217,7 +217,7 @@ class InputAndGitTests(unittest.TestCase):
         top = subprocess.CompletedProcess([], 0, stdout="/repo\n", stderr="")
         diff = subprocess.CompletedProcess([], 0, stdout=b"../escape.py\0", stderr=b"")
         untracked = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
-        with mock.patch.object(core.subprocess, "run", side_effect=[top, diff, untracked]):
+        with mock.patch.object(core.subprocess, "run", side_effect=[top, untracked, diff, untracked]):
             with self.assertRaises(ChangedFilesError):
                 Context("/repo/sub", Config()).changed_files("HEAD")
 
@@ -225,15 +225,15 @@ class InputAndGitTests(unittest.TestCase):
         top = subprocess.CompletedProcess([], 0, stdout="/repo\n", stderr="")
         changed = subprocess.CompletedProcess([], 0, stdout=b"inside.py\0", stderr=b"")
         empty = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
-        with mock.patch("ruttla.git.subprocess.run", side_effect=[top, changed, empty]) as run:
+        with mock.patch("ruttla.git.subprocess.run", side_effect=[top, empty, changed, empty]) as run:
             self.assertEqual(Context("/repo", Config()).changed_files("HEAD"), ["inside.py"])
         for call in run.call_args_list:
             self.assertIn("core.fsmonitor=false", call.args[0])
             self.assertEqual(call.kwargs["env"]["GIT_OPTIONAL_LOCKS"], "0")
             self.assertEqual(call.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
             self.assertEqual(call.kwargs["stdin"], subprocess.DEVNULL)
-        self.assertIn("--no-ext-diff", run.call_args_list[1].args[0])
-        self.assertIn("--no-textconv", run.call_args_list[1].args[0])
+        self.assertIn("--no-ext-diff", run.call_args_list[2].args[0])
+        self.assertIn("--no-textconv", run.call_args_list[2].args[0])
 
 
 class ReportTests(unittest.TestCase):

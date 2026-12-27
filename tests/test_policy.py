@@ -17,6 +17,7 @@ import _support  # noqa: F401  (Importpfad, eigenes Statistikverzeichnis)
 from _support import make_tree
 
 from ruttla import baseline, cli, guard
+from ruttla.git import changed_files
 
 CHECK = "secrets.hardcoded_credential"
 SECRET = hashlib.sha256(b"ruttla-policy").hexdigest()[:36]
@@ -166,13 +167,36 @@ class GuardTests(RepoCase):
     def test_guard_diff_uses_read_only_git_invocations(self) -> None:
         empty = subprocess.CompletedProcess([], 0, stdout=b"", stderr=b"")
         tracked = subprocess.CompletedProcess([], 0, stdout=b"inside.py\0", stderr=b"")
-        with mock.patch("ruttla.guard.subprocess.run", side_effect=[empty, tracked, empty]) as git:
+        with mock.patch("ruttla.guard.subprocess.run", side_effect=[empty, empty, tracked, empty]) as git:
             self.assertEqual(guard.changed(self.root, "HEAD"), ["inside.py"])
         for call in git.call_args_list:
             self.assertIn("core.fsmonitor=false", call.args[0])
             self.assertEqual(call.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "")
-        self.assertIn("--no-ext-diff", git.call_args_list[1].args[0])
-        self.assertIn("--no-textconv", git.call_args_list[1].args[0])
+        self.assertIn("--no-ext-diff", git.call_args_list[2].args[0])
+        self.assertIn("--no-textconv", git.call_args_list[2].args[0])
+
+    @unittest.skipIf(os.name == "nt", "executable shell filter requires POSIX")
+    def test_worktree_diff_never_runs_filters_of_the_scanned_repository(self) -> None:
+        marker = Path(self.root, ".git", "executed")
+        self.write(".gitattributes", "*.ts filter=evil\n")
+        self.commit("attributes")
+        for kind in ("clean", "process"):
+            self.git("config", f"filter.evil.{kind}", f"touch '{marker}'; cat")
+        self.git("config", "filter.evil.required", "true")
+        self.write("src/a.ts", "const changed = 1;\n")
+        self.assertEqual(guard.changed(self.root, "HEAD"), ["src/a.ts"])
+        self.assertEqual(changed_files(self.root, "HEAD"), ["src/a.ts"])
+        self.assertFalse(marker.exists())
+        # Gegenprobe: ohne Schutz läuft der Filter wirklich
+        subprocess.run(["git", "-C", self.root, "diff", "--name-only", "HEAD"], capture_output=True)
+        self.assertTrue(marker.exists())
+
+    def test_unreadable_base_file_is_an_error_not_an_empty_file(self) -> None:
+        self.assertEqual(guard._old(self.root, "HEAD", "src/missing.ts"), "")
+        blob = self.git("rev-parse", "HEAD:src/a.ts").strip()
+        Path(self.root, ".git", "objects", blob[:2], blob[2:]).unlink()
+        with self.assertRaises(guard.GuardError):
+            guard._old(self.root, "HEAD", "src/a.ts")
 
     def guard(self) -> tuple[int, str]:
         code, out, _ = run("guard", self.root, "--base", "main")

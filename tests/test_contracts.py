@@ -107,6 +107,14 @@ class ExitCodeContractTests(unittest.TestCase):
 
 
 class ReportFormatTests(unittest.TestCase):
+    def test_private_key_evidence_never_contains_the_body_of_a_one_line_key(self) -> None:
+        body = "c3ludGhldGljLWtleS1ib2R5"
+        source = '{"private_key": "-----BEGIN ' + "PRIVATE KEY-----\\n" + body + '\\n-----END ' + 'PRIVATE KEY-----"}\n'
+        with make_tree({"config.json": source}) as tmp:
+            proc = cli(tmp, "--check", "secrets.hardcoded_credential", "--format", "json")
+        self.assertEqual(proc.returncode, EXIT_FAILED)
+        self.assertNotIn(body, proc.stdout + proc.stderr)
+
     def test_credential_evidence_does_not_repeat_other_matches_on_the_line(self) -> None:
         other = "ghp_" + "b" * 36
         source = f'const first = "{TOKEN}", second = "{other}";\n'

@@ -470,9 +470,11 @@ def check_secrets(ctx: Context) -> CheckResult:
                 ):
                     continue
                 masked = raw.replace(m.group(0), "«…»")
-                if any(candidate.search(masked) for candidate, _ in patterns):
+                if label == "Privater Schlüssel" or any(
+                        candidate.search(masked) for candidate, _ in patterns):
                     # The first match decides the finding. Further matches must
-                    # still be kept out of its evidence.
+                    # still be kept out of its evidence. A key pattern only covers
+                    # the header: in one-line JSON the body follows on the same line.
                     masked = "«…»"
                 findings.append(Finding(
                     check_id="secrets.hardcoded_credential",

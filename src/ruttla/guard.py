@@ -85,10 +85,12 @@ def changed(top: str, base: str) -> list[str]:
 
 
 def _old(root: str, base: str, rel: str) -> str:
-    try:
-        return _git(root, "show", f"{base}:./{rel}").decode("utf-8", "replace")
-    except GuardError:
-        return ""  # Datei gab es in REF nicht
+    # Nur eine in REF fehlende Datei zählt als leer. Ist sie dort gelistet, aber nicht
+    # lesbar (etwa im Teilklon), wäre "" ein stiller Freispruch: dann GuardError.
+    listed = _git(root, "ls-tree", "-z", base, "--", rel).split(b"\0")[0]
+    if not listed or listed.split(b" ", 2)[1] != b"blob":
+        return ""
+    return _git(root, "show", f"{base}:./{rel}").decode("utf-8", "replace")
 
 
 def _new(root: str, rel: str) -> str:

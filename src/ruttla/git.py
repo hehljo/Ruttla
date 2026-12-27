@@ -14,14 +14,32 @@ from .models import ChangedFilesError
 
 def run_local_git(root: str, *args: str, text: bool = False,
                   timeout: int = 30) -> subprocess.CompletedProcess:
-    """Run a local Git read without repository redirects, hooks or transports."""
+    """Run a local Git read without repository redirects, hooks, filters or transports."""
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1",
                GIT_ALLOW_PROTOCOL="")
-    return subprocess.run(
-        ["git", "-c", "core.fsmonitor=false", "-C", root, *args],
-        env=env, stdin=subprocess.DEVNULL, capture_output=True, text=text, timeout=timeout,
-    )
+
+    def call(*command: str, as_text: bool) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["git", "-c", "core.fsmonitor=false", *command],
+            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=as_text, timeout=timeout,
+        )
+
+    off: list[str] = []
+    if args and args[0] == "diff":
+        # A worktree diff runs the clean/process commands of .gitattributes filters, and
+        # those commands come from the scanned repository's own configuration.
+        listed = call("-C", root, "config", "--null", "--name-only", "--get-regexp",
+                      r"^filter\..*\.(clean|process|required)$", as_text=False)
+        if listed.returncode not in (0, 1):  # 1 = no filter configured
+            raise subprocess.SubprocessError("Git-Filterkonfiguration ist nicht lesbar")
+        for key in sorted({os.fsdecode(name) for name in listed.stdout.split(b"\0") if name}):
+            if "=" in key or "\n" in key:
+                raise subprocess.SubprocessError("Git-Filtername ist nicht sicher abschaltbar")
+            off += ["-c", key + ("=false" if key.endswith(".required") else "=")]
+        # Submodules bring their own configuration; only their recorded commit counts.
+        args = (args[0], "--ignore-submodules=dirty", *args[1:])
+    return call(*off, "-C", root, *args, as_text=text)
 
 
 def changed_files(scan_root: str, base: str) -> list[str]:
