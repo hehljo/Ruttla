@@ -167,11 +167,14 @@ jobs:
           echo "rules: $count"; test "$count" -ge 90
           "$SMOKE_PY" -m ruttla --self-test --no-color
           set +e
-          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/web/broken" --format agent > broken.txt; broken=$?
-          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/web/healthy" --format agent > healthy.txt; healthy=$?
+          # The web pack only holds advisory rules, so it blocks under --strict; universal blocks by default.
+          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/universal/broken" --format agent > broken.txt; broken=$?
+          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/universal/healthy" --format agent > healthy.txt; healthy=$?
+          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/web/broken" --strict --format agent > strict_broken.txt; strict_broken=$?
+          "$SMOKE_PY" -m ruttla "$GITHUB_WORKSPACE/tests/fixtures/packs/web/healthy" --strict --format agent > strict_healthy.txt; strict_healthy=$?
           set -e
-          echo "broken EXIT: $broken, healthy EXIT: $healthy"
-          test "$broken" -eq 1 && test "$healthy" -eq 0
+          echo "broken EXIT: $broken, healthy EXIT: $healthy, strict: $strict_broken/$strict_healthy"
+          test "$broken" -eq 1 && test "$healthy" -eq 0 && test "$strict_broken" -eq 1 && test "$strict_healthy" -eq 0
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:

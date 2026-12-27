@@ -52,7 +52,8 @@ TREE = {
 def scan(root: str, fmt: str) -> str:
     args = [part for check in CHECKS for part in ("--check", check)]
     out = cli(root, *args, "--max-findings", "1", "--format", fmt).stdout
-    for spelling in {root, os.path.realpath(root)}:
+    # abspath: Unter Windows meldet die CLI den Pfad mit einheitlichen Trennzeichen.
+    for spelling in {root, os.path.abspath(root), os.path.realpath(root)}:
         out = out.replace(json.dumps(spelling)[1:-1], "<ROOT>").replace(spelling, "<ROOT>")
     # Trennzeichen des Systems im absoluten Profilpfad.
     return out.replace("<ROOT>\\\\", "<ROOT>/").replace(json.dumps(__version__), '"<VERSION>"')

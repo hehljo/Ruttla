@@ -15,7 +15,6 @@ import subprocess
 from ruttla.core import (
     CheckResult,
     Context,
-    failed,
     Finding,
     register,
     result_for,

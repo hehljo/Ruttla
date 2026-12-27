@@ -18,7 +18,7 @@ import re
 
 from ruttla.core import (
     Context, CheckResult, Finding, Severity, Status, SelfTestCase,
-    register, unmeasured, result_for, iter_matches, snippet, strip_comments,
+    register, unmeasured, result_for, snippet, strip_comments,
 )
 
 from ._common import NOT_THE_GAME, PLATFORM, _gd

@@ -273,6 +273,16 @@ Up to ten findings per rule were sampled across 128 local repositories and judge
 
 ### Fixed
 
+#### Missed findings and an unbounded read (2026-12-27)
+- `secrets.hardcoded_credential` drops values that call themselves a dummy only in test, script and example
+  paths. Elsewhere they stay visible as a warning: `gate` or `debug` also occur in shipped keys.
+- `supabase.verify_jwt_off_without_signature_check` ends a declaration at the next statement that is not
+  indented, such as `Deno.serve(…)`. A helper that only logs the signature no longer counts as a check
+  because the entry point signs outgoing data.
+- `assets.glb_animated_unskinned_parts` reads at most 16 MiB of JSON. The length comes from the file itself
+  and could reserve up to 4 GiB. Larger models are not measured.
+- `scripts/quickstart_check.py` removes its work folder on Windows as well.
+
 #### False positives fixed, severities and thresholds explained (2026-12-24)
 - `gate.pipe_swallows_exit_status` honours an earlier `set -o pipefail` (until `set +o pipefail` or the
   next workflow step) and `.SHELLFLAGS` in Makefiles. A comment mentioning `pipefail` no longer hides a finding.

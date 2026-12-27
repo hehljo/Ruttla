@@ -257,6 +257,16 @@ def _create_sample_projects(work: Path) -> tuple[Path, Path]:
     return broken, healthy
 
 
+def _remove_tree(path: Path) -> None:
+    """Delete the work folder; Git marks its objects read-only, which blocks deletion on Windows."""
+    for parent, _, names in os.walk(path):
+        for name in names:
+            entry = Path(parent, name)
+            if not entry.is_symlink():
+                entry.chmod(0o600)
+    shutil.rmtree(path, ignore_errors=True)
+
+
 def _dir_size(path: Path) -> int:
     total = 0
     for item in path.rglob("*"):
@@ -422,7 +432,7 @@ def run_quickstart(
             # A loaded machine is not a documentation defect: report it, do not fail.
             report.deviations_noted.append(f"Zeitbudget überschritten: {report.elapsed_s:.2f}s > {MAX_SECONDS:.0f}s")
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        _remove_tree(work)
     return report
 
 

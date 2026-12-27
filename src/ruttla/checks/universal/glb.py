@@ -19,6 +19,8 @@ _LIMIT = 64
 _GLB_MAGIC = 0x46546C67
 _JSON_CHUNK = 0x4E4F534A
 _ASCII_MAX = 127
+# Die Länge des JSON-Chunks steht in der Datei selbst. Ohne Grenze belegt ein Kopf von 20 Bytes bis zu 4 GiB.
+_MAX_JSON_BYTES = 16 * 1024 * 1024
 
 
 def _pad(data: str) -> str:
@@ -35,9 +37,9 @@ def _gltf(parts: int, *, skin: bool = False, animated: bool = True) -> dict[str,
     return {"assets/figure.gltf": json.dumps(doc, separators=(",", ":"))}
 
 
-def _glb(parts: int, **options: bool) -> dict[str, str]:
+def _glb(parts: int, *, claimed: int = 0, **options: bool) -> dict[str, str]:
     body = _pad(_gltf(parts, **options)["assets/figure.gltf"])
-    head = struct.pack("<IIIII", _GLB_MAGIC, 2, len(body) + 20, len(body), _JSON_CHUNK)
+    head = struct.pack("<IIIII", _GLB_MAGIC, 2, len(body) + 20, claimed or len(body), _JSON_CHUNK)
     return {"assets/figure.glb": head.decode("ascii") + body}
 
 
@@ -63,6 +65,7 @@ def _glb(parts: int, **options: bool) -> dict[str, str]:
         SelfTestCase("gesund: unbewegte Szene", _glb(_LIMIT + 1, animated=False), Status.PASS),
         SelfTestCase("kein GLB", {"assets/readme.txt": "leer"}, Status.UNMEASURED),
         SelfTestCase("abgeschnittenes GLB", {"assets/figure.glb": "glTF"}, Status.UNMEASURED),
+        SelfTestCase("JSON-Länge über der Grenze", _glb(_LIMIT + 1, claimed=0x01010101), Status.UNMEASURED),
     ],
 )
 def check_glb_animated_unskinned_parts(ctx: Context) -> CheckResult:
@@ -82,6 +85,8 @@ def check_glb_animated_unskinned_parts(ctx: Context) -> CheckResult:
                     magic, _, _, length, kind = struct.unpack("<IIIII", handle.read(20))
                     if magic != _GLB_MAGIC or kind != _JSON_CHUNK:
                         raise ValueError("kein glTF-Container")
+                    if length > _MAX_JSON_BYTES:
+                        raise ValueError("JSON-Chunk zu groß")
                     doc = json.loads(handle.read(length))
             nodes = doc.get("nodes", [])
             targets = {

@@ -38,7 +38,7 @@ never executed. Network access happens only when explicitly running `ruttla upda
 > Release line: 0.1.0. German version: [README.de.md](README.de.md).
 <!-- ruttla:version:end -->
 <!-- ruttla:counts:begin -->
-> Zählwerte (generiert): 223 Regeln in 8 Packs · 1235/1235 Sabotage-Proben · 671 Tests gesammelt
+> Zählwerte (generiert): 223 Regeln in 8 Packs · 1239/1239 Sabotage-Proben · 681 Tests gesammelt
 <!-- ruttla:counts:end -->
 
 ## Built for Coding Agents & LLMs

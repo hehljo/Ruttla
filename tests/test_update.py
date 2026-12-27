@@ -191,6 +191,7 @@ class UpdateCommandTests(unittest.TestCase):
         with (
             mock.patch("ruttla.update._get", side_effect=_served(urls)),
             mock.patch("ruttla.update.engine_target", return_value=TARGET),
+            mock.patch("ruttla.update.os.name", "posix"),
             mock.patch("ruttla.update.subprocess.run", side_effect=OSError("missing Python")),
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()) as stderr,

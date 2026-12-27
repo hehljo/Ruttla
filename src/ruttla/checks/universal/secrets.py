@@ -97,8 +97,9 @@ def _parser_delimiter_pair(raw: str, following: str, marker: str) -> bool:
 
 # Ein Wert aus lauter Wörtern („pruefstand-token", „sk_test_debug_no_server") oder aus Zählreihen
 # sieht nicht erzeugt aus: Zufall mischt Ziffern und Buchstaben (8 von 10 Stichproben, 26.12.2026).
-# Still fällt er nur weg, wenn er sich selbst als Attrappe ausweist. Ohne dieses Wort bleibt er
-# als Warnung stehen, denn auch ein schwaches Geheimnis kann echt sein.
+# Still fällt er nur in Test-, Skript- und Beispielpfaden weg, wenn er sich selbst als Attrappe
+# ausweist. Überall sonst bleibt er als Warnung stehen: Auch ein schwaches Geheimnis kann echt
+# sein, und „gate" oder „debug" steht ebenso in ausgelieferten Schlüsseln.
 _SEQUENCE = re.compile(r"0123456789(?:abcdef)?|ABCDEFGHIJKLMNOPQRSTUVWXYZ|abcdefghijklmnopqrstuvwxyz")
 _WORD = re.compile(r"(?:[a-z]+|[A-Z][a-z]+|[A-Z]+)\d{0,3}")
 # Längere Buchstabenfolgen sind eher Base64 als ein Wort; „nachbarschaftshilfe" hat 19.
@@ -259,9 +260,9 @@ def _only_searched_for(raw: str, start: int, end: int) -> bool:
         ),
         SelfTestCase(
             name="Wortfolge ist ein Attrappenwert",
-            files={"gate.mjs": "const SESSION = { access_token: 'pruefstand-" + "token', };\n"
+            files={"tests/gate.mjs": "const SESSION = { access_token: 'pruefstand-" + "token', };\n"
                                "login({ apiKey: 'sk_test_debug_" + "no_server' });\n"
-                               "const TOKEN = 'testtoken-branding-0123456789" + "abcdef';\n"},
+                               "const TOKEN = 'testtoken-" + "branding-0123456789" + "abcdef';\n"},
             expect=Status.PASS,
         ),
         SelfTestCase(
@@ -274,6 +275,11 @@ def _only_searched_for(raw: str, start: int, end: int) -> bool:
         SelfTestCase(
             name="Wortfolge ohne Attrappenwort bleibt sichtbar",
             files={"api.ts": "const apiKey = 'correct-horse-" + "battery-staple';\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Attrappenwort im ausgelieferten Code bleibt sichtbar",
+            files={"src/api.ts": "const apiKey = 'gate-keeper-" + "production';\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
@@ -436,9 +442,9 @@ def check_secrets(ctx: Context) -> CheckResult:
                                          hit.group(0)) for hit in pat.finditer(raw)}
                     # In Tests gilt die ausgewiesene Attrappe auch hinter `secret`; dazu
                     # Zähl-UUIDs und Wiederholungen wie „abababab".
-                    if kinds == {"dummy"} or (is_aux and all(
+                    if is_aux and all(
                             _word_shape(value) == "dummy" or _COUNTING_UUID.fullmatch(value) or len(set(value)) <= 3
-                            for value in (re.split(r"[\"']", hit.group(0))[1] for hit in pat.finditer(raw)))):
+                            for value in (re.split(r"[\"']", hit.group(0))[1] for hit in pat.finditer(raw))):
                         continue
                     words_only = None not in kinds
                 # Ein Supabase-anon-Key ist öffentlich (Schutz über RLS) und

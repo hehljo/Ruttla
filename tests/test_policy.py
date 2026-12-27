@@ -201,7 +201,9 @@ class GuardTests(RepoCase):
     def test_unreadable_base_file_is_an_error_not_an_empty_file(self) -> None:
         self.assertEqual(guard._old(self.root, "HEAD", "src/missing.ts"), "")
         blob = self.git("rev-parse", "HEAD:src/a.ts").strip()
-        Path(self.root, ".git", "objects", blob[:2], blob[2:]).unlink()
+        stored = Path(self.root, ".git", "objects", blob[:2], blob[2:])
+        stored.chmod(0o600)  # Git legt Objekte schreibgeschützt an, Windows löscht sie so nicht.
+        stored.unlink()
         with self.assertRaises(guard.GuardError):
             guard._old(self.root, "HEAD", "src/a.ts")
 
