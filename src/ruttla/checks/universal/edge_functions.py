@@ -72,9 +72,12 @@ def _anweisungen(modul: str):
             rest = rest[4:].strip()
         yield kopf.group(1), nur_typ, rest, m.group(2)
 DEKL = re.compile(r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:async[ \t]+)?(?:function\*?|const|let|var|class)[ \t]+([A-Za-z_$][\w$]*)", re.M)
-# Jede nicht eingerückte Zeile, die mit einem Wort beginnt, beendet die Deklaration davor, auch
-# `Deno.serve(…)`. Sonst zählt der HMAC des Einstiegs zu einem Helfer, der nur protokolliert.
-OBEN = re.compile(r"^[A-Za-z_$]", re.M)
+# Jede nicht eingerückte Zeile, die eine Anweisung beginnen kann, beendet die Deklaration davor, auch
+# `Deno.serve(…)`. Sonst zählt der HMAC des Einstiegs zu einem Helfer, der nur protokolliert. Gesucht
+# wird im Rohtext: Texte vorher zu leeren braucht einen Tokenizer, denn ein Anführungszeichen in einem
+# Regex-Literal verschiebt die Paare und verdeckt Grenzen. Der Preis ist ein möglicher Fehlalarm, wenn
+# eine nicht eingerückte Vorlage vor dem Prüfaufruf steht.
+OBEN = re.compile(r"^[A-Za-z_$(\[!;+]", re.M)
 
 
 def _namen(klausel: str) -> list[tuple[str, str]]:
@@ -103,21 +106,12 @@ def _namen(klausel: str) -> list[tuple[str, str]]:
 BEZEICHNER = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*")
 
 
-def _backtick_in_regex(text: str) -> bool:
-    """Steht in einer Zeile ein Backtick zwischen zwei Schrägstrichen? Trifft auch harmlose Vorlagen."""
-    return any("`" in zeile[zeile.find("/"): zeile.rfind("/")] for zeile in text.splitlines() if "/" in zeile)
-
-
 def _modul(sf) -> dict:
     """Einmal je Datei: Text ohne Kommentare, Anweisungen, Top-Level-Deklarationen."""
     text = strip_comments(sf.text, sf.ext)
     dekl: dict[str, str] = {}
-    # Grenzen im Text ohne Zeichenketten suchen: Eine Zeile in einer Vorlage ist keine Anweisung.
-    # Mit einem Backtick zwischen zwei Schrägstrichen kann ein Regex-Literal die Paare verschieben.
-    # Dann gilt der Rohtext: lieber eine Deklaration zu früh beenden als eine fremde Prüfung mitzählen.
-    ohne_texte = text if _backtick_in_regex(text) else TEXTE.sub(lambda t: " " * len(t.group(0)), text)
     for m in DEKL.finditer(text):
-        ende = OBEN.search(ohne_texte, m.end())
+        ende = OBEN.search(text, m.end())
         stueck = text[m.start(): ende.start() if ende else len(text)]
         dekl.setdefault(m.group(1), stueck)
         if m.group(0).startswith("export default"):
@@ -390,7 +384,31 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
             expect=Status.FAIL,
         ),
         SelfTestCase(
-            name="Mehrzeilige Vorlage im Helfer beendet die Deklaration nicht",
+            name="Anführungszeichen im Regex-Literal und Backtick im Text verdecken keine Grenze",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "import { handle } from \"../_shared/util.ts\";\nDeno.serve((r) => handle(r));\n",
+                   "supabase/functions/_shared/util.ts":
+                       "export const handle = async (r) => apply((await r.text()).replace(/'/g, '`'));\n"
+                       "export const verifyOther = (a, b) => timingSafeEqual(a, b);\n"
+                       "export const zitat = (t) => t.replace(/'/g, '`');\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Eingerückte Vorlage im Helfer stört die Prüfung nicht",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "async function pruefe(text, sig) {\n"
+                       "  console.log(`Prüfung\n    läuft`);\n"
+                       "  return gleich(hex(await crypto.subtle.sign('HMAC', KEY, bytes(text))), sig);\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  if (!(await pruefe(await req.text(), sig))) return new Response('', { status: 401 });\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.PASS,
+        ),
+        SelfTestCase(
+            name="Nicht eingerückte Vorlage vor der Prüfung bleibt ein Befund (Grenze der Regel)",
             files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
                    "supabase/functions/hook/index.ts":
                        "async function pruefe(text, sig) {\n"
@@ -400,7 +418,7 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "  const sig = req.headers.get('x-signature');\n"
                        "  if (!(await pruefe(await req.text(), sig))) return new Response('', { status: 401 });\n"
                        "  return new Response('ok');\n});\n"},
-            expect=Status.PASS,
+            expect=Status.FAIL,
         ),
         SelfTestCase(
             name="HMAC im Einstieg selbst gerechnet bleibt ein Befund",
