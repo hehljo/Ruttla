@@ -75,6 +75,8 @@ DEKL = re.compile(r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:async[ \t]+)?(?:funct
 # Jede nicht eingerückte Zeile, die mit einem Wort beginnt, beendet die Deklaration davor, auch
 # `Deno.serve(…)`. Sonst zählt der HMAC des Einstiegs zu einem Helfer, der nur protokolliert.
 OBEN = re.compile(r"^[A-Za-z_$]", re.M)
+# Diese Anfänge gelten auch im Rohtext: Ein Backtick in einem Regex-Literal lässt TEXTE zu viel leeren.
+OBEN_SICHER = re.compile(r"^(?:(?:export|function|async|const|let|var|class)\b|Deno\.|serve\s*\(|addEventListener\s*\()", re.M)
 
 
 def _namen(klausel: str) -> list[tuple[str, str]]:
@@ -110,8 +112,8 @@ def _modul(sf) -> dict:
     # Grenzen im Text ohne Zeichenketten suchen: Eine Zeile in einer Vorlage ist keine Anweisung.
     ohne_texte = TEXTE.sub(lambda t: " " * len(t.group(0)), text)
     for m in DEKL.finditer(text):
-        ende = OBEN.search(ohne_texte, m.end())
-        stueck = text[m.start(): ende.start() if ende else len(text)]
+        grenzen = (OBEN.search(ohne_texte, m.end()), OBEN_SICHER.search(text, m.end()))
+        stueck = text[m.start(): min((g.start() for g in grenzen if g), default=len(text))]
         dekl.setdefault(m.group(1), stueck)
         if m.group(0).startswith("export default"):
             dekl.setdefault("default", stueck)
@@ -344,6 +346,30 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "  protokoll(sig);\n"
                        "  const mac = await crypto.subtle.sign('HMAC', KEY, bytes(await req.text()));\n"
                        "  await fetch(ZIEL, { headers: { 'x-signature': hex(mac) } });\n"
+                       "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Backtick im Regex-Literal verdeckt das Ende der Deklaration nicht",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "import { handle } from \"../_shared/util.ts\";\nDeno.serve((r) => handle(r));\n",
+                   "supabase/functions/_shared/util.ts":
+                       "export const handle = async (r) => apply((await r.text()).replace(/`/g, ''));\n"
+                       "export const verifyOther = (a, b) => timingSafeEqual(a, b);\n"
+                       "export const zitat = (t) => t.replace(/`/g, '');\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Backtick im Regex-Literal eines protokollierenden Helfers",
+            files={"supabase/config.toml": "[functions.melden]\nverify_jwt = false\n",
+                   "supabase/functions/melden/index.ts":
+                       "function protokoll(sig) {\n  console.log(sig.replace(/`/g, ''));\n}\n"
+                       "Deno.serve(async (req) => {\n"
+                       "  const sig = req.headers.get('x-signature');\n"
+                       "  protokoll(sig);\n"
+                       "  const mac = await crypto.subtle.sign('HMAC', KEY, bytes(await req.text()));\n"
+                       "  await fetch(ZIEL, { headers: { 'x-signature': hex(mac).replace(/`/g, '') } });\n"
                        "  return new Response('ok');\n});\n"},
             expect=Status.FAIL,
         ),
