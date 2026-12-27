@@ -45,7 +45,7 @@ jobs:
       - name: Fetch the official SARIF 2.1.0 schema
         shell: bash
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/sarif-schema.json" "$SARIF_SCHEMA_URL"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/sarif-schema.json" "$SARIF_SCHEMA_URL"
           echo "RUTTLA_SARIF_SCHEMA=$RUNNER_TEMP/sarif-schema.json" >> "$GITHUB_ENV"
       - name: Build the Rust engine (declarative rules, ADR-0011)
         shell: bash
