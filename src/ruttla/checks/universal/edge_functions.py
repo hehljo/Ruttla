@@ -75,8 +75,6 @@ DEKL = re.compile(r"^(?:export[ \t]+)?(?:default[ \t]+)?(?:async[ \t]+)?(?:funct
 # Jede nicht eingerückte Zeile, die mit einem Wort beginnt, beendet die Deklaration davor, auch
 # `Deno.serve(…)`. Sonst zählt der HMAC des Einstiegs zu einem Helfer, der nur protokolliert.
 OBEN = re.compile(r"^[A-Za-z_$]", re.M)
-# Diese Anfänge gelten auch im Rohtext: Ein Backtick in einem Regex-Literal lässt TEXTE zu viel leeren.
-OBEN_SICHER = re.compile(r"^(?:(?:export|function|async|const|let|var|class)\b|Deno\.|serve\s*\(|addEventListener\s*\()", re.M)
 
 
 def _namen(klausel: str) -> list[tuple[str, str]]:
@@ -105,15 +103,22 @@ def _namen(klausel: str) -> list[tuple[str, str]]:
 BEZEICHNER = re.compile(r"(?<![\w$.])[A-Za-z_$][\w$]*")
 
 
+def _backtick_in_regex(text: str) -> bool:
+    """Steht in einer Zeile ein Backtick zwischen zwei Schrägstrichen? Trifft auch harmlose Vorlagen."""
+    return any("`" in zeile[zeile.find("/"): zeile.rfind("/")] for zeile in text.splitlines() if "/" in zeile)
+
+
 def _modul(sf) -> dict:
     """Einmal je Datei: Text ohne Kommentare, Anweisungen, Top-Level-Deklarationen."""
     text = strip_comments(sf.text, sf.ext)
     dekl: dict[str, str] = {}
     # Grenzen im Text ohne Zeichenketten suchen: Eine Zeile in einer Vorlage ist keine Anweisung.
-    ohne_texte = TEXTE.sub(lambda t: " " * len(t.group(0)), text)
+    # Mit einem Backtick zwischen zwei Schrägstrichen kann ein Regex-Literal die Paare verschieben.
+    # Dann gilt der Rohtext: lieber eine Deklaration zu früh beenden als eine fremde Prüfung mitzählen.
+    ohne_texte = text if _backtick_in_regex(text) else TEXTE.sub(lambda t: " " * len(t.group(0)), text)
     for m in DEKL.finditer(text):
-        grenzen = (OBEN.search(ohne_texte, m.end()), OBEN_SICHER.search(text, m.end()))
-        stueck = text[m.start(): min((g.start() for g in grenzen if g), default=len(text))]
+        ende = OBEN.search(ohne_texte, m.end())
+        stueck = text[m.start(): ende.start() if ende else len(text)]
         dekl.setdefault(m.group(1), stueck)
         if m.group(0).startswith("export default"):
             dekl.setdefault("default", stueck)
@@ -371,6 +376,17 @@ _GUT_FN = ("import { SignedDataVerifier } from 'npm:@apple/app-store-server-libr
                        "  const mac = await crypto.subtle.sign('HMAC', KEY, bytes(await req.text()));\n"
                        "  await fetch(ZIEL, { headers: { 'x-signature': hex(mac).replace(/`/g, '') } });\n"
                        "  return new Response('ok');\n});\n"},
+            expect=Status.FAIL,
+        ),
+        SelfTestCase(
+            name="Backtick im Regex-Literal vor einer Route eines Frameworks",
+            files={"supabase/config.toml": "[functions.hook]\nverify_jwt = false\n",
+                   "supabase/functions/hook/index.ts":
+                       "import { handle } from \"../_shared/util.ts\";\nDeno.serve((r) => handle(r));\n",
+                   "supabase/functions/_shared/util.ts":
+                       "export const handle = async (r) => apply((await r.text()).replace(/[`]/g, ''));\n"
+                       "app.use(async (c) => timingSafeEqual(c.a, c.b));\n"
+                       "export const zitat = (t) => t.replace(/`/g, '');\n"},
             expect=Status.FAIL,
         ),
         SelfTestCase(
