@@ -187,6 +187,13 @@ class GuardTests(RepoCase):
         self.assertEqual(guard.changed(self.root, "HEAD"), ["src/a.ts"])
         self.assertEqual(changed_files(self.root, "HEAD"), ["src/a.ts"])
         self.assertFalse(marker.exists())
+        # Treibername, der in UTF-8 kein gültiger Text ist
+        with open(Path(self.root, ".git", "config"), "ab") as fh:
+            fh.write(b'[filter "x\xff"]\n\tclean = touch \'' + os.fsencode(marker) + b"'; cat\n")
+        Path(self.root, ".gitattributes").write_bytes(b"*.ts filter=x\xff\n")
+        with mock.patch.dict(os.environ, {"LC_ALL": "C.UTF-8"}):
+            self.assertEqual(guard.changed(self.root, "HEAD"), [".gitattributes", "src/a.ts"])
+        self.assertFalse(marker.exists())
         # Gegenprobe: ohne Schutz läuft der Filter wirklich
         subprocess.run(["git", "-C", self.root, "diff", "--name-only", "HEAD"], capture_output=True)
         self.assertTrue(marker.exists())

@@ -29,11 +29,14 @@ def run_local_git(root: str, *args: str, text: bool = False,
     if args and args[0] == "diff":
         # A worktree diff runs the clean/process commands of .gitattributes filters, and
         # those commands come from the scanned repository's own configuration.
-        listed = call("-C", root, "config", "--null", "--name-only", "--get-regexp",
-                      r"^filter\..*\.(clean|process|required)$", as_text=False)
-        if listed.returncode not in (0, 1):  # 1 = no filter configured
-            raise subprocess.SubprocessError("Git-Filterkonfiguration ist nicht lesbar")
-        for key in sorted({os.fsdecode(name) for name in listed.stdout.split(b"\0") if name}):
+        # Selected as raw bytes: a pattern inside git depends on the locale and misses
+        # driver names that are not valid text there.
+        listed = call("-C", root, "config", "--null", "--name-only", "--list", as_text=False)
+        if listed.returncode != 0:
+            raise subprocess.SubprocessError("Git-Konfiguration ist nicht lesbar")
+        for name in sorted({key for key in listed.stdout.split(b"\0") if key.startswith(b"filter.")
+                            and key.endswith((b".clean", b".process", b".required"))}):
+            key = os.fsdecode(name)
             if "=" in key or "\n" in key:
                 raise subprocess.SubprocessError("Git-Filtername ist nicht sicher abschaltbar")
             off += ["-c", key + ("=false" if key.endswith(".required") else "=")]
